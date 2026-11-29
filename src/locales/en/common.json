@@ -1732,6 +1732,30 @@
     }
   },
   "replenishments": {
+    "modeSubtitle": "Choose how to split it: automatically across the source accounts, or expense by expense.",
+    "modeAuto": "Automatic",
+    "modeManual": "Per expense",
+    "autoTotalsTitle": "How much leaves each account",
+    "autoPerExpenseTitle": "Source of each expense",
+    "autoPerExpenseSubtitle": "Worked out from the amounts above. Switch to \"Per expense\" to choose by hand.",
+    "manualTitle": "Source of each expense",
+    "manualSubtitle": "For each expense, choose which account(s) the money comes from and how much. The amounts must add up to the expense.",
+    "manualSourceAccount": "Source account",
+    "manualRemoveRow": "Remove this account",
+    "manualAddAccount": "Add account",
+    "manualSplit": "Split with another account",
+    "manualRemaining": "{{amount}} left",
+    "manualOver": "{{amount}} too much",
+    "manualIssues": {
+      "missing_account": "Choose the source account.",
+      "invalid_amount": "Amounts must be above 0.",
+      "duplicate_account": "The same account appears twice.",
+      "same_account": "You can't use the expense's own account or an account being replenished.",
+      "sum_mismatch": "The amounts must add up to the expense."
+    },
+    "switchToAutoTitle": "Back to automatic distribution?",
+    "switchToAutoMessage": "Your expense-by-expense choices will be discarded.",
+    "switchToAutoConfirm": "Discard and go back",
     "title": "Replenishments",
     "subtitle": "Move real money back into accounts that fronted a shared or pooled expense.",
     "viewHistory": "View history",
@@ -1744,7 +1768,6 @@
     "stepIndicatorGoTo": "Go to step {{current}}: {{step}}",
     "stepIndicatorCurrent": "Current step",
     "stepIndicatorLocked": "Not available yet — finish the earlier steps first.",
-    "previewStepTitle": "Preview",
     "selectAccountsTitle": "Accounts to replenish",
     "selectAccountsSubtitle": "Pick one or more accounts that fronted expenses which need to be paid back.",
     "noAccounts": "No accounts found.",
@@ -1829,9 +1852,7 @@
     "sourceLabel": "Source",
     "multipleSources": "Multiple accounts",
     "updateSourcesSuccess": "Sources updated",
-    "updateSourcesError": "Could not update the sources: {{detail}}",
-    "previewUnitSourcesTitle": "Source of each transaction",
-    "previewUnitSourcesSubtitle": "Suggested automatically. You can pick another account for any transaction."
+    "updateSourcesError": "Could not update the sources: {{detail}}"
   },
   "notifications": {
     "title": "Notifications",

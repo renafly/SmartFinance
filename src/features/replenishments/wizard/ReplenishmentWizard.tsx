@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useTranslation } from "react-i18next";
@@ -6,17 +6,20 @@ import { useTranslation } from "react-i18next";
 import { Button, Card, Page, formatCurrency } from "@/components/migrated-page";
 import { displayCurrency } from "@/shared/lib/mask-currency";
 import { usePrivacyStore } from "@/stores/privacyStore";
+import { parseAmountInput } from "@/features/transactions/utils/transaction-draft";
 import { radius } from "@/theme/radius";
 import { spacing } from "@/theme/spacing";
 import { typography } from "@/theme/typography";
 import { useTheme } from "@/theme/ThemeProvider";
 import { useAuth } from "@/providers/AuthProvider";
 import { useToast } from "@/providers/ToastProvider";
+import { useDialog } from "@/providers/ModalProvider";
 import { useHouseholdMemberDetails } from "@/features/households/hooks";
 
 import { computeMinimalUnitTransfers, SettlementError, type SettlementUnitSource } from "../algorithm/settlement";
 import { fromCents, toCents } from "../algorithm/money";
-import { applyUnitOverrides, deriveSourceAmounts } from "../algorithm/overrides";
+import { deriveSourceAmounts } from "../algorithm/overrides";
+import { assignmentsFromManual, manualRowsFromAssignments, type ManualRow } from "../algorithm/manual-allocation";
 import { useAccountsWithBalances } from "@/features/accounts/hooks";
 import { useSaveReplenishmentDraft } from "../hooks/useReplenishmentDraft";
 import { useConfirmReplenishment } from "../hooks/useConfirmReplenishment";
@@ -35,10 +38,13 @@ import type {
 import { SelectAccountsToReplenishStep } from "./steps/SelectAccountsToReplenishStep";
 import { SelectTransactionsStep } from "./steps/SelectTransactionsStep";
 import { SelectSourcesStep } from "./steps/SelectSourcesStep";
-import { DistributionStep } from "./steps/DistributionStep";
-import { TransferPreviewStep, type PreviewUnitSource } from "./steps/TransferPreviewStep";
+import { DistributionStep, type DistributionMode } from "./steps/DistributionStep";
+import { DistributionSummary } from "./steps/DistributionSummary";
+import type { DistributionUnit } from "./steps/UnitSplitEditor";
 
-const STEP_KEYS = ["accounts", "transactions", "sources", "distribution", "preview"] as const;
+// Distribution and the old Preview step are one step: pick the split
+// (automatic, or per expense) and review/confirm it in the same place.
+const STEP_KEYS = ["accounts", "transactions", "sources", "distribution"] as const;
 type StepKey = (typeof STEP_KEYS)[number];
 
 // Used only for the interactive step track's accessibility labels (see
@@ -50,7 +56,6 @@ const STEP_TITLE_KEYS: Record<StepKey, string> = {
   transactions: "replenishments.transactionsTitle",
   sources: "replenishments.selectSourcesTitle",
   distribution: "replenishments.distributionTitle",
-  preview: "replenishments.previewStepTitle",
 };
 
 export function ReplenishmentWizard({
@@ -64,6 +69,7 @@ export function ReplenishmentWizard({
   const { colors } = useTheme();
   const { householdId, profile } = useAuth();
   const { show } = useToast();
+  const dialog = useDialog();
   const hideValues = usePrivacyStore((state) => state.hideValues);
   // Page's own bottom safe-area handling only covers its plain ScrollView --
   // the fixed bottom action bar below renders through Page's `overlay` prop
@@ -87,11 +93,13 @@ export function ReplenishmentWizard({
   >(new Map());
   const [sources, setSources] = useState<ReplenishmentSourceDraft[]>([]);
   const [runId, setRunId] = useState<string | null>(null);
-  // Preview step: the account the user picked for a unit (keyed like
-  // selectedTransactions), replacing the algorithm's suggestion for it.
-  // Cleared whenever the selection or the sources change, since the
-  // suggestion it overrides is recomputed from those.
-  const [unitOverrides, setUnitOverrides] = useState<Map<string, string>>(new Map());
+  // Distribution mode: "auto" splits the per-source totals across the
+  // covered units; "manual" uses the per-unit rows below (keyed like
+  // selectedTransactions), prefilled from the automatic result.
+  const [mode, setMode] = useState<DistributionMode>("auto");
+  const [manualRows, setManualRows] = useState<Map<string, ManualRow[]>>(new Map());
+  const rowKeySeq = useRef(0);
+  const newRowKey = () => `row-${++rowKeySeq.current}`;
   const accountsQuery = useAccountsWithBalances();
 
   const saveDraft = useSaveReplenishmentDraft();
@@ -140,7 +148,29 @@ export function ReplenishmentWizard({
     () => fromCents(toCents(totalAmount) - toCents(sourcesTotal)),
     [totalAmount, sourcesTotal],
   );
-  const isDistributionValid = destinations.length > 0 && sources.length > 0 && remainingAmount === 0;
+  const isAutoValid = destinations.length > 0 && sources.length > 0 && remainingAmount === 0;
+
+  const settlementUnits = useMemo(
+    () =>
+      [...selectedTransactions.entries()].map(([unitKey, transaction]) => ({
+        unitKey,
+        accountId: transaction.accountId,
+        amountCents: toCents(transaction.amount),
+      })),
+    [selectedTransactions],
+  );
+  const distributionUnits = useMemo<DistributionUnit[]>(
+    () =>
+      [...selectedTransactions.entries()].map(([unitKey, transaction]) => ({
+        unitKey,
+        title: transaction.title,
+        accountId: transaction.accountId,
+        accountName: transaction.accountName,
+        amount: transaction.amount,
+      })),
+    [selectedTransactions],
+  );
+  const excludedAccountIds = useMemo(() => [...replenishAccountIds], [replenishAccountIds]);
 
   // Per-unit source assignments: unlike the old account-level settlement,
   // this keeps every selected transaction (or, for one slice of an
@@ -150,34 +180,91 @@ export function ReplenishmentWizard({
   // replenishment_run reassigns each covered unit's real origin directly,
   // so it needs that per-unit attribution, not an account-to-account
   // transfer to create.
-  const unitTransferAssignments = useMemo<SettlementUnitSource[] | null>(() => {
-    if (!isDistributionValid) return null;
+  const autoAssignments = useMemo<SettlementUnitSource[] | null>(() => {
+    if (!isAutoValid) return null;
     try {
       const settlementSources = sources
         .filter((source) => source.amount > 0)
         .map((source) => ({ accountId: source.resolvedAccountId, amountCents: toCents(source.amount) }));
-      const units = [...selectedTransactions.entries()].map(([unitKey, transaction]) => ({
-        unitKey,
-        accountId: transaction.accountId,
-        amountCents: toCents(transaction.amount),
-      }));
-      return applyUnitOverrides(computeMinimalUnitTransfers(settlementSources, units), unitOverrides, units);
+      return computeMinimalUnitTransfers(settlementSources, settlementUnits);
     } catch (error) {
       if (error instanceof SettlementError) return null;
       throw error;
     }
-  }, [isDistributionValid, selectedTransactions, sources, unitOverrides]);
+  }, [isAutoValid, settlementUnits, sources]);
 
+  const manualAssignments = useMemo(
+    () => (mode === "manual" ? assignmentsFromManual(manualRows, settlementUnits, excludedAccountIds) : null),
+    [excludedAccountIds, manualRows, mode, settlementUnits],
+  );
+
+  const unitTransferAssignments = mode === "manual" ? manualAssignments : autoAssignments;
+  const isDistributionValid = unitTransferAssignments !== null && unitTransferAssignments.length > 0;
+
+  // Manual mode: what the rows add up to so far, for the header's
+  // "remaining" figure (only well-formed positive amounts count).
+  const manualRemainingAmount = useMemo(() => {
+    let allocated = 0;
+    for (const unit of settlementUnits) {
+      for (const row of manualRows.get(unit.unitKey) ?? []) {
+        const amount = parseAmountInput(row.amount);
+        if (Number.isFinite(amount) && amount > 0) allocated += toCents(amount);
+      }
+    }
+    return fromCents(toCents(totalAmount) - allocated);
+  }, [manualRows, settlementUnits, totalAmount]);
+  const headerRemaining = mode === "manual" ? manualRemainingAmount : remainingAmount;
+
+  // Units that left the selection drop their manual rows.
   useEffect(() => {
-    setUnitOverrides((current) => (current.size === 0 ? current : new Map()));
-  }, [selectedTransactions, sources]);
+    setManualRows((current) => {
+      let changed = false;
+      const next = new Map(current);
+      for (const key of current.keys()) {
+        if (!selectedTransactions.has(key)) {
+          next.delete(key);
+          changed = true;
+        }
+      }
+      return changed ? next : current;
+    });
+  }, [selectedTransactions]);
+
+  function changeMode(next: DistributionMode) {
+    if (next === mode) return;
+    if (next === "manual") {
+      // Start from the automatic result; units it can't cover yet (totals
+      // not adding up) start with one empty row for their full amount.
+      const prefilled = autoAssignments ? manualRowsFromAssignments(autoAssignments, newRowKey) : new Map<string, ManualRow[]>();
+      for (const unit of distributionUnits) {
+        if (!prefilled.has(unit.unitKey)) {
+          prefilled.set(unit.unitKey, [{ key: newRowKey(), accountId: "", amount: unit.amount.toFixed(2) }]);
+        }
+      }
+      setManualRows(prefilled);
+      setMode("manual");
+      return;
+    }
+    void dialog
+      .confirm({
+        title: t("replenishments.switchToAutoTitle"),
+        message: t("replenishments.switchToAutoMessage"),
+        confirmLabel: t("replenishments.switchToAutoConfirm"),
+        destructive: true,
+      })
+      .then((ok) => {
+        if (!ok) return;
+        setManualRows(new Map());
+        setMode("auto");
+      });
+  }
 
   // The sources as they will really be used: with per-unit overrides the
   // amounts typed in the sources step no longer hold, so each source's
   // amount is derived from the assignments, and an account picked only in
   // the preview is added as a new account source.
   const effectiveSources = useMemo<ReplenishmentSourceDraft[]>(() => {
-    if (unitOverrides.size === 0 || !unitTransferAssignments) return sources;
+    if (mode !== "manual" || !unitTransferAssignments) return sources;
     const totals = deriveSourceAmounts(unitTransferAssignments);
     const result = sources.map((source) => ({
       ...source,
@@ -197,31 +284,20 @@ export function ReplenishmentWizard({
       });
     }
     return result;
-  }, [accountsQuery.data, sources, unitOverrides, unitTransferAssignments]);
-
-  const previewUnits = useMemo<PreviewUnitSource[]>(() => {
-    if (!unitTransferAssignments) return [];
-    const sourcesByUnit = new Map<string, string[]>();
-    for (const assignment of unitTransferAssignments) {
-      const list = sourcesByUnit.get(assignment.unitKey) ?? [];
-      list.push(assignment.sourceAccountId);
-      sourcesByUnit.set(assignment.unitKey, list);
-    }
-    return [...selectedTransactions.entries()].map(([unitKey, transaction]) => ({
-      unitKey,
-      title: transaction.title,
-      accountId: transaction.accountId,
-      accountName: transaction.accountName,
-      amount: transaction.amount,
-      sourceAccountIds: sourcesByUnit.get(unitKey) ?? [],
-    }));
-  }, [selectedTransactions, unitTransferAssignments]);
+  }, [accountsQuery.data, mode, sources, unitTransferAssignments]);
 
   // Read-only, display-only summary for the Preview step: aggregates the
   // per-unit assignments back up by (source account, destination account)
   // pair, purely to show "what will effectively happen" the same way the
   // old transfer-based preview always looked -- TransferPreviewStep itself
   // is unchanged, it just renders whatever this produces.
+  const accountLabelById = useMemo(() => {
+    const map = new Map<string, string>();
+    for (const account of accountsQuery.data ?? []) if (account.id) map.set(account.id, account.name ?? account.id);
+    for (const source of sources) map.set(source.resolvedAccountId, source.label);
+    return map;
+  }, [accountsQuery.data, sources]);
+
   const transferPreview = useMemo<ReplenishmentTransferPreview[] | null>(() => {
     if (!unitTransferAssignments) return null;
 
@@ -297,9 +373,10 @@ export function ReplenishmentWizard({
 
       const sourceAssignments: ReplenishmentSourceAssignment[] = assignments.map((assignment) => {
         const draft = sourceByResolvedAccountId.get(assignment.sourceAccountId);
-        // A unit the user re-pointed in the preview is always funded by
-        // that plain account, even if it also backs a pot source.
-        const kind: ReplenishmentSourceKind = unitOverrides.has(unitKey) ? "account" : (draft?.kind ?? "account");
+        // An account that is one of the chosen sources keeps that source's
+        // kind (a pot stays a pot); any other account picked per expense
+        // is a plain account source.
+        const kind: ReplenishmentSourceKind = draft?.kind ?? "account";
         const potId = kind === "pot" ? (draft?.potId ?? null) : null;
         const accountId = kind === "account" || isWholeTransactionSingleSource ? assignment.sourceAccountId : null;
         return {
@@ -318,7 +395,7 @@ export function ReplenishmentWizard({
     }
 
     return result;
-  }, [effectiveSources, selectedTransactions, unitOverrides, unitTransferAssignments]);
+  }, [effectiveSources, selectedTransactions, unitTransferAssignments]);
 
   function goTo(nextIndex: number) {
     const clamped = Math.max(0, Math.min(nextIndex, STEP_KEYS.length - 1));
@@ -459,9 +536,7 @@ export function ReplenishmentWizard({
         ? selectedTransactions.size > 0
         : currentStep === "sources"
           ? sources.length > 0
-          : currentStep === "distribution"
-            ? isDistributionValid
-            : true;
+          : true;
 
   return (
     <Page
@@ -498,7 +573,7 @@ export function ReplenishmentWizard({
               onPress={() => goTo(stepIndex - 1)}
               disabled={stepIndex === 0}
             />
-            {currentStep !== "preview" ? (
+            {currentStep !== "distribution" ? (
               <Button label={t("next")} onPress={() => goTo(stepIndex + 1)} disabled={!canProceed} />
             ) : (
               <Button
@@ -509,6 +584,7 @@ export function ReplenishmentWizard({
                 }
                 onPress={() => void handleConfirm()}
                 disabled={
+                  !isDistributionValid ||
                   !unitSources ||
                   unitSources.length === 0 ||
                   saveDraft.isPending ||
@@ -574,19 +650,19 @@ export function ReplenishmentWizard({
             {stepIndex >= 2 ? (
               <View>
                 <Text style={[styles.summaryLabel, { color: colors.textSecondary }]}>
-                  {remainingAmount > 0
+                  {headerRemaining > 0
                     ? t("replenishments.remainingToAllocate")
-                    : remainingAmount < 0
+                    : headerRemaining < 0
                       ? t("replenishments.overAllocated")
                       : t("replenishments.distributionValid")}
                 </Text>
                 <Text
                   style={[
                     styles.summaryValue,
-                    { color: remainingAmount === 0 ? colors.financialPositive : colors.destructive },
+                    { color: headerRemaining === 0 ? colors.financialPositive : colors.destructive },
                   ]}
                 >
-                  {displayCurrency(formatCurrency(Math.abs(remainingAmount)), hideValues)}
+                  {displayCurrency(formatCurrency(Math.abs(headerRemaining)), hideValues)}
                 </Text>
               </View>
             ) : null}
@@ -624,24 +700,31 @@ export function ReplenishmentWizard({
       ) : null}
 
       {currentStep === "distribution" ? (
-        <DistributionStep totalAmount={totalAmount} sources={sources} onChangeSources={setSources} />
-      ) : null}
-
-      {currentStep === "preview" ? (
-        <TransferPreviewStep
-          destinations={destinations}
-          sources={effectiveSources}
-          transactionCount={selectedTransactions.size}
-          totalAmount={totalAmount}
-          transfers={transferPreview}
-          units={previewUnits}
-          accounts={accountsQuery.data ?? []}
-          members={(membersQuery.data ?? []).filter((member) => member.status === "accepted")}
-          excludedAccountIds={[...replenishAccountIds]}
-          onChangeUnitSource={(unitKey, accountId) =>
-            setUnitOverrides((current) => new Map(current).set(unitKey, accountId))
-          }
-        />
+        <>
+          <DistributionStep
+            mode={mode}
+            onChangeMode={changeMode}
+            totalAmount={totalAmount}
+            sources={sources}
+            onChangeSources={setSources}
+            units={distributionUnits}
+            autoAssignments={autoAssignments}
+            manualRows={manualRows}
+            onChangeUnitRows={(unitKey, rows) => setManualRows((current) => new Map(current).set(unitKey, rows))}
+            newKey={newRowKey}
+            accounts={accountsQuery.data ?? []}
+            members={(membersQuery.data ?? []).filter((member) => member.status === "accepted")}
+            excludedAccountIds={excludedAccountIds}
+            accountLabelById={accountLabelById}
+          />
+          <DistributionSummary
+            destinations={destinations}
+            sources={effectiveSources}
+            transactionCount={selectedTransactions.size}
+            totalAmount={totalAmount}
+            transfers={transferPreview}
+          />
+        </>
       ) : null}
 
       {/* Keeps the last card clear of the fixed bottom action bar rendered

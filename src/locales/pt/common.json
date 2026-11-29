@@ -1732,6 +1732,30 @@
     }
   },
   "replenishments": {
+    "modeSubtitle": "Escolha como repartir: automaticamente pelas contas de origem, ou despesa a despesa.",
+    "modeAuto": "Automático",
+    "modeManual": "Por despesa",
+    "autoTotalsTitle": "Quanto sai de cada conta",
+    "autoPerExpenseTitle": "Origem de cada despesa",
+    "autoPerExpenseSubtitle": "Calculada a partir dos valores acima. Mude para \"Por despesa\" para escolher à mão.",
+    "manualTitle": "Origem de cada despesa",
+    "manualSubtitle": "Para cada despesa, escolha de que conta(s) sai o dinheiro e quanto. A soma tem de ser igual ao valor da despesa.",
+    "manualSourceAccount": "Conta de origem",
+    "manualRemoveRow": "Remover esta conta",
+    "manualAddAccount": "Adicionar conta",
+    "manualSplit": "Dividir por outra conta",
+    "manualRemaining": "Faltam {{amount}}",
+    "manualOver": "{{amount}} a mais",
+    "manualIssues": {
+      "missing_account": "Escolha a conta de origem.",
+      "invalid_amount": "Os valores têm de ser maiores que 0.",
+      "duplicate_account": "A mesma conta aparece duas vezes.",
+      "same_account": "Não pode usar a conta da despesa nem uma conta que está a ser reposta.",
+      "sum_mismatch": "Os valores têm de somar o valor da despesa."
+    },
+    "switchToAutoTitle": "Voltar à distribuição automática?",
+    "switchToAutoMessage": "As escolhas feitas despesa a despesa serão descartadas.",
+    "switchToAutoConfirm": "Descartar e voltar",
     "title": "Reposições",
     "subtitle": "Mova dinheiro real de volta para as contas que adiantaram uma despesa partilhada ou comum.",
     "viewHistory": "Ver histórico",
@@ -1744,7 +1768,6 @@
     "stepIndicatorGoTo": "Ir para o passo {{current}}: {{step}}",
     "stepIndicatorCurrent": "Passo atual",
     "stepIndicatorLocked": "Ainda não disponível — termine os passos anteriores primeiro.",
-    "previewStepTitle": "Pré-visualização",
     "selectAccountsTitle": "Contas a repor",
     "selectAccountsSubtitle": "Escolha uma ou mais contas que adiantaram despesas a repor.",
     "noAccounts": "Nenhuma conta encontrada.",
@@ -1829,9 +1852,7 @@
     "sourceLabel": "Origem",
     "multipleSources": "Várias contas",
     "updateSourcesSuccess": "Origens atualizadas",
-    "updateSourcesError": "Não foi possível atualizar as origens: {{detail}}",
-    "previewUnitSourcesTitle": "Origem de cada transação",
-    "previewUnitSourcesSubtitle": "Sugerida automaticamente. Podes escolher outra conta para qualquer transação."
+    "updateSourcesError": "Não foi possível atualizar as origens: {{detail}}"
   },
   "notifications": {
     "title": "Notificações",
