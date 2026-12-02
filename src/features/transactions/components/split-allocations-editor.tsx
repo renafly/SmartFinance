@@ -1,4 +1,4 @@
-import { Fragment, type ReactNode } from "react";
+import { Fragment, useEffect, useState, type ReactNode } from "react";
 import { Pressable, Switch, Text, TextInput, View } from "react-native";
 import { useTranslation } from "react-i18next";
 import { Ionicons } from "@expo/vector-icons";
@@ -12,6 +12,7 @@ import { radius } from "@/theme/radius";
 import { spacing } from "@/theme/spacing";
 import { displayCurrency } from "@/shared/lib/mask-currency";
 import { usePrivacyStore } from "@/stores/privacyStore";
+import { parseAmountInput } from "@/features/transactions/utils/transaction-draft";
 import {
   allocationsToPercentages,
   createEmptyAllocationDraft,
@@ -191,6 +192,44 @@ function usedTargetKeys<T extends AllocationDraft>(allocations: T[], excludeId: 
  * it never transforms the underlying data, so toggling back and forth
  * never loses the current distribution (per docs/split-transactions-plan.md §2.4).
  */
+/**
+ * Keeps what the user is typing in a numeric field as text. Rendering the
+ * parsed number back (String(33) for "33,") swallowed the decimal separator,
+ * so "33,50" could never be typed. The text is only replaced when the value
+ * changes from outside (split equally, switching value/percentage...) to
+ * something the typed text doesn't already represent, within `tolerance`.
+ */
+function DecimalDraft({
+  value,
+  tolerance,
+  onChangeNumber,
+  children,
+}: {
+  value: number;
+  tolerance: number;
+  onChangeNumber: (value: number) => void;
+  children: (text: string, onChangeText: (text: string) => void) => ReactNode;
+}) {
+  const format = (next: number) => (next ? String(next) : "");
+  const [text, setText] = useState(() => format(value));
+
+  useEffect(() => {
+    setText((current) => {
+      const parsed = parseAmountInput(current);
+      const typed = Number.isFinite(parsed) ? parsed : 0;
+      return Math.abs(typed - value) < tolerance ? current : format(value);
+    });
+  }, [value, tolerance]);
+
+  function onChangeText(next: string) {
+    setText(next);
+    const parsed = parseAmountInput(next);
+    onChangeNumber(Number.isFinite(parsed) ? parsed : 0);
+  }
+
+  return <>{children(text, onChangeText)}</>;
+}
+
 export function SplitAllocationsEditor<T extends AllocationDraft = AllocationDraft>({
   enabled,
   onToggleEnabled,
@@ -361,23 +400,21 @@ export function SplitAllocationsEditor<T extends AllocationDraft = AllocationDra
                     {receivedAmount ? money(receivedAmount) : "—"}
                   </Text>
                 ) : null}
-                <TextInput
-                  accessibilityLabel={t(`${copyPrefix}.costColumn`)}
-                  value={
-                    inputMode === "value"
-                      ? allocation.amount
-                        ? String(allocation.amount)
-                        : ""
-                      : allocation.amount
-                        ? String(percentage)
-                        : ""
-                  }
-                  onChangeText={(value) => {
-                    const parsed = Number(value.replace(",", ".")) || 0;
+                <DecimalDraft
+                  key={inputMode}
+                  value={inputMode === "value" ? allocation.amount : allocation.amount ? percentage : 0}
+                  tolerance={inputMode === "value" ? 0.005 : 0.05}
+                  onChangeNumber={(parsed) => {
                     const amount =
                       inputMode === "value" ? parsed : fromCents(Math.round((parsed / 100) * totalCents));
                     updateAllocation(allocation.id, { amount });
                   }}
+                >
+                {(text, onChangeText) => (
+                <TextInput
+                  accessibilityLabel={t(`${copyPrefix}.costColumn`)}
+                  value={text}
+                  onChangeText={onChangeText}
                   keyboardType="decimal-pad"
                   placeholder={inputMode === "value" ? "0.00" : "0 %"}
                   placeholderTextColor={colors.textSecondary}
@@ -393,6 +430,8 @@ export function SplitAllocationsEditor<T extends AllocationDraft = AllocationDra
                     color: colors.text,
                   } as any}
                 />
+                )}
+                </DecimalDraft>
                 {allocations.length > 1 ? (
                   <Pressable
                     onPress={() => removeAllocation(allocation.id)}
@@ -571,27 +610,43 @@ export function SplitAllocationsEditor<T extends AllocationDraft = AllocationDra
                 )}
 
                 {inputMode === "value" ? (
-                  <Field
-                    label={t(`${copyPrefix}.amountLabel`)}
-                    value={allocation.amount ? String(allocation.amount) : ""}
-                    onChangeText={(value) =>
-                      updateAllocation(allocation.id, { amount: Number(value.replace(",", ".")) || 0 })
-                    }
-                    keyboardType="decimal-pad"
-                    placeholder="0.00"
-                  />
+                  <DecimalDraft
+                    key="value"
+                    value={allocation.amount}
+                    tolerance={0.005}
+                    onChangeNumber={(amount) => updateAllocation(allocation.id, { amount })}
+                  >
+                    {(text, onChangeText) => (
+                      <Field
+                        label={t(`${copyPrefix}.amountLabel`)}
+                        value={text}
+                        onChangeText={onChangeText}
+                        keyboardType="decimal-pad"
+                        placeholder="0.00"
+                      />
+                    )}
+                  </DecimalDraft>
                 ) : (
-                  <Field
-                    label={t(`${copyPrefix}.percentageLabel`)}
-                    value={allocation.amount ? String(percentage) : ""}
-                    onChangeText={(value) => {
-                      const parsedPercentage = Number(value.replace(",", ".")) || 0;
-                      const amount = fromCents(Math.round((parsedPercentage / 100) * totalCents));
-                      updateAllocation(allocation.id, { amount });
-                    }}
-                    keyboardType="decimal-pad"
-                    placeholder="0.00"
-                  />
+                  <DecimalDraft
+                    key="percent"
+                    value={allocation.amount ? percentage : 0}
+                    tolerance={0.05}
+                    onChangeNumber={(parsedPercentage) =>
+                      updateAllocation(allocation.id, {
+                        amount: fromCents(Math.round((parsedPercentage / 100) * totalCents)),
+                      })
+                    }
+                  >
+                    {(text, onChangeText) => (
+                      <Field
+                        label={t(`${copyPrefix}.percentageLabel`)}
+                        value={text}
+                        onChangeText={onChangeText}
+                        keyboardType="decimal-pad"
+                        placeholder="0.00"
+                      />
+                    )}
+                  </DecimalDraft>
                 )}
               </View>
             );
