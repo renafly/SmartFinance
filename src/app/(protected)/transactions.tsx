@@ -1370,7 +1370,8 @@ export default function TransactionsScreen() {
       // failure" reasoning) as split allocations/reimbursements below --
       // tag links need the new transaction's id. Kept in its own try so a
       // tag failure is reported as such and doesn't skip the split save.
-      if (type === "expense" && tagIds.length > 0 && created?.id) {
+      const saveTags = async () => {
+        if (!(type === "expense" && tagIds.length > 0 && created?.id)) return;
         try {
           await setTransactionTags.mutateAsync({
             transactionId: created.id,
@@ -1383,7 +1384,7 @@ export default function TransactionsScreen() {
             }),
           );
         }
-      }
+      };
 
       // The transaction row above is already committed at this point. If
       // either step below fails, the create must not look like it silently
@@ -1399,52 +1400,57 @@ export default function TransactionsScreen() {
       // With reimbursements, the split (of the effective cost) and the
       // reimbursements are saved together in one atomic call
       // (save_transaction_funding); a plain split keeps the allocations write.
-      const createUsesFunding =
-        type === "expense" && reimbursementEnabled && reimbursementRowsForAccount.length > 0;
-      if (createUsesFunding && created?.id) {
-        try {
-          await saveTransactionFunding.mutateAsync({
-            transactionId: created.id,
-            effectiveAllocations: splitEnabled
-              ? splitAllocations.map((allocation) => ({
-                  accountId: allocation.accountId as string,
-                  amount: allocation.amount,
-                }))
-              : [],
-            reimbursements: reimbursementRowsForAccount.map((draftRow) => ({
-              id: null,
-              payerName: draftRow.payerName,
-              amount: draftRow.amount,
-              note: draftRow.note ?? null,
-              accountId: draftRow.accountId as string,
-              receivedOn: date,
-            })),
-          });
-        } catch (error) {
-          show(
-            t("transactions.reimbursements.createError", {
-              detail: error instanceof Error ? error.message : t("unknownError"),
-            }),
-          );
-        }
-      } else {
-        try {
-          if (splitEnabled && created?.id) {
-            await saveTransactionAllocations.mutateAsync({
+      const saveSplitAndReimbursements = async () => {
+        const createUsesFunding =
+          type === "expense" && reimbursementEnabled && reimbursementRowsForAccount.length > 0;
+        if (createUsesFunding && created?.id) {
+          try {
+            await saveTransactionFunding.mutateAsync({
               transactionId: created.id,
-              totalAmount: parsedAmount,
-              allocations: splitAllocations,
+              effectiveAllocations: splitEnabled
+                ? splitAllocations.map((allocation) => ({
+                    accountId: allocation.accountId as string,
+                    amount: allocation.amount,
+                  }))
+                : [],
+              reimbursements: reimbursementRowsForAccount.map((draftRow) => ({
+                id: null,
+                payerName: draftRow.payerName,
+                amount: draftRow.amount,
+                note: draftRow.note ?? null,
+                accountId: draftRow.accountId as string,
+                receivedOn: date,
+              })),
             });
+          } catch (error) {
+            show(
+              t("transactions.reimbursements.createError", {
+                detail: error instanceof Error ? error.message : t("unknownError"),
+              }),
+            );
           }
-        } catch (error) {
-          show(
-            t("transactions.split.saveError", {
-              detail: error instanceof Error ? error.message : t("unknownError"),
-            }),
-          );
+        } else {
+          try {
+            if (splitEnabled && created?.id) {
+              await saveTransactionAllocations.mutateAsync({
+                transactionId: created.id,
+                totalAmount: parsedAmount,
+                allocations: splitAllocations,
+              });
+            }
+          } catch (error) {
+            show(
+              t("transactions.split.saveError", {
+                detail: error instanceof Error ? error.message : t("unknownError"),
+              }),
+            );
+          }
         }
-      }
+      };
 
+      // Tags and the split/reimbursement save are independent writes keyed on
+      // the new id -- run them side by side instead of back to back.
+      await Promise.all([saveTags(), saveSplitAndReimbursements()]);
     }
 
     if (keepOpen) {
