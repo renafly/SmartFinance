@@ -68,6 +68,10 @@ export function SegmentedControl<T extends string>({
 const styles = StyleSheet.create({
   scroll: {
     flexGrow: 0,
+    // Never wider than the parent (even inside a row), so long option
+    // lists scroll instead of overflowing off-screen.
+    flexShrink: 1,
+    maxWidth: '100%',
   },
   track: {
     flexDirection: 'row',
