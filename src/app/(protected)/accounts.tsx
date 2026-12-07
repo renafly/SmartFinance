@@ -12,7 +12,7 @@ import { usePrivacyStore } from "@/stores/privacyStore";
 
 import { Page, Section, Field, Button, Pill, formatCurrency } from "@/components/migrated-page";
 import { DialogBackdrop } from "@/components/dialog-backdrop";
-import { Badge, EmptyState, MetricCard, Table, TableCell, TableRow } from "@/components/data-surface";
+import { Badge, EmptyState, Table, TableCell, TableRow } from "@/components/data-surface";
 import { HouseholdMemberSelect } from "@/components/household-member-select";
 import { CategoryPicker } from "@/components/category-picker";
 import { useCategories } from "../../features/categories/hooks";
@@ -22,7 +22,8 @@ import { useAccountsWithBalances, useCreateAccount, useArchiveAccount, useUnarch
 import { useHouseholdMemberDetails, useMyHouseholds } from "../../features/households/hooks";
 import { useSavingPotAccountAssignments, useSavingPotBalances } from "../../features/saving-pots/hooks";
 import { usePreferencesStore, type AppCurrency } from "@/stores/preferencesStore";
-import { typography } from "@/theme/typography";
+import { textStyles, typography } from "@/theme/typography";
+import { SegmentedControl } from "@/components/segmented-control";
 import { useAccountLedgerInfinite } from "../../features/transactions/hooks/useTransactions";
 import { ACCOUNT_TYPE_ORDER, SHARED_ACCOUNT_OWNER_KEY, compareAccountsByOwnerThenType, getAccountOwnerKey } from "../../features/accounts/account-ordering";
 import { useAccountBalanceForecasts, usePotBalanceForecasts } from "../../features/forecast/hooks";
@@ -468,9 +469,8 @@ export default function AccountsScreen() {
       subtitle={t("accounts.subtitle")}
       actions={<Button label={t("accounts.create")} onPress={openCreateDialog} />}
     >
-      <View style={[styles.heroCard, { backgroundColor: colors.primarySoft, borderColor: colors.primary, flexDirection: responsive.isPhone ? "column" : "row", padding: responsive.isPhone ? spacing(4) : spacing(5) }]}>
+      <View style={[styles.heroCard, { backgroundColor: colors.surface, borderColor: colors.border, flexDirection: responsive.isPhone ? "column" : "row", padding: responsive.isPhone ? spacing(4) : spacing(5) }]}>
         <View style={styles.heroCopy}>
-          <Badge label={t("accounts.filtersByType")} tone="primary" />
           <Text style={[styles.heroLabel, { color: colors.textSecondary, fontSize: responsive.isPhone ? typography.fontSize[12] : typography.fontSize[13] }]}>
             {t("accounts.currentTitle")}
           </Text>
@@ -479,8 +479,8 @@ export default function AccountsScreen() {
               styles.heroValue,
               {
                 color: colors.text,
-                fontSize: responsive.isPhone ? typography.fontSize[34] : typography.fontSize[48],
-                lineHeight: responsive.isPhone ? typography.lineHeight[40] : typography.lineHeight[52],
+                fontSize: responsive.isPhone ? textStyles.displayCompact.fontSize : textStyles.display.fontSize,
+                lineHeight: responsive.isPhone ? textStyles.displayCompact.lineHeight : textStyles.display.lineHeight,
               },
             ]}
           >
@@ -490,19 +490,6 @@ export default function AccountsScreen() {
             {t("accounts.currentSubtitle", { count: filteredAccounts.length, archived: archivedCount })}
           </Text>
         </View>
-      </View>
-
-      <View style={responsive.isPhone ? styles.metricGridPhone : styles.metricGrid}>
-        <MetricCard
-          label={t("accounts.currentTitle")}
-          value={String(filteredAccounts.length)}
-          icon="wallet-outline"
-          hint={t("accounts.currentSubtitle", {
-            count: filteredAccounts.length,
-            archived: archivedCount,
-          })}
-        />
-        <MetricCard label={t("accounts.allTypes")} value={String(accounts.length)} icon="layers-outline" hint={t("accounts.filtersByType")} />
       </View>
 
       {accountBalanceSlices.length ? (
@@ -634,10 +621,15 @@ export default function AccountsScreen() {
               <Text style={styles.sectionLabel}>{t("accounts.filtersByType")}</Text>
             </View>
             <View style={styles.pillWrap}>
-              <Pill label={t("accounts.allTypes")} active={typeFilter === "all"} onPress={() => setTypeFilter("all")} />
-              {accountTypes.map((item) => (
-                <Pill key={item} label={t(`accounts.types.${item}`)} active={typeFilter === item} onPress={() => setTypeFilter(item)} />
-              ))}
+              <SegmentedControl
+                accessibilityLabel={t("accounts.filtersByType")}
+                value={typeFilter}
+                onChange={setTypeFilter}
+                options={[
+                  { value: "all" as const, label: t("accounts.allTypes") },
+                  ...accountTypes.map((item) => ({ value: item, label: t(`accounts.types.${item}`) })),
+                ]}
+              />
             </View>
           </View>
 
@@ -704,7 +696,7 @@ export default function AccountsScreen() {
                                   <Text style={styles.accountMeta}>{account.currency}</Text>
                                 </View>
                               </View>
-                              {isArchived ? <Badge label={t("accounts.archived")} tone="destructive" /> : null}
+                              {isArchived ? <Badge label={t("accounts.archived")} tone="neutral" /> : null}
                             </View>
                           </TableCell>
                           <TableCell flex={1}>
@@ -1144,30 +1136,15 @@ function createStyles(colors: any) {
       alignItems: "flex-start" as const,
     },
     heroLabel: {
-      textTransform: "uppercase" as const,
-      letterSpacing: typography.letterSpacing[11],
-      fontWeight: String(typography.fontWeight.extraBold),
+      fontWeight: String(typography.fontWeight.medium),
     },
     heroValue: {
-      fontWeight: String(typography.fontWeight.extraBold),
+      fontWeight: String(typography.fontWeight.bold),
+      ...textStyles.tabular,
     },
     heroSubtitle: {
       fontSize: typography.fontSize[14],
       lineHeight: typography.lineHeight[20],
-    },
-    metricGrid: {
-      width: "100%",
-      alignSelf: "stretch" as const,
-      flexDirection: "row" as const,
-      flexWrap: "wrap" as const,
-      gap: spacing(3),
-      marginBottom: spacing(3),
-    },
-    metricGridPhone: {
-      flexDirection: "column" as const,
-      flexWrap: "nowrap" as const,
-      gap: spacing(2),
-      marginBottom: spacing(3),
     },
     accountHeader: {
       flexDirection: "row" as const,
