@@ -507,6 +507,8 @@
       "saveErrorToast": "Couldn't save the monthly budget.",
       "fixIssuesToast": "Some lines need attention before saving.",
       "discardChanges": "Discard changes",
+      "unsavedChanges_one": "1 unsaved change",
+      "unsavedChanges_other": "{{count}} unsaved changes",
       "savedBadge": "Saved",
       "savedSubtitle": "These transactions were created. Reset the month to change them.",
       "savedNothing": "No income or movements were created for this month.",

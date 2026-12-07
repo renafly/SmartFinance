@@ -192,7 +192,8 @@ export default function BudgetScreen() {
   const [movementSaving, setMovementSaving] = useState(false);
   const hydratedFromRef = useRef<unknown>(null);
 
-  const hasUnsavedChanges = removedRows.length > 0 || rows.some(isRowDirty);
+  const unsavedCount = removedRows.length + rows.filter(isRowDirty).length;
+  const hasUnsavedChanges = unsavedCount > 0;
 
   const hydrate = useCallback((items: Parameters<typeof rowsFromPlannedItems>[0]) => {
     hydratedFromRef.current = items;
@@ -458,6 +459,45 @@ export default function BudgetScreen() {
     <Page
       title={t('budget.title')}
       subtitle={t('budget.plan.screenSubtitle')}
+      overlay={
+        hasUnsavedChanges ? (
+          // DS v2 sticky save bar: only while there is something to save.
+          <View
+            style={{
+              position: 'absolute',
+              left: 0,
+              right: 0,
+              bottom: 0,
+              flexDirection: 'row',
+              flexWrap: 'wrap',
+              alignItems: 'center',
+              justifyContent: 'flex-end',
+              gap: spacing(2),
+              paddingHorizontal: responsive.pagePadding,
+              paddingTop: spacing(3),
+              paddingBottom: spacing(3) + insets.bottom,
+              backgroundColor: colors.surface,
+              borderTopWidth: 1,
+              borderTopColor: colors.border,
+              shadowColor: '#000',
+              shadowOffset: { width: 0, height: -4 },
+              shadowOpacity: 0.08,
+              shadowRadius: 12,
+              elevation: 8,
+            } as any}
+          >
+            <Text style={{ flex: 1, minWidth: 140, color: colors.text, fontWeight: String(typography.fontWeight.semibold) } as any}>
+              {t('budget.plan.unsavedChanges', { count: unsavedCount })}
+            </Text>
+            <Button label={t('budget.plan.discardChanges')} variant="ghost" onPress={discardChanges} disabled={isSaving} />
+            <Button
+              label={isSaving ? t('budget.plan.saving') : t('budget.plan.saveIncome')}
+              onPress={() => void runSave(false)}
+              disabled={isSaving}
+            />
+          </View>
+        ) : null
+      }
       actions={
         // DS v2: the month is page context, so it lives in the header.
         <View style={{ gap: spacing(2), alignItems: responsive.isPhone ? 'stretch' : 'flex-end' } as any}>
@@ -467,10 +507,6 @@ export default function BudgetScreen() {
                 <Ionicons name="checkmark-circle" size={16} color={colors.success} />
                 <Text style={{ color: colors.success, fontWeight: String(typography.fontWeight.bold) } as any}>{t('budget.plan.savedBadge')}</Text>
               </View>
-            ) : hasUnsavedChanges ? (
-              <Pressable onPress={discardChanges} accessibilityRole="button">
-                <Text style={{ color: colors.primary, fontWeight: String(typography.fontWeight.semibold) } as any}>{t('budget.plan.discardChanges')}</Text>
-              </Pressable>
             ) : null}
         </View>
       }
@@ -508,16 +544,6 @@ export default function BudgetScreen() {
                         />
                       ))}
                       {addButton(incomeRows.length === 0 ? t('budget.plan.addIncome') : t('budget.plan.addAnotherIncome'), addIncome)}
-                      {hasUnsavedChanges ? (
-                        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: spacing(2) } as any}>
-                          <View style={{ flexGrow: 1, minWidth: 120 } as any}>
-                            <Button label={t('budget.plan.discardChanges')} variant="secondary" onPress={discardChanges} disabled={isSaving} />
-                          </View>
-                          <View style={{ flexGrow: 1, minWidth: 120 } as any}>
-                            <Button label={isSaving ? t('budget.plan.saving') : t('budget.plan.saveIncome')} onPress={() => void runSave(false)} disabled={isSaving} />
-                          </View>
-                        </View>
-                      ) : null}
                     </>
                   )}
                   {totalLine(t('budget.plan.totalIncome'), money(summary.totalIncome), true)}
@@ -610,7 +636,8 @@ export default function BudgetScreen() {
         </View>
       </View>
 
-      <View style={{ height: spacing(6) + insets.bottom } as any} />
+      {/* Leaves room under the last card for the save bar when it shows. */}
+      <View style={{ height: (hasUnsavedChanges ? spacing(20) : spacing(6)) + insets.bottom } as any} />
     </Page>
   );
 }

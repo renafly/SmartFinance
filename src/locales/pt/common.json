@@ -507,6 +507,8 @@
       "saveErrorToast": "Não foi possível guardar o orçamento mensal.",
       "fixIssuesToast": "Há linhas a corrigir antes de guardar.",
       "discardChanges": "Descartar alterações",
+      "unsavedChanges_one": "1 alteração por guardar",
+      "unsavedChanges_other": "{{count}} alterações por guardar",
       "savedBadge": "Guardado",
       "savedSubtitle": "Estas transações foram criadas. Repõe o mês para as alterar.",
       "savedNothing": "Não foram criados rendimentos nem movimentos para este mês.",
