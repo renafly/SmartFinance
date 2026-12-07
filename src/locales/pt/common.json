@@ -1873,7 +1873,6 @@
       "accepted": "Aceite"
     },
     "noEmail": "Sem email",
-    "transferOwnership": "Transferir propriedade para o primeiro não-proprietário",
     "leaveHousehold": "Sair do agregado",
     "pendingTitle": "Convites",
     "pendingSubtitle": "Convites do agregado enviados pela aplicação.",
@@ -1884,7 +1883,16 @@
     "mySubtitle": "Convites dirigidos a si.",
     "thisMember": "este membro",
     "removeTitle": "Remover membro",
-    "removeMessage": "Remover {{name}} deste agregado?"
+    "removeMessage": "Remover {{name}} deste agregado?",
+    "you": "Você",
+    "makeOwner": "Tornar proprietário",
+    "transferTitle": "Transferir propriedade",
+    "transferMessage": "Tornar {{name}} proprietário deste agregado? Passará a administrador e não poderá desfazer isto sozinho.",
+    "leaveTitle": "Sair do agregado",
+    "leaveMessage": "Sair de {{name}}? Perderá o acesso às contas e transações até ser convidado novamente.",
+    "thisHousehold": "este agregado",
+    "dangerZone": "Sair deste agregado",
+    "dangerZoneSubtitle": "Perderá o acesso até ser convidado novamente."
   },
   "invite": {
     "invalidTitle": "Link de convite inválido",

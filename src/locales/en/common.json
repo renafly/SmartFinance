@@ -1873,7 +1873,6 @@
       "accepted": "Accepted"
     },
     "noEmail": "No email",
-    "transferOwnership": "Transfer ownership to first non-owner",
     "leaveHousehold": "Leave household",
     "pendingTitle": "Invitations",
     "pendingSubtitle": "Household invitations sent from the app.",
@@ -1884,7 +1883,16 @@
     "mySubtitle": "Invitations addressed to you.",
     "thisMember": "this member",
     "removeTitle": "Remove member",
-    "removeMessage": "Remove {{name}} from this household?"
+    "removeMessage": "Remove {{name}} from this household?",
+    "you": "You",
+    "makeOwner": "Make owner",
+    "transferTitle": "Transfer ownership",
+    "transferMessage": "Make {{name}} the owner of this household? You'll become an admin and can't undo this yourself.",
+    "leaveTitle": "Leave household",
+    "leaveMessage": "Leave {{name}}? You'll lose access to its accounts and transactions until someone invites you again.",
+    "thisHousehold": "this household",
+    "dangerZone": "Leave this household",
+    "dangerZoneSubtitle": "You'll lose access until you're invited again."
   },
   "invite": {
     "invalidTitle": "Invalid invitation link",
