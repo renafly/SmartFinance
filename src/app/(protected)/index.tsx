@@ -10,7 +10,8 @@ import { Badge, EmptyState, MetricCard } from '@/components/data-surface';
 import { SelectionOptionRow, SelectionShell, SelectionTrigger } from '@/components/selection-shell';
 import { AuthLoadingTransition } from '@/features/auth/components/auth-loading-transition';
 import { useTheme } from '@/theme/ThemeProvider';
-import { typography } from '@/theme/typography';
+import { textStyles, typography } from '@/theme/typography';
+import { SegmentedControl } from '@/components/segmented-control';
 import { spacing } from '@/theme/spacing';
 import { useResponsiveMetrics } from '@/theme/responsive';
 import { radius } from '@/theme/radius';
@@ -729,17 +730,19 @@ export default function DashboardScreen() {
       title={t('dashboard.title')}
       subtitle={t('dashboard.subtitle', { name: profile?.full_name ? `, ${profile.full_name}` : '' })}
       actions={
+        households.length <= 1 ? undefined : (
         <SelectionTrigger
           label={t('dashboard.household')}
           valueLabel={currentHouseholdName}
           placeholder={t('dashboard.selectHousehold')}
           iconName="home-outline"
-          disabled={households.length <= 1 || setDefaultHousehold.isPending}
+          disabled={setDefaultHousehold.isPending}
           onPress={() => setHouseholdPickerOpen(true)}
         />
+        )
       }
     >
-      <View style={[styles.heroCard, { backgroundColor: colors.primarySoft, borderColor: colors.primary, flexDirection: responsive.isPhone ? 'column' : 'row', padding: responsive.isPhone ? spacing(4) : spacing(5) }]}>
+      <View style={[styles.heroCard, { backgroundColor: colors.surface, borderColor: colors.border, flexDirection: responsive.isPhone ? 'column' : 'row', padding: responsive.isPhone ? spacing(4) : spacing(5) }]}>
         <View style={styles.heroCopy}>
           <Badge label={t('dashboard.netWorthScope')} tone="primary" />
           <Text
@@ -758,8 +761,8 @@ export default function DashboardScreen() {
               styles.heroValue,
               {
                 color: colors.text,
-                fontSize: responsive.isPhone ? typography.fontSize[34] : typography.fontSize[48],
-                lineHeight: responsive.isPhone ? typography.lineHeight[40] : typography.lineHeight[52],
+                fontSize: responsive.isPhone ? textStyles.displayCompact.fontSize : textStyles.display.fontSize,
+                lineHeight: responsive.isPhone ? textStyles.displayCompact.lineHeight : textStyles.display.lineHeight,
               },
             ]}
           >
@@ -790,6 +793,7 @@ export default function DashboardScreen() {
             title={t('dashboard.networkTitle')}
             subtitle={t('dashboard.networkSubtitle')}
             collapsible
+            defaultCollapsed={responsive.isPhone}
             action={
               <Pressable
                 accessibilityRole="button"
@@ -841,57 +845,21 @@ export default function DashboardScreen() {
           title={t('insights.wageFlow.title')}
           subtitle={t('insights.wageFlow.subtitle')}
         >
-          <View
-            accessibilityRole="radiogroup"
-            accessibilityLabel={t('insights.wageFlow.periodLabel')}
-            style={{
-              flexDirection: 'row',
-              flexWrap: 'wrap',
-              gap: spacing(2),
-              marginBottom: spacing(3),
-            }}
-          >
-            {(
-              [
-                ['1m', t('insights.wageFlow.range1Month')],
-                ['last_month', t('insights.wageFlow.rangeLastMonth')],
-                ['3m', t('insights.wageFlow.range3Months')],
-                ['6m', t('insights.wageFlow.range6Months')],
-                ['9m', t('insights.wageFlow.range9Months')],
-                ['12m', t('insights.wageFlow.range12Months')],
-                ['24m', t('insights.wageFlow.range24Months')],
-              ] as const
-            ).map(([value, label]) => {
-              const selected = wageFlowRangePreset === value;
-              return (
-                <Pressable
-                  key={value}
-                  accessibilityRole="radio"
-                  accessibilityState={{ checked: selected }}
-                  onPress={() => setWageFlowRangePreset(value)}
-                  style={{
-                    paddingHorizontal: spacing(3),
-                    paddingVertical: spacing(1.5),
-                    borderRadius: radius.lg,
-                    borderWidth: 1,
-                    borderColor: selected ? colors.primary : colors.border,
-                    backgroundColor: selected ? colors.primarySoft : colors.surface,
-                  }}
-                >
-                  <Text
-                    style={{
-                      color: colors.text,
-                      fontSize: 13,
-                      fontWeight: selected
-                        ? typography.fontWeight.bold
-                        : typography.fontWeight.regular,
-                    }}
-                  >
-                    {label}
-                  </Text>
-                </Pressable>
-              );
-            })}
+          <View style={{ marginBottom: spacing(3) }}>
+            <SegmentedControl
+              accessibilityLabel={t('insights.wageFlow.periodLabel')}
+              value={wageFlowRangePreset}
+              onChange={setWageFlowRangePreset}
+              options={[
+                { value: '1m', label: t('insights.wageFlow.range1Month') },
+                { value: 'last_month', label: t('insights.wageFlow.rangeLastMonth') },
+                { value: '3m', label: t('insights.wageFlow.range3Months') },
+                { value: '6m', label: t('insights.wageFlow.range6Months') },
+                { value: '9m', label: t('insights.wageFlow.range9Months') },
+                { value: '12m', label: t('insights.wageFlow.range12Months') },
+                { value: '24m', label: t('insights.wageFlow.range24Months') },
+              ]}
+            />
           </View>
           {wageFlow.income > 0 ? (
             <View
@@ -1002,12 +970,11 @@ const styles = StyleSheet.create({
     alignItems: 'flex-start',
   },
   heroLabel: {
-    textTransform: 'uppercase',
-    letterSpacing: typography.letterSpacing[11],
-    fontWeight: typography.fontWeight.extraBold as any,
+    fontWeight: typography.fontWeight.medium as any,
   },
   heroValue: {
-    fontWeight: typography.fontWeight.extraBold as any,
+    fontWeight: typography.fontWeight.bold as any,
+    ...textStyles.tabular,
   },
   heroSubtitle: {
     fontSize: typography.fontSize[14],
