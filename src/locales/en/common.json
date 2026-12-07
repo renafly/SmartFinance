@@ -699,6 +699,7 @@
     "household": "Household",
     "selectHousehold": "Choose household",
     "netWorthTotal": "Total wealth",
+    "netWorthThisMonth": "{{value}} this month",
     "netWorthScope": "Investments + savings accounts",
     "allocationSubtitle": "Saving pots are goals backed by those accounts, so they're shown separately rather than added on top.",
     "networkTitle": "Accounts network",

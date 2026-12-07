@@ -10,6 +10,7 @@ import {
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useTranslation } from "react-i18next";
 import * as DocumentPicker from "expo-document-picker";
+import { router, useLocalSearchParams } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
 import { typography } from "@/theme/typography";
 import { useTheme } from "@/theme/ThemeProvider";
@@ -1329,6 +1330,16 @@ export default function TransactionsScreen() {
   function closeCreateModal() {
     setCreateModalOpen(false);
   }
+
+  // `/transactions?new=1` (the Dashboard quick action) opens the create form
+  // once, then drops the param so going back doesn't reopen it.
+  const { new: openNew } = useLocalSearchParams<{ new?: string }>();
+  useEffect(() => {
+    if (openNew !== "1") return;
+    openCreateTransaction();
+    router.setParams({ new: undefined });
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- run once per ?new=1
+  }, [openNew]);
 
   async function handleCreate(keepOpen = false) {
     if (

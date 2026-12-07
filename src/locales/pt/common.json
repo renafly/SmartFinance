@@ -699,6 +699,7 @@
     "household": "Agregado",
     "selectHousehold": "Escolher agregado",
     "netWorthTotal": "Património total",
+    "netWorthThisMonth": "{{value}} este mês",
     "netWorthScope": "Investimentos + contas de poupança",
     "allocationSubtitle": "Os mealheiros são objetivos apoiados por essas contas, por isso aparecem à parte em vez de serem somados outra vez.",
     "networkTitle": "Rede de contas",

@@ -294,6 +294,14 @@ export default function DashboardScreen() {
   );
 
   const netWorthTotal = investmentTotal + savingsAccountTotal;
+  // Month-to-date movement of the same accounts that make up net worth.
+  const netWorthMonthlyChange = investmentMonthlyChange + savingsMonthlyChange;
+  // With values hidden, don't leak the direction through color or icon either.
+  const netWorthDeltaColor = hideValues
+    ? colors.textSecondary
+    : netWorthMonthlyChange < 0
+      ? colors.financialNegative
+      : colors.financialPositive;
 
   const allocationSegments = useMemo<AllocationSegment[]>(
     () => [
@@ -768,12 +776,34 @@ export default function DashboardScreen() {
           >
             {displayCurrency(formatCurrency(netWorthTotal), hideValues)}
           </Text>
+          <View style={styles.heroDelta}>
+            <Ionicons
+              name={hideValues ? 'pulse-outline' : netWorthMonthlyChange < 0 ? 'trending-down-outline' : 'trending-up-outline'}
+              size={16}
+              color={netWorthDeltaColor}
+            />
+            <Text
+              style={[
+                styles.heroDeltaText,
+                { color: netWorthDeltaColor },
+              ]}
+            >
+              {t('dashboard.netWorthThisMonth', {
+                value: displayCurrency(formatSignedCurrency(netWorthMonthlyChange), hideValues),
+              })}
+            </Text>
+          </View>
           <Text style={[styles.heroSubtitle, { color: colors.textSecondary }]}>
             {t('dashboard.allocationSubtitle')}
           </Text>
           <View style={[styles.heroActions, responsive.isPhone && styles.heroActionsPhone]}>
-            <Button label={t('dashboard.viewAllAccounts')} onPress={() => router.push('/accounts' as any)} />
-            <Button label={t('dashboard.savingPotsTitle')} onPress={() => router.push('/savings' as any)} variant="secondary" />
+            <Button
+              icon="add"
+              label={t('transactions.addTransaction')}
+              onPress={() => router.push({ pathname: '/transactions', params: { new: '1' } } as any)}
+            />
+            <Button icon="wallet-outline" label={t('dashboard.viewAllAccounts')} onPress={() => router.push('/accounts' as any)} variant="secondary" />
+            <Button icon="flag-outline" label={t('dashboard.savingPotsTitle')} onPress={() => router.push('/savings' as any)} variant="ghost" />
           </View>
         </View>
         <View style={[styles.allocationPanel, { flexDirection: responsive.isPhone ? 'column' : 'row' }]}>
@@ -974,6 +1004,16 @@ const styles = StyleSheet.create({
   },
   heroValue: {
     fontWeight: typography.fontWeight.bold as any,
+    ...textStyles.tabular,
+  },
+  heroDelta: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing(1.5),
+  },
+  heroDeltaText: {
+    ...textStyles.label,
+    fontWeight: typography.fontWeight.semibold as any,
     ...textStyles.tabular,
   },
   heroSubtitle: {
