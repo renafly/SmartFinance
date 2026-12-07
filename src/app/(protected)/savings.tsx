@@ -913,7 +913,7 @@ function createStyles(colors: any, insets: { top: number; bottom: number } = { t
     },
     modalBackdrop: {
       flex: 1,
-      backgroundColor: "rgba(2, 6, 23, 0.82)",
+      backgroundColor: colors.overlay,
       justifyContent: "center",
       padding: spacing(5),
       paddingTop: spacing(5) + insets.top,

@@ -8,7 +8,8 @@ export const radius = {
   base: 12,
   mdPlus: 12,
   lg: 14,
-  xxl: 14,
-  xl: 14,
+  // DS v2: cards, sheets and dialogs (the xl/xxl users) round to 16.
+  xxl: 16,
+  xl: 16,
   full: 9999,
 };

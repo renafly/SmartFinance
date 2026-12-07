@@ -1425,7 +1425,7 @@ function createStyles(colors: any, insets: { top: number; bottom: number } = { t
       padding: spacing(5),
       paddingTop: spacing(5) + insets.top,
       paddingBottom: spacing(5) + insets.bottom,
-      backgroundColor: "rgba(2, 6, 23, 0.82)",
+      backgroundColor: colors.overlay,
     },
     backdropPressable: StyleSheet.absoluteFill,
     modalCard: {
