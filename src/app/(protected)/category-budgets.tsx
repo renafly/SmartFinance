@@ -3,9 +3,9 @@ import { View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import Animated, { FadeInDown } from 'react-native-reanimated';
 
-import { Page, Card } from '@/components/migrated-page';
+import { Button, Page, Card } from '@/components/migrated-page';
+import { DialogBackdrop } from '@/components/dialog-backdrop';
 import { MonthSwitcher } from '@/components/month-switcher';
-import { spacing } from '@/theme/spacing';
 import { useToast } from '@/providers/ToastProvider';
 import { useAccounts, useAccountsWithBalances } from '@/features/accounts/hooks';
 import { useCategories } from '@/features/categories/hooks';
@@ -67,10 +67,20 @@ export default function CategoryBudgetsScreen() {
   const setBudget = useSetCategoryBudget();
   const [limitCategoryId, setLimitCategoryId] = useState<string | null>(null);
   const [limitAmount, setLimitAmount] = useState('');
+  // DS v2: the "set a limit" form opens on demand instead of permanently
+  // taking half the screen.
+  const [limitDialogOpen, setLimitDialogOpen] = useState(false);
+
+  function openNewLimit() {
+    setLimitCategoryId(null);
+    setLimitAmount('');
+    setLimitDialogOpen(true);
+  }
 
   function handleEditLimit(categoryId: string, currentAmount: number) {
     setLimitCategoryId(categoryId);
     setLimitAmount(String(currentAmount));
+    setLimitDialogOpen(true);
   }
 
   function handleBudgetDeleted(categoryId: string) {
@@ -86,6 +96,7 @@ export default function CategoryBudgetsScreen() {
       await setBudget.mutateAsync({ categoryId: limitCategoryId, amount: limitAmount, effectiveMonth: normalizedMonth });
       setLimitCategoryId(null);
       setLimitAmount('');
+      setLimitDialogOpen(false);
       showToast(t('budget.categoryBudgets.limitSavedToast'));
     } catch {
       showToast(t('budget.categoryBudgets.limitSaveErrorToast'));
@@ -96,35 +107,23 @@ export default function CategoryBudgetsScreen() {
     <Page
       title={t('drawer.categoryBudgets')}
       subtitle={t('budget.categoryBudgets.subtitle')}
-      actions={<MonthSwitcher label={t('budget.month')} value={month} onChange={setMonth} />}
+      actions={
+        <>
+          <MonthSwitcher label={t('budget.month')} value={month} onChange={setMonth} />
+          <Button icon="add" label={t('budget.categoryBudgets.setLimitTitle')} onPress={openNewLimit} />
+        </>
+      }
     >
 
       <Animated.View entering={FadeInDown.delay(80).duration(420)}>
-        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: spacing(4) } as any}>
-          <View style={{ flex: 1, minWidth: 320 } as any}>
-            <Card>
-              <RecurringExpensesCard
-                accounts={accounts}
-                accountsLoading={accountsQuery.isLoading}
-                members={members}
-                categories={categoriesQuery.data ?? []}
-              />
-            </Card>
-          </View>
-          <View style={{ flex: 1, minWidth: 320 } as any}>
-            <Card>
-              <AddCategoryBudgetForm
-                categories={categoriesQuery.data ?? []}
-                categoryId={limitCategoryId}
-                amount={limitAmount}
-                onCategoryChange={setLimitCategoryId}
-                onAmountChange={setLimitAmount}
-                onSave={handleSaveLimit}
-                isSaving={setBudget.isPending}
-              />
-            </Card>
-          </View>
-        </View>
+        <Card>
+          <RecurringExpensesCard
+            accounts={accounts}
+            accountsLoading={accountsQuery.isLoading}
+            members={members}
+            categories={categoriesQuery.data ?? []}
+          />
+        </Card>
       </Animated.View>
 
       <Animated.View entering={FadeInDown.delay(160).duration(420)}>
@@ -139,6 +138,22 @@ export default function CategoryBudgetsScreen() {
           />
         </Card>
       </Animated.View>
+      <DialogBackdrop visible={limitDialogOpen} onClose={() => setLimitDialogOpen(false)}>
+        <View style={{ width: '100%', maxWidth: 560, alignSelf: 'center' } as any}>
+          <Card>
+            <AddCategoryBudgetForm
+              categories={categoriesQuery.data ?? []}
+              categoryId={limitCategoryId}
+              amount={limitAmount}
+              onCategoryChange={setLimitCategoryId}
+              onAmountChange={setLimitAmount}
+              onSave={handleSaveLimit}
+              isSaving={setBudget.isPending}
+            />
+            <Button label={t('cancel')} variant="ghost" onPress={() => setLimitDialogOpen(false)} />
+          </Card>
+        </View>
+      </DialogBackdrop>
     </Page>
   );
 }
