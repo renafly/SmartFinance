@@ -65,3 +65,23 @@ export function compareTransactions(
       return transactionDateB - transactionDateA || createdAtB - createdAtA || idB.localeCompare(idA);
   }
 }
+
+/** The calendar day ("YYYY-MM-DD") a transaction belongs to, for date-grouped lists. */
+export function transactionDay(value: string | null | undefined) {
+  return value ? value.slice(0, 10) : '';
+}
+
+/** Whether a "YYYY-MM-DD" day is `today`, the day before it, or neither. */
+export function describeTransactionDay(day: string, today: string): 'today' | 'yesterday' | 'other' {
+  if (!day) return 'other';
+  if (day === today) return 'today';
+  const yesterday = new Date(`${today}T00:00:00Z`);
+  yesterday.setUTCDate(yesterday.getUTCDate() - 1);
+  return day === yesterday.toISOString().slice(0, 10) ? 'yesterday' : 'other';
+}
+
+/** Date headings only make sense while the list is ordered by date. */
+export function isDateSorted(sortBy: TransactionListSortKey) {
+  return sortBy === 'newest' || sortBy === 'oldest';
+}
+

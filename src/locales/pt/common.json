@@ -904,6 +904,10 @@
       "activity": "Atividade",
       "scheduled": "Agendados"
     },
+    "dateGroups": {
+      "today": "Hoje",
+      "yesterday": "Ontem"
+    },
     "title": "Transações",
     "subtitle": "Registe e reveja receitas, despesas, transferências e movimentos agendados do agregado.",
     "filtersTitle": "Filtros",

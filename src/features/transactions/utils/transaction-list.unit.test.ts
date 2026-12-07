@@ -1,4 +1,10 @@
-import { compareTransactions, type TransactionListSortKey } from './transaction-list';
+import {
+  compareTransactions,
+  describeTransactionDay,
+  isDateSorted,
+  transactionDay,
+  type TransactionListSortKey,
+} from './transaction-list';
 
 function sortedIds(sortBy: TransactionListSortKey) {
   return [
@@ -51,3 +57,28 @@ describe('compareTransactions', () => {
     expect(sortedIds('title_desc')).toEqual(['created-last', 'created-first', 'different-date']);
   });
 });
+
+describe('date grouping', () => {
+  it('keys a transaction by its calendar day', () => {
+    expect(transactionDay('2026-12-07T23:30:00.000Z')).toBe('2026-12-07');
+    expect(transactionDay('2026-12-07')).toBe('2026-12-07');
+    expect(transactionDay(null)).toBe('');
+  });
+
+  it('describes today, yesterday (across month and year ends) and older days', () => {
+    expect(describeTransactionDay('2026-12-07', '2026-12-07')).toBe('today');
+    expect(describeTransactionDay('2026-12-06', '2026-12-07')).toBe('yesterday');
+    expect(describeTransactionDay('2026-11-30', '2026-12-01')).toBe('yesterday');
+    expect(describeTransactionDay('2025-12-31', '2026-01-01')).toBe('yesterday');
+    expect(describeTransactionDay('2026-12-05', '2026-12-07')).toBe('other');
+    expect(describeTransactionDay('', '2026-12-07')).toBe('other');
+  });
+
+  it('only groups by date while sorted by date', () => {
+    expect(isDateSorted('newest')).toBe(true);
+    expect(isDateSorted('oldest')).toBe(true);
+    expect(isDateSorted('amount_desc')).toBe(false);
+    expect(isDateSorted('title_asc')).toBe(false);
+  });
+});
+

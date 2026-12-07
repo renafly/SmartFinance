@@ -75,8 +75,12 @@ import { resolveCategorySelection } from "../../features/transactions/category-s
 import { validateTransactionAttachment } from "../../features/transactions/services/transaction.service";
 import {
   compareTransactions,
+  describeTransactionDay,
+  isDateSorted,
+  transactionDay,
   type TransactionListSortKey,
 } from "../../features/transactions/utils/transaction-list";
+import { SegmentedControl } from "@/components/segmented-control";
 import {
   movementAmountColor,
   movementAmountSign,
@@ -190,7 +194,7 @@ export default function TransactionsScreen() {
   const insets = useSafeAreaInsets();
   const styles = useMemo(() => createStyles(colors, insets), [colors, insets]);
   const responsive = useResponsiveMetrics();
-  const { t } = useTranslation("common");
+  const { t, i18n } = useTranslation("common");
   const { show } = useToast();
   const hideValues = usePrivacyStore((state) => state.hideValues);
   const { householdId, profile } = useAuth();
@@ -754,6 +758,20 @@ export default function TransactionsScreen() {
 
     return rows;
   }, [filtersType, sortBy, transactionsQuery.data]);
+  const showDateGroups = isDateSorted(sortBy);
+  const formatDayHeading = (day: string) => {
+    const today = getLocalCalendarDate();
+    const relative = describeTransactionDay(day, today);
+    if (relative !== "other") return t(`transactions.dateGroups.${relative}`);
+    const date = new Date(`${day}T00:00:00`);
+    if (Number.isNaN(date.getTime())) return day;
+    return date.toLocaleDateString(i18n.language, {
+      weekday: "short",
+      day: "numeric",
+      month: "short",
+      ...(day.slice(0, 4) !== today.slice(0, 4) ? { year: "numeric" as const } : {}),
+    });
+  };
   const memberLabelMap = new Map(
     acceptedMembers.map((member) => [
       member.userId,
@@ -1696,18 +1714,15 @@ export default function TransactionsScreen() {
         </Pressable>
       }
     >
-      <View style={styles.viewTabs}>
-        <Pill
-          label={t("transactions.views.activity")}
-          active={activeView === "activity"}
-          onPress={() => setActiveView("activity")}
-        />
-        <Pill
-          label={t("transactions.views.scheduled")}
-          active={activeView === "scheduled"}
-          onPress={() => setActiveView("scheduled")}
-        />
-      </View>
+      <SegmentedControl
+        accessibilityLabel={t("transactions.title")}
+        value={activeView}
+        onChange={setActiveView}
+        options={[
+          { value: "activity", label: t("transactions.views.activity") },
+          { value: "scheduled", label: t("transactions.views.scheduled") },
+        ]}
+      />
 
       {activeView === "activity" ? (
         <>
@@ -2938,7 +2953,7 @@ export default function TransactionsScreen() {
                     ] as any
                   }
                 >
-                  {transactions.map((item: any) => {
+                  {transactions.map((item: any, index: number) => {
                     // Use the movement's own kind, not the stored amount's
                     // sign (transactions.amount is always stored positive),
                     // to decide expense vs. income styling and the +/- sign.
@@ -2960,10 +2975,18 @@ export default function TransactionsScreen() {
 
                     return (
                       <Fragment key={item.id}>
-                      <TableRow
-                        backgroundColor={rowTone.surface}
-                        accentColor={rowTone.accent}
-                      >
+                      {showDateGroups &&
+                      transactionDay(item.transaction_date) !==
+                        transactionDay(transactions[index - 1]?.transaction_date) ? (
+                        <View style={styles.dateGroupHeader}>
+                          <Text style={styles.dateGroupLabel}>
+                            {formatDayHeading(transactionDay(item.transaction_date))}
+                          </Text>
+                        </View>
+                      ) : null}
+                      {/* DS v2: neutral rows; the owner stays visible as
+                          the thin accent edge instead of a tinted fill. */}
+                      <TableRow accentColor={rowTone.accent}>
                         {[
                         <TableCell key="title" flex={1.7}>
                           <View style={styles.transactionIdentity}>

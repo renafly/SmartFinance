@@ -904,6 +904,10 @@
       "activity": "Activity",
       "scheduled": "Scheduled"
     },
+    "dateGroups": {
+      "today": "Today",
+      "yesterday": "Yesterday"
+    },
     "title": "Transactions",
     "subtitle": "Log and review household income, expenses, transfers, and scheduled movements.",
     "filtersTitle": "Filters",
