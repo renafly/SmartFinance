@@ -675,7 +675,9 @@ const styles = StyleSheet.create({
   },
   value: {
     fontSize: typography.fontSize[12],
-    fontWeight: typography.fontWeight.semibold,
+    fontWeight: typography.fontWeight.medium,
+    // Raw diagnostic values (versions, ids, timestamps) read best in monospace.
+    fontFamily: Platform.select({ ios: "Menlo", default: "monospace" }),
   },
   checkButton: {
     alignSelf: "flex-start",
