@@ -136,7 +136,7 @@ const styles = StyleSheet.create({
   chipLabel: {
     fontSize: typography.fontSize[12],
     lineHeight: typography.lineHeight[16],
-    fontWeight: String(typography.fontWeight.extraBold) as TextStyle["fontWeight"],
+    fontWeight: String(typography.fontWeight.bold) as TextStyle["fontWeight"],
   },
   netText: {
     fontSize: typography.fontSize[12],

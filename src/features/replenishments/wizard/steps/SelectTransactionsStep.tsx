@@ -454,7 +454,7 @@ export function SelectTransactionsStep({
 const styles = StyleSheet.create({
   selectedTotal: {
     fontSize: typography.fontSize[16],
-    fontWeight: typography.fontWeight.extraBold,
+    fontWeight: typography.fontWeight.bold,
   },
   accountTotalRow: {
     flexDirection: "row",

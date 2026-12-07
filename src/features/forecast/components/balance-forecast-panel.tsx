@@ -192,7 +192,7 @@ function createStyles(colors: any) {
       borderColor: colors.border,
     },
     summaryLabel: { color: colors.textSecondary, fontSize: typography.fontSize[12], fontWeight: typography.fontWeight.semibold },
-    summaryValue: { color: colors.text, fontSize: typography.fontSize[18], fontWeight: typography.fontWeight.extraBold },
+    summaryValue: { color: colors.text, fontSize: typography.fontSize[18], fontWeight: typography.fontWeight.bold },
     sourceText: { color: colors.textSecondary, fontSize: typography.fontSize[12], lineHeight: typography.lineHeight[17] },
     emptyText: { color: colors.textSecondary, fontSize: typography.fontSize[13], lineHeight: typography.lineHeight[18] },
     periodRow: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing(1.5) },
@@ -228,11 +228,11 @@ function createStyles(colors: any) {
     viewToggleText: { color: colors.textSecondary, fontSize: typography.fontSize[12], fontWeight: typography.fontWeight.bold },
     viewToggleTextActive: { color: colors.primaryForeground, fontSize: typography.fontSize[12], fontWeight: typography.fontWeight.bold },
     columnLabels: { flexDirection: 'row', gap: spacing(1), paddingHorizontal: spacing(2) },
-    columnLabel: { flex: 1, color: colors.textSecondary, fontSize: typography.fontSize[12], fontWeight: typography.fontWeight.bold, textAlign: 'right', textTransform: 'uppercase' },
+    columnLabel: { flex: 1, color: colors.textSecondary, fontSize: typography.fontSize[12], fontWeight: typography.fontWeight.bold, textAlign: 'right' },
     columnLabelPrimary: { flex: 1.25, textAlign: 'left' },
     row: { flexDirection: 'row', gap: spacing(1), paddingHorizontal: spacing(2), paddingVertical: spacing(1.5), borderRadius: radius.md, backgroundColor: colors.surfaceMuted },
     rowText: { flex: 1, color: colors.textSecondary, fontSize: typography.fontSize[12], fontWeight: typography.fontWeight.semibold, textAlign: 'right' },
-    rowBalance: { flex: 1, color: colors.text, fontSize: typography.fontSize[12], fontWeight: typography.fontWeight.extraBold, textAlign: 'right' },
+    rowBalance: { flex: 1, color: colors.text, fontSize: typography.fontSize[12], fontWeight: typography.fontWeight.bold, textAlign: 'right' },
     pressed: { opacity: 0.85 },
   });
 }

@@ -818,8 +818,6 @@ function createStyles(colors: any) {
       color: colors.primary,
       fontSize: typography.fontSize[12],
       fontWeight: typography.fontWeight.bold,
-      textTransform: "uppercase",
-      letterSpacing: typography.letterSpacing[11],
     },
     selectorValue: {
       color: colors.text,
@@ -883,7 +881,7 @@ function createStyles(colors: any) {
     modalTitle: {
       color: colors.text,
       fontSize: typography.fontSize[20],
-      fontWeight: typography.fontWeight.extraBold,
+      fontWeight: typography.fontWeight.bold,
     },
     modalSubtitle: {
       color: colors.textSecondary,
@@ -913,9 +911,7 @@ function createStyles(colors: any) {
     groupTitle: {
       color: colors.primary,
       fontSize: typography.fontSize[12],
-      fontWeight: typography.fontWeight.extraBold,
-      textTransform: "uppercase",
-      letterSpacing: typography.letterSpacing[10],
+      fontWeight: typography.fontWeight.bold,
     },
     accountRow: {
       flexDirection: "row",

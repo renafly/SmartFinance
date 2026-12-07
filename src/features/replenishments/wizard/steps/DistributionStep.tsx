@@ -323,7 +323,7 @@ const styles = StyleSheet.create({
   },
   bannerText: {
     fontSize: typography.fontSize[15],
-    fontWeight: typography.fontWeight.extraBold,
+    fontWeight: typography.fontWeight.bold,
   },
   sourceRow: {
     flexDirection: "row",

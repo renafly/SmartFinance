@@ -42,7 +42,7 @@ export function createStyles(colors: any, insets: SafeAreaInsets = NO_INSETS) {
     bulkActionTitle: {
       color: colors.text,
       fontSize: typography.fontSize[16],
-      fontWeight: String(typography.fontWeight.extraBold),
+      fontWeight: String(typography.fontWeight.bold),
     },
     bulkActionHint: {
       color: colors.textSecondary,
@@ -96,7 +96,7 @@ export function createStyles(colors: any, insets: SafeAreaInsets = NO_INSETS) {
     },
     transactionAmount: {
       fontSize: typography.fontSize[16],
-      fontWeight: String(typography.fontWeight.extraBold),
+      fontWeight: String(typography.fontWeight.bold),
     },
     transactionBalance: {
       color: colors.text,
@@ -121,7 +121,7 @@ export function createStyles(colors: any, insets: SafeAreaInsets = NO_INSETS) {
     menuButtonText: {
       color: colors.text,
       fontSize: typography.fontSize[22],
-      fontWeight: String(typography.fontWeight.extraBold),
+      fontWeight: String(typography.fontWeight.bold),
       lineHeight: typography.lineHeight[22],
     },
     floatingCreateButton: {
@@ -282,7 +282,7 @@ export function createStyles(colors: any, insets: SafeAreaInsets = NO_INSETS) {
     },
     summaryBarValue: {
       fontSize: typography.fontSize[18],
-      fontWeight: typography.fontWeight.extraBold as any,
+      fontWeight: typography.fontWeight.bold as any,
     },
     modalKeyboardView: {
       width: "100%",
@@ -397,7 +397,7 @@ export function createStyles(colors: any, insets: SafeAreaInsets = NO_INSETS) {
     modalTitle: {
       color: colors.text,
       fontSize: typography.fontSize[20],
-      fontWeight: String(typography.fontWeight.extraBold),
+      fontWeight: String(typography.fontWeight.bold),
     },
     modalSubtitle: {
       color: colors.textSecondary,
@@ -555,7 +555,6 @@ export function createStyles(colors: any, insets: SafeAreaInsets = NO_INSETS) {
       color: colors.textSecondary,
       fontSize: typography.fontSize[12],
       fontWeight: String(typography.fontWeight.bold),
-      textTransform: "uppercase",
     },
     splitBreakdownEntryRow: {
       flexDirection: "row",

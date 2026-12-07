@@ -27,7 +27,7 @@ export function IncomeColumnsHeader() {
   const { colors } = useTheme();
   const responsive = useResponsiveMetrics();
   if (responsive.isPhone) return null;
-  const style = { color: colors.textSecondary, fontSize: typography.fontSize[12], fontWeight: String(typography.fontWeight.bold), textTransform: 'uppercase' } as any;
+  const style = { color: colors.textSecondary, fontSize: typography.fontSize[12], fontWeight: String(typography.fontWeight.bold) } as any;
   return (
     <View style={{ flexDirection: 'row', gap: spacing(2), paddingHorizontal: spacing(3) } as any}>
       <Text style={[style, { flex: 1.2 }]}>{t('budget.plan.nameLabel')}</Text>

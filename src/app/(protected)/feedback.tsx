@@ -829,7 +829,7 @@ const styles = StyleSheet.create({
   timelineHeading: { flex: 1, minWidth: 0, gap: spacing(0.75) },
   itemTitle: {
     fontSize: typography.fontSize[16],
-    fontWeight: typography.fontWeight.extraBold,
+    fontWeight: typography.fontWeight.bold,
   },
   itemMeta: { fontSize: typography.fontSize[12] },
   statusBadge: {
@@ -840,8 +840,7 @@ const styles = StyleSheet.create({
   },
   statusText: {
     fontSize: typography.fontSize[12],
-    fontWeight: typography.fontWeight.extraBold,
-    textTransform: "uppercase",
+    fontWeight: typography.fontWeight.bold,
   },
   itemDescription: {
     fontSize: typography.fontSize[13],
@@ -901,7 +900,7 @@ const styles = StyleSheet.create({
   },
   emptyTitle: {
     fontSize: typography.fontSize[16],
-    fontWeight: typography.fontWeight.extraBold,
+    fontWeight: typography.fontWeight.bold,
     textAlign: "center",
   },
   emptyBody: {

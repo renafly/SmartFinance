@@ -1170,7 +1170,7 @@ function createStyles(colors: any) {
     },
     accountBalance: {
       color: colors.primary,
-      fontWeight: String(typography.fontWeight.extraBold),
+      fontWeight: String(typography.fontWeight.bold),
       fontSize: typography.fontSize[18],
     },
     accountIdentity: {
@@ -1210,7 +1210,7 @@ function createStyles(colors: any) {
     balanceChartCenterValue: {
       color: colors.text,
       fontSize: typography.fontSize[14],
-      fontWeight: String(typography.fontWeight.extraBold),
+      fontWeight: String(typography.fontWeight.bold),
       textAlign: "center" as const,
     },
     balanceChartLegend: {
@@ -1246,7 +1246,7 @@ function createStyles(colors: any) {
     },
     balanceChartValue: {
       fontSize: typography.fontSize[13],
-      fontWeight: String(typography.fontWeight.extraBold),
+      fontWeight: String(typography.fontWeight.bold),
       fontVariant: ["tabular-nums"],
     },
     balanceChartTooltip: {
@@ -1266,7 +1266,7 @@ function createStyles(colors: any) {
     balanceChartTooltipTitle: {
       color: colors.text,
       fontSize: typography.fontSize[15],
-      fontWeight: String(typography.fontWeight.extraBold),
+      fontWeight: String(typography.fontWeight.bold),
     },
     balanceChartTooltipTotal: {
       color: colors.textSecondary,
@@ -1299,7 +1299,7 @@ function createStyles(colors: any) {
     balanceChartTooltipValue: {
       color: colors.text,
       fontSize: typography.fontSize[13],
-      fontWeight: String(typography.fontWeight.extraBold),
+      fontWeight: String(typography.fontWeight.bold),
       fontVariant: ["tabular-nums"],
     },
     accountGroup: {
@@ -1323,15 +1323,15 @@ function createStyles(colors: any) {
     accountGroupTitle: {
       flex: 1,
       fontSize: typography.fontSize[15],
-      fontWeight: String(typography.fontWeight.extraBold),
+      fontWeight: String(typography.fontWeight.bold),
     },
     transferAmountIncome: {
       color: colors.success,
-      fontWeight: String(typography.fontWeight.extraBold),
+      fontWeight: String(typography.fontWeight.bold),
     },
     transferAmountExpense: {
       color: colors.destructive,
-      fontWeight: String(typography.fontWeight.extraBold),
+      fontWeight: String(typography.fontWeight.bold),
     },
     viewToggle: {
       flexDirection: "row" as const,
@@ -1371,7 +1371,7 @@ function createStyles(colors: any) {
     menuButtonText: {
       color: colors.text,
       fontSize: typography.fontSize[22],
-      fontWeight: String(typography.fontWeight.extraBold),
+      fontWeight: String(typography.fontWeight.bold),
       lineHeight: typography.lineHeight[22],
     },
     modalCard: {
@@ -1417,7 +1417,7 @@ function createStyles(colors: any) {
     },
     historyBalanceValue: {
       fontSize: typography.fontSize[18],
-      fontWeight: String(typography.fontWeight.extraBold),
+      fontWeight: String(typography.fontWeight.bold),
     },
     menuCard: {
       width: "100%",
@@ -1433,7 +1433,7 @@ function createStyles(colors: any) {
     modalTitle: {
       color: colors.text,
       fontSize: typography.fontSize[20],
-      fontWeight: String(typography.fontWeight.extraBold),
+      fontWeight: String(typography.fontWeight.bold),
     },
     modalTitleRow: {
       flexDirection: "row" as const,

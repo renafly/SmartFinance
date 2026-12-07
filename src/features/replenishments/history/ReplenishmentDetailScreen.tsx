@@ -147,7 +147,7 @@ export function ReplenishmentDetailScreen({ runId, onClose }: { runId: string; o
     <>
       <Card>
         <Section title={run.title ?? t("replenishments.untitledRun")} subtitle={formatDate(run.confirmed_at ?? run.created_at)}>
-          <Text style={{ color: colors.text, fontWeight: typography.fontWeight.extraBold as any, fontSize: typography.fontSize[18] }}>
+          <Text style={{ color: colors.text, fontWeight: typography.fontWeight.bold as any, fontSize: typography.fontSize[18] }}>
             {displayCurrency(formatCurrency(run.total_amount), hideValues)}
           </Text>
         </Section>
@@ -290,7 +290,7 @@ export function ReplenishmentDetailScreen({ runId, onClose }: { runId: string; o
                   <Text style={{ color: colors.text, flex: 1 }}>{transfer.sourceAccountName}</Text>
                   <Ionicons name="arrow-forward-outline" size={16} color={colors.primary} />
                   <Text style={{ color: colors.text, flex: 1 }}>{transfer.destinationAccountName}</Text>
-                  <Text style={{ color: colors.primary, fontWeight: typography.fontWeight.extraBold as any }}>
+                  <Text style={{ color: colors.primary, fontWeight: typography.fontWeight.bold as any }}>
                     {displayCurrency(formatCurrency(transfer.amount), hideValues)}
                   </Text>
                 </View>

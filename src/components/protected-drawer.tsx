@@ -144,7 +144,7 @@ export function ProtectedDrawerLayout() {
           headerTitleStyle: {
             color: colors.text,
             fontSize: typography.fontSize[16],
-            fontWeight: typography.fontWeight.extraBold,
+            fontWeight: typography.fontWeight.bold,
           },
           headerLeft: () => <DrawerMenuButton />,
           drawerStyle: [

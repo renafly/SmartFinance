@@ -429,7 +429,7 @@ export default function BudgetScreen() {
   const totalLine = (label: string, value: string, emphasis = false, tone?: string) => (
     <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: spacing(3), paddingHorizontal: spacing(1) } as any}>
       <Text style={{ flex: 1, color: emphasis ? colors.text : colors.textSecondary, fontWeight: String(emphasis ? typography.fontWeight.bold : typography.fontWeight.semibold) } as any}>{label}</Text>
-      <Text style={{ color: tone ?? colors.text, fontWeight: String(typography.fontWeight.extraBold), fontSize: emphasis ? typography.fontSize[18] : typography.fontSize[15] } as any}>{value}</Text>
+      <Text style={{ color: tone ?? colors.text, fontWeight: String(typography.fontWeight.bold), fontSize: emphasis ? typography.fontSize[18] : typography.fontSize[15] } as any}>{value}</Text>
     </View>
   );
 

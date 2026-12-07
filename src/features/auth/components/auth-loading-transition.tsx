@@ -385,7 +385,7 @@ const styles = StyleSheet.create({
     textAlign: 'center',
     fontSize: typography.fontSize[24],
     lineHeight: typography.lineHeight[32],
-    fontWeight: typography.fontWeight.extraBold,
+    fontWeight: typography.fontWeight.bold,
   },
   subtitle: {
     maxWidth: spacing(82),

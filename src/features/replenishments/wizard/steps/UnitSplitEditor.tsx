@@ -162,7 +162,7 @@ const styles = StyleSheet.create({
   header: { flexDirection: "row", alignItems: "flex-start", gap: spacing(3) },
   title: { fontSize: typography.fontSize[14], fontWeight: typography.fontWeight.bold },
   subtitle: { fontSize: typography.fontSize[12], marginTop: spacing(0.5) },
-  amount: { fontSize: typography.fontSize[15], fontWeight: typography.fontWeight.extraBold, fontVariant: ["tabular-nums"] },
+  amount: { fontSize: typography.fontSize[15], fontWeight: typography.fontWeight.bold, fontVariant: ["tabular-nums"] },
   row: { flexDirection: "row", flexWrap: "wrap", alignItems: "flex-end", gap: spacing(2) },
   removeButton: { minWidth: 44, minHeight: 44, alignItems: "center", justifyContent: "center" },
   footer: { flexDirection: "row", flexWrap: "wrap", justifyContent: "space-between", alignItems: "center", gap: spacing(2) },

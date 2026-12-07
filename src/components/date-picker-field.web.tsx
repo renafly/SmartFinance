@@ -320,7 +320,6 @@ export function DatePickerField({
                             color: colors.textSecondary,
                             fontSize: 12,
                             fontWeight: 700,
-                            textTransform: "uppercase",
                           }}
                         >
                           {day}

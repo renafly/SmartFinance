@@ -667,8 +667,7 @@ const styles = StyleSheet.create({
   },
   status: {
     fontSize: typography.fontSize[12],
-    fontWeight: typography.fontWeight.extraBold,
-    textTransform: "uppercase",
+    fontWeight: typography.fontWeight.bold,
   },
   description: {
     fontSize: typography.fontSize[13],

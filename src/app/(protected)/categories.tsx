@@ -649,11 +649,11 @@ export default function CategoriesScreen() {
               >
                 <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing(1.5) } as any}>
                   <Ionicons name={item.icon as any} size={16} color={colors.textSecondary} />
-                  <Text style={{ color: colors.textSecondary, textTransform: 'uppercase', letterSpacing: typography.letterSpacing[10], fontWeight: typography.fontWeight.extraBold, fontSize: typography.fontSize[12] } as any}>
+                  <Text style={{ color: colors.textSecondary, fontWeight: typography.fontWeight.bold, fontSize: typography.fontSize[12] } as any}>
                     {item.label}
                   </Text>
                 </View>
-                <Text style={{ color: colors.text, fontSize: typography.fontSize[28], fontWeight: typography.fontWeight.extraBold } as any}>
+                <Text style={{ color: colors.text, fontSize: typography.fontSize[28], fontWeight: typography.fontWeight.bold } as any}>
                   {item.value}
                 </Text>
               </View>
@@ -668,7 +668,7 @@ export default function CategoriesScreen() {
             <View style={{ flex: 1, gap: spacing(1) } as any}>
               <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing(1.5) } as any}>
                 <Ionicons name="sparkles-outline" size={16} color={colors.primary} />
-                <Text style={{ color: colors.text, fontWeight: typography.fontWeight.extraBold, fontSize: typography.fontSize[15] } as any}>
+                <Text style={{ color: colors.text, fontWeight: typography.fontWeight.bold, fontSize: typography.fontSize[15] } as any}>
                   {t('categories.seedTitle')}
                 </Text>
               </View>

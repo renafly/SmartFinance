@@ -122,7 +122,7 @@ export function DatePickerField({ label, value, onChange, placeholder, granulari
                 <Pressable onPress={() => setCalendarMonth((current) => addMonths(current, granularity === "month" ? -12 : -1))} style={{ padding: spacing(1.5) }}>
                   <Text style={{ color: colors.text, fontWeight: typography.fontWeight.bold } as any}>‹</Text>
                 </Pressable>
-                <Text style={{ color: colors.text, fontWeight: typography.fontWeight.extraBold } as any}>
+                <Text style={{ color: colors.text, fontWeight: typography.fontWeight.bold } as any}>
                   {granularity === "month" ? calendarMonth.getFullYear() : monthName}
                 </Text>
                 <Pressable onPress={() => setCalendarMonth((current) => addMonths(current, granularity === "month" ? 12 : 1))} style={{ padding: spacing(1.5) }}>
@@ -163,7 +163,7 @@ export function DatePickerField({ label, value, onChange, placeholder, granulari
                           onPress={() => selectWebDate(date)}
                           style={{ width: "14.285%", aspectRatio: 1, alignItems: "center", justifyContent: "center", borderRadius: radius.md, backgroundColor: selected ? colors.primary : "transparent" }}
                         >
-                          <Text style={{ color: selected ? colors.primaryForeground : colors.text, fontWeight: selected ? typography.fontWeight.extraBold : typography.fontWeight.semibold } as any}>{day}</Text>
+                          <Text style={{ color: selected ? colors.primaryForeground : colors.text, fontWeight: selected ? typography.fontWeight.bold : typography.fontWeight.semibold } as any}>{day}</Text>
                         </Pressable>
                       );
                     })}

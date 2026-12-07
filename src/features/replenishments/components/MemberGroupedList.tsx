@@ -118,8 +118,6 @@ export function RowList({ label, rows }: { label?: string; rows: GroupedRow[] })
 const styles = StyleSheet.create({
   subheading: {
     fontSize: typography.fontSize[12],
-    fontWeight: typography.fontWeight.extraBold as any,
-    textTransform: "uppercase",
-    letterSpacing: typography.letterSpacing[10],
+    fontWeight: typography.fontWeight.bold as any,
   },
 });

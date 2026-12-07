@@ -514,7 +514,7 @@ const styles = StyleSheet.create({
   },
   modalTitle: {
     fontSize: typography.fontSize[20],
-    fontWeight: typography.fontWeight.extraBold,
+    fontWeight: typography.fontWeight.bold,
   },
   modalSubtitle: {
     fontSize: typography.fontSize[13],
@@ -536,7 +536,7 @@ const styles = StyleSheet.create({
   },
   optionCheck: {
     fontSize: typography.fontSize[18],
-    fontWeight: typography.fontWeight.extraBold,
+    fontWeight: typography.fontWeight.bold,
   },
   optionTrailing: {
     alignItems: "flex-end",
@@ -545,7 +545,7 @@ const styles = StyleSheet.create({
   },
   optionRightLabel: {
     fontSize: typography.fontSize[14],
-    fontWeight: typography.fontWeight.extraBold,
+    fontWeight: typography.fontWeight.bold,
     fontVariant: ["tabular-nums"],
   },
   dropdownItem: {

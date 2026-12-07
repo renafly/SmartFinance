@@ -148,7 +148,7 @@ function createStyles(colors: any) {
     headerText: { flex: 1, minWidth: 0, gap: spacing(0.5) },
     titleRow: { flexDirection: 'row', alignItems: 'center', gap: spacing(1.5) },
     dot: { width: 8, height: 8, borderRadius: 4 },
-    title: { color: colors.text, fontSize: typography.fontSize[15], fontWeight: typography.fontWeight.extraBold, flexShrink: 1 },
+    title: { color: colors.text, fontSize: typography.fontSize[15], fontWeight: typography.fontWeight.bold, flexShrink: 1 },
     subtitle: { color: colors.textSecondary, fontSize: typography.fontSize[12], fontWeight: typography.fontWeight.semibold },
     closeButton: {
       width: spacing(6),
@@ -161,7 +161,7 @@ function createStyles(colors: any) {
     summaryRow: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing(3) },
     summaryCell: { gap: spacing(0.5), minWidth: spacing(24) },
     summaryLabel: { color: colors.textSecondary, fontSize: typography.fontSize[12], fontWeight: typography.fontWeight.semibold },
-    summaryValue: { color: colors.text, fontSize: typography.fontSize[16], fontWeight: typography.fontWeight.extraBold, fontVariant: ['tabular-nums'] },
+    summaryValue: { color: colors.text, fontSize: typography.fontSize[16], fontWeight: typography.fontWeight.bold, fontVariant: ['tabular-nums'] },
     goalStateText: { fontSize: typography.fontSize[12], fontWeight: typography.fontWeight.semibold },
     monthList: { gap: 0 },
     monthRow: {

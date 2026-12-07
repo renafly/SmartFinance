@@ -696,7 +696,7 @@ export function SplitAllocationsEditor<T extends AllocationDraft = AllocationDra
                   style={{
                     flex: 1,
                     color: summary.isOverAllocated ? colors.destructive : colors.warning,
-                    fontWeight: String(typography.fontWeight.extraBold),
+                    fontWeight: String(typography.fontWeight.bold),
                   } as any}
                 >
                   {summary.isOverAllocated

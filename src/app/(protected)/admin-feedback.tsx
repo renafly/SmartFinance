@@ -827,7 +827,6 @@ const styles = StyleSheet.create({
   label: {
     fontSize: typography.fontSize[12],
     fontWeight: typography.fontWeight.bold,
-    textTransform: "uppercase",
     letterSpacing: 0.5,
   },
   pills: { flexDirection: "row", flexWrap: "wrap", gap: spacing(2) },
@@ -838,7 +837,7 @@ const styles = StyleSheet.create({
   inboxHeading: { flexDirection: "row", alignItems: "center", gap: spacing(2) },
   inboxTitle: {
     fontSize: typography.fontSize[18],
-    fontWeight: typography.fontWeight.extraBold,
+    fontWeight: typography.fontWeight.bold,
   },
   countBadge: {
     minWidth: 28,
@@ -850,7 +849,7 @@ const styles = StyleSheet.create({
   },
   countText: {
     fontSize: typography.fontSize[12],
-    fontWeight: typography.fontWeight.extraBold,
+    fontWeight: typography.fontWeight.bold,
   },
   inboxList: { gap: spacing(2) },
   inboxRow: {
@@ -894,7 +893,7 @@ const styles = StyleSheet.create({
   detailTitle: {
     fontSize: typography.fontSize[20],
     lineHeight: typography.lineHeight[28],
-    fontWeight: typography.fontWeight.extraBold,
+    fontWeight: typography.fontWeight.bold,
   },
   detailBlock: {
     flex: 1,
@@ -939,7 +938,7 @@ const styles = StyleSheet.create({
   },
   panelTitle: {
     fontSize: typography.fontSize[15],
-    fontWeight: typography.fontWeight.extraBold,
+    fontWeight: typography.fontWeight.bold,
   },
   help: {
     fontSize: typography.fontSize[12],
@@ -975,7 +974,7 @@ const styles = StyleSheet.create({
   },
   emptyTitle: {
     fontSize: typography.fontSize[16],
-    fontWeight: typography.fontWeight.extraBold,
+    fontWeight: typography.fontWeight.bold,
     textAlign: "center",
   },
   emptyBody: {

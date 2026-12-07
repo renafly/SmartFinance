@@ -99,7 +99,7 @@ export function DistributionSummary({
                   <Text style={{ color: colors.text, flex: 1 }}>{transfer.sourceLabel}</Text>
                   <Ionicons name="arrow-forward-outline" size={16} color={colors.primary} />
                   <Text style={{ color: colors.text, flex: 1 }}>{transfer.destinationLabel}</Text>
-                  <Text style={{ color: colors.primary, fontWeight: typography.fontWeight.extraBold as any }}>
+                  <Text style={{ color: colors.primary, fontWeight: typography.fontWeight.bold as any }}>
                     {displayCurrency(formatCurrency(transfer.amount), hideValues)}
                   </Text>
                 </View>
