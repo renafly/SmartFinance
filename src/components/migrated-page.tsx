@@ -331,13 +331,21 @@ export function Pill({ label, active, onPress }: PillProps) {
 type ButtonProps = {
   label: string;
   onPress: () => void;
-  variant?: 'primary' | 'secondary' | 'danger';
+  variant?: 'primary' | 'secondary' | 'ghost' | 'danger';
+  /** Optional leading icon. */
+  icon?: keyof typeof Ionicons.glyphMap;
   disabled?: boolean;
 };
 
-export function Button({ label, onPress, variant = 'primary', disabled }: ButtonProps) {
+export function Button({ label, onPress, variant = 'primary', icon, disabled }: ButtonProps) {
   const { colors, mode } = useTheme();
   const responsive = useResponsiveMetrics();
+  const tone = {
+    primary: { backgroundColor: colors.primary, borderColor: colors.primary, color: colors.primaryForeground },
+    secondary: { backgroundColor: colors.surface, borderColor: colors.border, color: colors.text },
+    ghost: { backgroundColor: 'transparent', borderColor: 'transparent', color: colors.text },
+    danger: { backgroundColor: colors.destructive, borderColor: colors.destructive, color: colors.destructiveForeground },
+  }[variant];
 
   // In the Ultra theme, the primary action gets a violet-to-cyan gradient
   // and a soft colored glow instead of a flat fill, to match that theme's
@@ -360,10 +368,7 @@ export function Button({ label, onPress, variant = 'primary', disabled }: Button
         },
         isUltraPrimary
           ? [styles.ultraButton, { borderColor: 'transparent' }]
-          : [
-              { backgroundColor: variant === 'primary' ? colors.primary : variant === 'secondary' ? colors.surface : colors.destructive },
-              { borderColor: variant === 'primary' ? colors.primary : variant === 'secondary' ? colors.border : colors.destructive },
-            ],
+          : { backgroundColor: tone.backgroundColor, borderColor: tone.borderColor },
         pressed && !disabled && styles.pressed,
         disabled && styles.disabled,
       ]}
@@ -376,7 +381,8 @@ export function Button({ label, onPress, variant = 'primary', disabled }: Button
           style={StyleSheet.absoluteFill}
         />
       ) : null}
-      <Text style={[styles.buttonText, { color: variant === 'primary' ? colors.primaryForeground : variant === 'secondary' ? colors.text : colors.destructiveForeground }]}>
+      {icon ? <Ionicons name={icon} size={16} color={tone.color} /> : null}
+      <Text style={[styles.buttonText, { color: tone.color }]}>
         {label}
       </Text>
     </Pressable>
@@ -572,6 +578,8 @@ const styles = StyleSheet.create({
     zIndex: 10,
   },
   button: {
+    flexDirection: 'row',
+    gap: spacing(2),
     borderRadius: radius.md,
     alignItems: 'center',
     justifyContent: 'center',
