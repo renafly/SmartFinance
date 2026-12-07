@@ -33,6 +33,10 @@ export function DialogBackdrop({ visible, onClose, children }: DialogBackdropPro
           styles.backdrop,
           {
             backgroundColor: colors.overlay,
+            // Phones get a bottom sheet (thumb reach, same as SelectionShell
+            // pickers); larger screens keep a centered dialog. Scroll-wrapped
+            // dialogs still center themselves, since a ScrollView fills the backdrop.
+            justifyContent: responsive.isPhone ? 'flex-end' : 'center',
             padding: responsive.modalPadding,
             paddingTop: responsive.modalPadding + insets.top,
             paddingBottom: responsive.modalPadding + insets.bottom,
@@ -56,6 +60,5 @@ export function DialogBackdrop({ visible, onClose, children }: DialogBackdropPro
 const styles = StyleSheet.create({
   backdrop: {
     flex: 1,
-    justifyContent: 'center',
   },
 });
