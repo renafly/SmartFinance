@@ -7,7 +7,7 @@ import { Ionicons } from '@expo/vector-icons';
 import Animated, { FadeInDown } from 'react-native-reanimated';
 
 import { Page, Card, Section, Button, formatCurrency } from '@/components/migrated-page';
-import { MonthPickerField } from '@/components/date-picker-field';
+import { MonthSwitcher } from '@/components/month-switcher';
 import { useTheme } from '@/theme/ThemeProvider';
 import { useResponsiveMetrics } from '@/theme/responsive';
 import { typography } from '@/theme/typography';
@@ -458,13 +458,10 @@ export default function BudgetScreen() {
     <Page
       title={t('budget.title')}
       subtitle={t('budget.plan.screenSubtitle')}
-    >
-      <Animated.View entering={FadeInDown.delay(0).duration(420)}>
-        <Card>
-          <View style={{ flexDirection: responsive.isPhone ? 'column' : 'row', gap: spacing(3), alignItems: responsive.isPhone ? 'stretch' : 'flex-end', justifyContent: 'space-between' } as any}>
-            <View style={!responsive.isPhone ? { width: 280 } : undefined}>
-              <MonthPickerField label={t('budget.month')} value={month} onChange={setMonth} placeholder="MM-YYYY" />
-            </View>
+      actions={
+        // DS v2: the month is page context, so it lives in the header.
+        <View style={{ gap: spacing(2), alignItems: responsive.isPhone ? 'stretch' : 'flex-end' } as any}>
+          <MonthSwitcher label={t('budget.month')} value={month} onChange={setMonth} />
             {isMonthSaved ? (
               <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing(1.5), paddingHorizontal: spacing(3), paddingVertical: spacing(2), borderRadius: radius.full, backgroundColor: colors.successSoft } as any}>
                 <Ionicons name="checkmark-circle" size={16} color={colors.success} />
@@ -475,10 +472,9 @@ export default function BudgetScreen() {
                 <Text style={{ color: colors.primary, fontWeight: String(typography.fontWeight.semibold) } as any}>{t('budget.plan.discardChanges')}</Text>
               </Pressable>
             ) : null}
-          </View>
-        </Card>
-      </Animated.View>
-
+        </View>
+      }
+    >
       <View style={!responsive.isPhone ? { flexDirection: 'row', gap: spacing(3), alignItems: 'flex-start' } : { gap: spacing(3) }}>
         {/* ---- 1. Income (left) ---- */}
         <View style={!responsive.isPhone ? { flex: 1, minWidth: 0 } : undefined}>

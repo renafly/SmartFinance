@@ -4,7 +4,7 @@ import { useTranslation } from 'react-i18next';
 import Animated, { FadeInDown } from 'react-native-reanimated';
 
 import { Page, Card } from '@/components/migrated-page';
-import { MonthPickerField } from '@/components/date-picker-field';
+import { MonthSwitcher } from '@/components/month-switcher';
 import { spacing } from '@/theme/spacing';
 import { useToast } from '@/providers/ToastProvider';
 import { useAccounts, useAccountsWithBalances } from '@/features/accounts/hooks';
@@ -93,12 +93,11 @@ export default function CategoryBudgetsScreen() {
   }
 
   return (
-    <Page title={t('drawer.categoryBudgets')} subtitle={t('budget.categoryBudgets.subtitle')}>
-      <Animated.View entering={FadeInDown.delay(0).duration(420)}>
-        <Card>
-          <MonthPickerField label={t('budget.month')} value={month} onChange={setMonth} placeholder="MM-YYYY" />
-        </Card>
-      </Animated.View>
+    <Page
+      title={t('drawer.categoryBudgets')}
+      subtitle={t('budget.categoryBudgets.subtitle')}
+      actions={<MonthSwitcher label={t('budget.month')} value={month} onChange={setMonth} />}
+    >
 
       <Animated.View entering={FadeInDown.delay(80).duration(420)}>
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: spacing(4) } as any}>

@@ -2450,5 +2450,9 @@
     "invitationsLoadError": "Não foi possível verificar convites pendentes.",
     "retry": "Tentar novamente",
     "genericError": "Algo correu mal. Tente novamente."
+  },
+  "monthSwitcher": {
+    "previous": "Mês anterior",
+    "next": "Mês seguinte"
   }
 }
