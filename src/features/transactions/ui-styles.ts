@@ -277,14 +277,6 @@ export function createStyles(colors: any, insets: SafeAreaInsets = NO_INSETS) {
       fontSize: typography.fontSize[18],
       fontWeight: typography.fontWeight.extraBold as any,
     },
-    modalBackdrop: {
-      flex: 1,
-      justifyContent: "center",
-      padding: spacing(5),
-      paddingTop: spacing(5) + insets.top,
-      paddingBottom: spacing(5) + insets.bottom,
-      backgroundColor: "rgba(2, 6, 23, 0.82)",
-    },
     modalKeyboardView: {
       width: "100%",
       maxHeight: "92%",

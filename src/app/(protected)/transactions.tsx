@@ -1,11 +1,9 @@
 import { Fragment, useCallback, useEffect, useMemo, useState } from "react";
 import {
   KeyboardAvoidingView,
-  Modal,
   Platform,
   Pressable,
   ScrollView,
-  StyleSheet,
   Text,
   View,
 } from "react-native";
@@ -29,7 +27,6 @@ import {
   Field,
   Button,
   Pill,
-  PrivacyToggle,
   formatCurrency,
   formatDate,
   formatDateTime,
@@ -42,8 +39,8 @@ import {
   TableRow,
 } from "@/components/data-surface";
 import { SkeletonRows } from "@/components/skeleton";
+import { DialogBackdrop } from "@/components/dialog-backdrop";
 import { HouseholdMemberSelect } from "@/components/household-member-select";
-import { BugReportFab } from "@/components/bug-report-fab";
 import {
   GroupedAccountFilterSelect,
   GroupedAccountSelect,
@@ -2119,21 +2116,7 @@ export default function TransactionsScreen() {
             </Section>
           </Card>
 
-          <Modal
-            visible={createModalOpen}
-            transparent
-            animationType="fade"
-            onRequestClose={closeCreateModal}
-          >
-            <View style={styles.modalBackdrop}>
-              <Pressable
-                style={StyleSheet.absoluteFill}
-                onPress={closeCreateModal}
-                accessibilityRole="button"
-                accessibilityLabel={t("cancel")}
-              />
-              <PrivacyToggle />
-              <BugReportFab />
+          <DialogBackdrop visible={createModalOpen} onClose={closeCreateModal}>
               <KeyboardAvoidingView
                 behavior={Platform.OS === "ios" ? "padding" : undefined}
                 style={styles.modalKeyboardView}
@@ -2778,8 +2761,7 @@ export default function TransactionsScreen() {
                   ) : null}
                 </View>
               </KeyboardAvoidingView>
-            </View>
-          </Modal>
+          </DialogBackdrop>
 
           {movementsSummaryQuery.data ? (
             <>
@@ -3487,23 +3469,7 @@ export default function TransactionsScreen() {
         <TransfersContent embedded showCreate={false} />
       )}
 
-      <Modal
-        visible={transferEdit !== null}
-        transparent
-        animationType="fade"
-        onRequestClose={() => setTransferEdit(null)}
-      >
-        <View
-          style={[styles.modalBackdrop, { backgroundColor: colors.overlay }]}
-        >
-          <Pressable
-            style={StyleSheet.absoluteFill}
-            onPress={() => setTransferEdit(null)}
-            accessibilityRole="button"
-            accessibilityLabel={t("cancel")}
-          />
-          <PrivacyToggle />
-          <BugReportFab />
+      <DialogBackdrop visible={transferEdit !== null} onClose={() => setTransferEdit(null)}>
           <ScrollView contentContainerStyle={styles.modalScroll}>
             <View
               style={[
@@ -3702,26 +3668,9 @@ export default function TransactionsScreen() {
               </View>
             </View>
           </ScrollView>
-        </View>
-      </Modal>
+      </DialogBackdrop>
 
-      <Modal
-        visible={transferToDelete !== null}
-        transparent
-        animationType="fade"
-        onRequestClose={() => setTransferToDelete(null)}
-      >
-        <View
-          style={[styles.modalBackdrop, { backgroundColor: colors.overlay }]}
-        >
-          <Pressable
-            style={StyleSheet.absoluteFill}
-            onPress={() => setTransferToDelete(null)}
-            accessibilityRole="button"
-            accessibilityLabel={t("cancel")}
-          />
-          <PrivacyToggle />
-          <BugReportFab />
+      <DialogBackdrop visible={transferToDelete !== null} onClose={() => setTransferToDelete(null)}>
           <View style={styles.modalCard}>
             <Text style={[styles.modalTitle, { color: colors.text }]}>
               {t("transactions.deleteTransferTitle")}
@@ -3758,26 +3707,11 @@ export default function TransactionsScreen() {
               />
             </View>
           </View>
-        </View>
-      </Modal>
+      </DialogBackdrop>
 
       <View style={styles.floatingCreateSpacer} />
 
-      <Modal
-        visible={editTransaction !== null}
-        transparent
-        animationType="fade"
-        onRequestClose={closeEditTransaction}
-      >
-        <View style={styles.modalBackdrop}>
-          <Pressable
-            style={StyleSheet.absoluteFill}
-            onPress={closeEditTransaction}
-            accessibilityRole="button"
-            accessibilityLabel={t("cancel")}
-          />
-          <PrivacyToggle />
-          <BugReportFab />
+      <DialogBackdrop visible={editTransaction !== null} onClose={closeEditTransaction}>
           <View style={[styles.modalCard, styles.editModalCard]}>
             <ScrollView
               keyboardShouldPersistTaps="handled"
@@ -4261,8 +4195,7 @@ export default function TransactionsScreen() {
               </View>
             ) : null}
           </View>
-        </View>
-      </Modal>
+      </DialogBackdrop>
     </Page>
   );
 }

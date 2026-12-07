@@ -1,6 +1,5 @@
 import { useCallback, useMemo, useState } from "react";
-import { Modal, Platform, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { Platform, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { useTranslation } from "react-i18next";
 import { Ionicons } from "@expo/vector-icons";
 import Svg, { Circle } from "react-native-svg";
@@ -11,7 +10,8 @@ import { useResponsiveMetrics } from "@/theme/responsive";
 import { displayCurrency } from "@/shared/lib/mask-currency";
 import { usePrivacyStore } from "@/stores/privacyStore";
 
-import { Page, Section, Field, Button, Pill, PrivacyToggle, formatCurrency } from "@/components/migrated-page";
+import { Page, Section, Field, Button, Pill, formatCurrency } from "@/components/migrated-page";
+import { DialogBackdrop } from "@/components/dialog-backdrop";
 import { Badge, EmptyState, MetricCard, Table, TableCell, TableRow } from "@/components/data-surface";
 import { HouseholdMemberSelect } from "@/components/household-member-select";
 import { CategoryPicker } from "@/components/category-picker";
@@ -29,7 +29,6 @@ import { useAccountBalanceForecasts, usePotBalanceForecasts } from "../../featur
 import { BalanceForecastPanel, CombinedForecastPanel, type CombinedForecastEntity, type ForecastViewMode } from "../../features/forecast/components";
 import { DEFAULT_FORECAST_PERIOD_MONTHS, type ForecastPeriodMonths } from "../../features/forecast/ui-utils";
 import type { BalanceForecast } from "../../features/forecast/services/balance-forecast.service";
-import { BugReportFab } from "@/components/bug-report-fab";
 import { useTags, useTransactionTagMap } from "../../features/tags/hooks/useTags";
 
 const accountTypes = ACCOUNT_TYPE_ORDER;
@@ -48,8 +47,7 @@ type AccountHistoryMode = {
 
 export default function AccountsScreen() {
   const { colors } = useTheme();
-  const insets = useSafeAreaInsets();
-  const styles = useMemo(() => createStyles(colors, insets), [colors, insets]) as any;
+  const styles = useMemo(() => createStyles(colors), [colors]) as any;
   const { t } = useTranslation("common");
   const responsive = useResponsiveMetrics();
   const hideValues = usePrivacyStore((state) => state.hideValues);
@@ -766,11 +764,7 @@ export default function AccountsScreen() {
         />
       </Section>
 
-      <Modal visible={createDialogOpen} transparent animationType="fade" onRequestClose={() => setCreateDialogOpen(false)}>
-        <View style={styles.modalBackdrop}>
-          <Pressable style={styles.backdropPressable} onPress={() => setCreateDialogOpen(false)} />
-          <PrivacyToggle />
-          <BugReportFab />
+      <DialogBackdrop visible={createDialogOpen} onClose={() => setCreateDialogOpen(false)}>
           <View style={styles.modalCard}>
             <Text style={styles.modalTitle}>{t("accounts.createTitle")}</Text>
             <View style={styles.modalTitleRow}>
@@ -821,14 +815,9 @@ export default function AccountsScreen() {
               <Button label={createAccount.isPending ? t("creating") : t("accounts.create")} onPress={() => void handleCreate()} disabled={!canCreateAccount} />
             </View>
           </View>
-        </View>
-      </Modal>
+      </DialogBackdrop>
 
-      <Modal visible={menuAccount !== null} transparent animationType="fade" onRequestClose={() => setMenuAccount(null)}>
-        <View style={styles.modalBackdrop}>
-          <Pressable style={styles.backdropPressable} onPress={() => setMenuAccount(null)} />
-          <PrivacyToggle />
-          <BugReportFab />
+      <DialogBackdrop visible={menuAccount !== null} onClose={() => setMenuAccount(null)}>
           <View style={styles.menuCard}>
             <View style={styles.modalTitleRow}>
               <Ionicons name="settings-outline" size={18} color={colors.primary} />
@@ -880,14 +869,9 @@ export default function AccountsScreen() {
             </Pressable>
             <Button label={t("cancel")} variant="secondary" onPress={() => setMenuAccount(null)} />
           </View>
-        </View>
-      </Modal>
+      </DialogBackdrop>
 
-      <Modal visible={editAccount !== null} transparent animationType="fade" onRequestClose={() => setEditAccount(null)}>
-        <View style={styles.modalBackdrop}>
-          <Pressable style={styles.backdropPressable} onPress={() => setEditAccount(null)} />
-          <PrivacyToggle />
-          <BugReportFab />
+      <DialogBackdrop visible={editAccount !== null} onClose={() => setEditAccount(null)}>
           <View style={styles.modalCard}>
             <Text style={styles.modalTitle}>{t("settings.editDetails")}</Text>
             <View style={styles.modalTitleRow}>
@@ -965,14 +949,9 @@ export default function AccountsScreen() {
               </>
             ) : null}
           </View>
-        </View>
-      </Modal>
+      </DialogBackdrop>
 
-      <Modal visible={accountHistory !== null} transparent animationType="fade" onRequestClose={() => setAccountHistory(null)}>
-        <View style={styles.modalBackdrop}>
-          <Pressable style={styles.backdropPressable} onPress={() => setAccountHistory(null)} />
-          <PrivacyToggle />
-          <BugReportFab />
+      <DialogBackdrop visible={accountHistory !== null} onClose={() => setAccountHistory(null)}>
           <View style={styles.historyModalCard}>
             <Text style={styles.modalTitle}>{accountHistory?.name ?? t("accounts.title")}</Text>
             <View style={styles.modalTitleRow}>
@@ -1141,13 +1120,12 @@ export default function AccountsScreen() {
             )}
             <Button label={t("close", { defaultValue: "Close" })} variant="secondary" onPress={() => setAccountHistory(null)} />
           </View>
-        </View>
-      </Modal>
+      </DialogBackdrop>
     </Page>
   );
 }
 
-function createStyles(colors: any, insets: { top: number; bottom: number } = { top: 0, bottom: 0 }) {
+function createStyles(colors: any) {
   return StyleSheet.create({
     heroCard: {
       width: "100%",
@@ -1419,15 +1397,6 @@ function createStyles(colors: any, insets: { top: number; bottom: number } = { t
       fontWeight: String(typography.fontWeight.extraBold),
       lineHeight: typography.lineHeight[22],
     },
-    modalBackdrop: {
-      flex: 1,
-      justifyContent: "center" as const,
-      padding: spacing(5),
-      paddingTop: spacing(5) + insets.top,
-      paddingBottom: spacing(5) + insets.bottom,
-      backgroundColor: colors.overlay,
-    },
-    backdropPressable: StyleSheet.absoluteFill,
     modalCard: {
       width: "100%",
       maxWidth: spacing(160),
