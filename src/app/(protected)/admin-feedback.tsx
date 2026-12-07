@@ -13,6 +13,7 @@ import {
   Pill,
   Section,
 } from "@/components/migrated-page";
+import { SegmentedControl } from "@/components/segmented-control";
 import {
   useAddFeedbackReply,
   useAdminFeedback,
@@ -178,60 +179,44 @@ export default function AdminFeedbackScreen() {
               returnKeyType="search"
             />
             <FilterRow label={t("adminFeedback.kindLabel")}>
-              {(["all", "suggestion", "bug"] as const).map((value) => (
-                <Pill
-                  key={value}
-                  label={t(
-                    value === "all"
-                      ? "adminFeedback.all"
-                      : `feedback.kind.${value}`,
-                  )}
-                  active={kind === value}
-                  onPress={() => setKind(value)}
-                />
-              ))}
+              <SegmentedControl
+                value={kind}
+                onChange={setKind}
+                options={(["all", "suggestion", "bug"] as const).map((value) => ({
+                  value,
+                  label: t(value === "all" ? "adminFeedback.all" : `feedback.kind.${value}`),
+                }))}
+              />
             </FilterRow>
             <FilterRow label={t("adminFeedback.statusLabel")}>
-              <Pill
-                label={t("adminFeedback.all")}
-                active={status === "all"}
-                onPress={() => setStatus("all")}
+              <SegmentedControl
+                value={status}
+                onChange={setStatus}
+                options={[
+                  { value: "all" as const, label: t("adminFeedback.all") },
+                  ...statuses.map((value) => ({ value, label: t(`feedback.status.${value}`) })),
+                ]}
               />
-              {statuses.map((value) => (
-                <Pill
-                  key={value}
-                  label={t(`feedback.status.${value}`)}
-                  active={status === value}
-                  onPress={() => setStatus(value)}
-                />
-              ))}
             </FilterRow>
             <FilterRow label={t("adminFeedback.priorityLabel")}>
-              <Pill
-                label={t("adminFeedback.all")}
-                active={priority === "all"}
-                onPress={() => setPriority("all")}
+              <SegmentedControl
+                value={priority}
+                onChange={setPriority}
+                options={[
+                  { value: "all" as const, label: t("adminFeedback.all") },
+                  ...priorities.map((value) => ({ value, label: t(`adminFeedback.priority.${value}`) })),
+                ]}
               />
-              {priorities.map((value) => (
-                <Pill
-                  key={value}
-                  label={t(`adminFeedback.priority.${value}`)}
-                  active={priority === value}
-                  onPress={() => setPriority(value)}
-                />
-              ))}
             </FilterRow>
             <FilterRow label={t("adminFeedback.assignmentLabel")}>
-              {(["all", "mine", "unassigned"] as AssignmentFilter[]).map(
-                (value) => (
-                  <Pill
-                    key={value}
-                    label={t(`adminFeedback.assignment.${value}`)}
-                    active={assignment === value}
-                    onPress={() => setAssignment(value)}
-                  />
-                ),
-              )}
+              <SegmentedControl
+                value={assignment}
+                onChange={setAssignment}
+                options={(["all", "mine", "unassigned"] as AssignmentFilter[]).map((value) => ({
+                  value,
+                  label: t(`adminFeedback.assignment.${value}`),
+                }))}
+              />
             </FilterRow>
           </View>
         </Section>

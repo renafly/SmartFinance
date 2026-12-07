@@ -634,6 +634,20 @@ export function ReplenishmentWizard({
                       },
                     ]}
                   />
+                  {/* DS v2: label each step so the bar reads as a stepper. */}
+                  <Text
+                    numberOfLines={1}
+                    style={[
+                      styles.stepLabel,
+                      {
+                        color: isCurrent ? colors.text : colors.textSecondary,
+                        fontWeight: isCurrent ? typography.fontWeight.semibold : typography.fontWeight.medium,
+                        opacity: reachable ? 1 : 0.6,
+                      },
+                    ]}
+                  >
+                    {t(STEP_TITLE_KEYS[step])}
+                  </Text>
                 </Pressable>
               );
             })}
@@ -752,6 +766,11 @@ const styles = StyleSheet.create({
     height: spacing(1.5),
     borderRadius: radius.full,
   },
+  stepLabel: {
+    marginTop: spacing(1.5),
+    fontSize: typography.fontSize[12],
+    lineHeight: typography.lineHeight[16],
+  },
   summaryRow: {
     flexDirection: "row",
     justifyContent: "space-between",
@@ -761,13 +780,11 @@ const styles = StyleSheet.create({
   },
   summaryLabel: {
     fontSize: typography.fontSize[12],
-    fontWeight: typography.fontWeight.semibold,
-    textTransform: "uppercase",
-    letterSpacing: typography.letterSpacing[10],
+    fontWeight: typography.fontWeight.medium,
   },
   summaryValue: {
     fontSize: typography.fontSize[18],
-    fontWeight: typography.fontWeight.extraBold,
+    fontWeight: typography.fontWeight.bold,
     fontVariant: ["tabular-nums"],
   },
   stepIndicator: {

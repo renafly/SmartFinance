@@ -3,7 +3,8 @@ import { ActivityIndicator, Text, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import Animated, { FadeInDown } from 'react-native-reanimated';
 
-import { Button, Card, Field, Page, Pill } from '@/components/migrated-page';
+import { Button, Card, Field, Page } from '@/components/migrated-page';
+import { SegmentedControl } from '@/components/segmented-control';
 import { EmptyState } from '@/components/data-surface';
 import { DeleteNoteDialog } from '@/features/notes/components/delete-note-dialog';
 import { NoteEditor } from '@/features/notes/components/note-editor';
@@ -169,11 +170,12 @@ export default function NotesScreen() {
         />
         <View style={{ gap: spacing(2) }}>
           <Text style={labelText}>{t('notes.sort.label')}</Text>
-          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: spacing(2) }}>
-            {NOTE_SORT_KEYS.map((key) => (
-              <Pill key={key} label={t(`notes.sort.${key}`)} active={sortKey === key} onPress={() => setSortKey(key)} />
-            ))}
-          </View>
+          <SegmentedControl
+            accessibilityLabel={t('notes.sort.label')}
+            value={sortKey}
+            onChange={setSortKey}
+            options={NOTE_SORT_KEYS.map((key) => ({ value: key, label: t(`notes.sort.${key}`) }))}
+          />
         </View>
       </Card>
 
