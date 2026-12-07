@@ -4,15 +4,14 @@ import { spacing } from "@/theme/spacing";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import {
-  Modal,
   Pressable,
   ScrollView,
   StyleSheet,
   Text,
   View,
 } from "react-native";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { HouseholdMemberSelect } from "@/components/household-member-select";
+import { DialogBackdrop } from "@/components/dialog-backdrop";
 import { CategoryPicker } from "@/components/category-picker";
 import { useCategories } from "../../features/categories/hooks";
 import { MultiSelectShell, SelectionTrigger } from "@/components/selection-shell";
@@ -22,7 +21,6 @@ import {
   Field,
   formatCurrency,
   Page,
-  PrivacyToggle,
   Section,
 } from "@/components/migrated-page";
 import { EmptyState } from "@/components/data-surface";
@@ -47,7 +45,6 @@ import { SavingPotCard, type ForecastViewMode } from "../../features/saving-pots
 import { getAccountSummary, type SavingPotAccountOption } from "../../features/saving-pots/ui-utils";
 import { usePotBalanceForecasts } from "../../features/forecast/hooks";
 import { DEFAULT_FORECAST_PERIOD_MONTHS, type ForecastPeriodMonths } from "../../features/forecast/ui-utils";
-import { BugReportFab } from "@/components/bug-report-fab";
 
 type AccountOption = SavingPotAccountOption;
 
@@ -126,8 +123,7 @@ function buildSelectionMap(rows: { pot_id: string; account_id: string }[]) {
 
 export default function SavingsScreen() {
   const { colors } = useTheme();
-  const insets = useSafeAreaInsets();
-  const styles = useMemo(() => createStyles(colors, insets), [colors, insets]);
+  const styles = useMemo(() => createStyles(colors), [colors]);
   const { t } = useTranslation("common");
   const hideValues = usePrivacyStore((state) => state.hideValues);
   const { householdId, profile } = useAuth();
@@ -482,19 +478,7 @@ export default function SavingsScreen() {
         </View>
       </Section>
 
-      <Modal
-        visible={editingPotId !== null}
-        transparent
-        animationType="fade"
-        onRequestClose={() => setEditingPotId(null)}
-      >
-        <View style={styles.modalBackdrop}>
-          <Pressable
-            style={StyleSheet.absoluteFill}
-            onPress={() => setEditingPotId(null)}
-          />
-          <PrivacyToggle />
-          <BugReportFab />
+      <DialogBackdrop visible={editingPotId !== null} onClose={() => setEditingPotId(null)}>
           <View style={styles.modalCard}>
             <Text style={styles.modalTitle}>{t("savings.editDetails")}</Text>
             <Text style={styles.modalSubtitle}>
@@ -575,22 +559,9 @@ export default function SavingsScreen() {
               </>
             ) : null}
           </View>
-        </View>
-      </Modal>
+      </DialogBackdrop>
 
-      <Modal
-        visible={createDialogOpen}
-        transparent
-        animationType="fade"
-        onRequestClose={() => setCreateDialogOpen(false)}
-      >
-        <View style={styles.modalBackdrop}>
-          <Pressable
-            style={StyleSheet.absoluteFill}
-            onPress={() => setCreateDialogOpen(false)}
-          />
-          <PrivacyToggle />
-          <BugReportFab />
+      <DialogBackdrop visible={createDialogOpen} onClose={() => setCreateDialogOpen(false)}>
           <View style={styles.modalCard}>
             <Text style={styles.modalTitle}>{t("savings.addPot")}</Text>
             <Text style={styles.modalSubtitle}>
@@ -644,22 +615,9 @@ export default function SavingsScreen() {
               />
             </View>
           </View>
-        </View>
-      </Modal>
+      </DialogBackdrop>
 
-      <Modal
-        visible={activePotMenu !== null}
-        transparent
-        animationType="fade"
-        onRequestClose={() => setActivePotMenu(null)}
-      >
-        <View style={styles.modalBackdrop}>
-          <Pressable
-            style={StyleSheet.absoluteFill}
-            onPress={() => setActivePotMenu(null)}
-          />
-          <PrivacyToggle />
-          <BugReportFab />
+      <DialogBackdrop visible={activePotMenu !== null} onClose={() => setActivePotMenu(null)}>
           <View style={styles.menuCard}>
             <Text style={styles.modalTitle}>{t("savings.actions")}</Text>
             <Pressable
@@ -706,8 +664,7 @@ export default function SavingsScreen() {
               onPress={() => setActivePotMenu(null)}
             />
           </View>
-        </View>
-      </Modal>
+      </DialogBackdrop>
 
       <MultiSelectShell
         visible={selectionMode !== null}
@@ -795,7 +752,7 @@ export default function SavingsScreen() {
   );
 }
 
-function createStyles(colors: any, insets: { top: number; bottom: number } = { top: 0, bottom: 0 }) {
+function createStyles(colors: any) {
   return StyleSheet.create({
     scopePill: {
       paddingHorizontal: spacing(3),
@@ -861,8 +818,6 @@ function createStyles(colors: any, insets: { top: number; bottom: number } = { t
       color: colors.primary,
       fontSize: typography.fontSize[12],
       fontWeight: typography.fontWeight.bold,
-      textTransform: "uppercase",
-      letterSpacing: typography.letterSpacing[11],
     },
     selectorValue: {
       color: colors.text,
@@ -911,14 +866,6 @@ function createStyles(colors: any, insets: { top: number; bottom: number } = { t
       fontSize: typography.fontSize[14],
       fontWeight: typography.fontWeight.bold,
     },
-    modalBackdrop: {
-      flex: 1,
-      backgroundColor: "rgba(2, 6, 23, 0.82)",
-      justifyContent: "center",
-      padding: spacing(5),
-      paddingTop: spacing(5) + insets.top,
-      paddingBottom: spacing(5) + insets.bottom,
-    },
     modalCard: {
       width: "100%",
       maxWidth: spacing(160),
@@ -934,7 +881,7 @@ function createStyles(colors: any, insets: { top: number; bottom: number } = { t
     modalTitle: {
       color: colors.text,
       fontSize: typography.fontSize[20],
-      fontWeight: typography.fontWeight.extraBold,
+      fontWeight: typography.fontWeight.bold,
     },
     modalSubtitle: {
       color: colors.textSecondary,
@@ -964,9 +911,7 @@ function createStyles(colors: any, insets: { top: number; bottom: number } = { t
     groupTitle: {
       color: colors.primary,
       fontSize: typography.fontSize[12],
-      fontWeight: typography.fontWeight.extraBold,
-      textTransform: "uppercase",
-      letterSpacing: typography.letterSpacing[10],
+      fontWeight: typography.fontWeight.bold,
     },
     accountRow: {
       flexDirection: "row",

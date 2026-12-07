@@ -64,7 +64,7 @@ export function BalanceAfter({
             minWidth: 90,
             textAlign: 'right',
             color: negative || over.has(impact.accountId) ? colors.destructive : colors.text,
-            fontWeight: String(emphasis ? typography.fontWeight.extraBold : typography.fontWeight.bold),
+            fontWeight: String(emphasis ? typography.fontWeight.bold : typography.fontWeight.bold),
             fontSize: emphasis ? typography.fontSize[16] : typography.fontSize[14],
           } as any}
         >

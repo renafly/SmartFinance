@@ -129,7 +129,7 @@ const styles = StyleSheet.create({
   badgeText: {
     color: "#FFFFFF",
     fontSize: typography.fontSize[22],
-    fontWeight: typography.fontWeight.extraBold,
+    fontWeight: typography.fontWeight.bold,
   },
   kicker: {
     textTransform: "uppercase",
@@ -138,10 +138,10 @@ const styles = StyleSheet.create({
     fontWeight: typography.fontWeight.bold,
   },
   title: {
-    fontSize: typography.fontSize[34],
+    fontSize: typography.fontSize[32],
     lineHeight: typography.lineHeight[38],
-    fontWeight: typography.fontWeight.extraBold,
-    letterSpacing: -0.6,
+    fontWeight: typography.fontWeight.bold,
+    letterSpacing: -0.4,
   },
   subtitle: {
     fontSize: typography.fontSize[15],
@@ -165,9 +165,7 @@ const styles = StyleSheet.create({
   },
   cardLabel: {
     fontSize: typography.fontSize[13],
-    fontWeight: typography.fontWeight.bold,
-    textTransform: "uppercase",
-    letterSpacing: typography.letterSpacing[16] ?? 1,
+    fontWeight: typography.fontWeight.semibold,
     textAlign: "center",
   },
   caption: {

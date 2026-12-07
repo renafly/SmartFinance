@@ -110,14 +110,10 @@
     "adminFeedback": "Caixa de feedback",
     "settings": "Definições",
     "savings": "Poupanças",
-    "subtitle": "Finanças Pessoais",
     "brand": "Kintally",
     "overview": "Visão geral",
-    "overviewDescription": "Comece por aqui e vá diretamente às áreas que mais usa.",
     "moneyMovement": "Movimento de dinheiro",
-    "moneyMovementDescription": "Mova dinheiro entre contas e reveja as transferências recorrentes.",
     "administration": "Administração",
-    "administrationDescription": "Gira a forma como o seu agregado está organizado.",
     "openMenu": "Abrir menu"
   },
   "diagnostics": {
@@ -511,6 +507,8 @@
       "saveErrorToast": "Não foi possível guardar o orçamento mensal.",
       "fixIssuesToast": "Há linhas a corrigir antes de guardar.",
       "discardChanges": "Descartar alterações",
+      "unsavedChanges_one": "1 alteração por guardar",
+      "unsavedChanges_other": "{{count}} alterações por guardar",
       "savedBadge": "Guardado",
       "savedSubtitle": "Estas transações foram criadas. Repõe o mês para as alterar.",
       "savedNothing": "Não foram criados rendimentos nem movimentos para este mês.",
@@ -558,6 +556,10 @@
     }
   },
   "settings": {
+    "groups": {
+      "preferences": "Preferências",
+      "support": "Ajuda e privacidade"
+    },
     "title": "Definições do Agregado",
     "householdManagement": "Gestão do Agregado",
     "profile": "Perfil",
@@ -699,6 +701,7 @@
     "household": "Agregado",
     "selectHousehold": "Escolher agregado",
     "netWorthTotal": "Património total",
+    "netWorthThisMonth": "{{value}} este mês",
     "netWorthScope": "Investimentos + contas de poupança",
     "allocationSubtitle": "Os mealheiros são objetivos apoiados por essas contas, por isso aparecem à parte em vez de serem somados outra vez.",
     "networkTitle": "Rede de contas",
@@ -903,6 +906,10 @@
     "views": {
       "activity": "Atividade",
       "scheduled": "Agendados"
+    },
+    "dateGroups": {
+      "today": "Hoje",
+      "yesterday": "Ontem"
     },
     "title": "Transações",
     "subtitle": "Registe e reveja receitas, despesas, transferências e movimentos agendados do agregado.",
@@ -1732,6 +1739,30 @@
     }
   },
   "replenishments": {
+    "modeSubtitle": "Escolha como repartir: automaticamente pelas contas de origem, ou despesa a despesa.",
+    "modeAuto": "Automático",
+    "modeManual": "Por despesa",
+    "autoTotalsTitle": "Quanto sai de cada conta",
+    "autoPerExpenseTitle": "Origem de cada despesa",
+    "autoPerExpenseSubtitle": "Calculada a partir dos valores acima. Mude para \"Por despesa\" para escolher à mão.",
+    "manualTitle": "Origem de cada despesa",
+    "manualSubtitle": "Para cada despesa, escolha de que conta(s) sai o dinheiro e quanto. A soma tem de ser igual ao valor da despesa.",
+    "manualSourceAccount": "Conta de origem",
+    "manualRemoveRow": "Remover esta conta",
+    "manualAddAccount": "Adicionar conta",
+    "manualSplit": "Dividir por outra conta",
+    "manualRemaining": "Faltam {{amount}}",
+    "manualOver": "{{amount}} a mais",
+    "manualIssues": {
+      "missing_account": "Escolha a conta de origem.",
+      "invalid_amount": "Os valores têm de ser maiores que 0.",
+      "duplicate_account": "A mesma conta aparece duas vezes.",
+      "same_account": "Não pode usar a conta da despesa nem uma conta que está a ser reposta.",
+      "sum_mismatch": "Os valores têm de somar o valor da despesa."
+    },
+    "switchToAutoTitle": "Voltar à distribuição automática?",
+    "switchToAutoMessage": "As escolhas feitas despesa a despesa serão descartadas.",
+    "switchToAutoConfirm": "Descartar e voltar",
     "title": "Reposições",
     "subtitle": "Mova dinheiro real de volta para as contas que adiantaram uma despesa partilhada ou comum.",
     "viewHistory": "Ver histórico",
@@ -1744,7 +1775,6 @@
     "stepIndicatorGoTo": "Ir para o passo {{current}}: {{step}}",
     "stepIndicatorCurrent": "Passo atual",
     "stepIndicatorLocked": "Ainda não disponível — termine os passos anteriores primeiro.",
-    "previewStepTitle": "Pré-visualização",
     "selectAccountsTitle": "Contas a repor",
     "selectAccountsSubtitle": "Escolha uma ou mais contas que adiantaram despesas a repor.",
     "noAccounts": "Nenhuma conta encontrada.",
@@ -1820,6 +1850,9 @@
     "detailTransactionsSubtitle_one": "{{count}} transação",
     "detailTransactionsSubtitle_other": "{{count}} transações",
     "detailSourcesTitle": "Fontes",
+    "detailDestinationsTitle": "Destinos",
+    "detailDestinationsSubtitle": "Quanto recebeu cada conta reposta, e de onde veio.",
+    "detailDestinationFrom": "{{amount}} de {{source}}",
     "detailTransfersTitle": "Transferências criadas",
     "reimbursedNote": "{{amount}} reembolsado",
     "detailFundedBy": "Financiado por {{sources}}",
@@ -1829,9 +1862,7 @@
     "sourceLabel": "Origem",
     "multipleSources": "Várias contas",
     "updateSourcesSuccess": "Origens atualizadas",
-    "updateSourcesError": "Não foi possível atualizar as origens: {{detail}}",
-    "previewUnitSourcesTitle": "Origem de cada transação",
-    "previewUnitSourcesSubtitle": "Sugerida automaticamente. Podes escolher outra conta para qualquer transação."
+    "updateSourcesError": "Não foi possível atualizar as origens: {{detail}}"
   },
   "notifications": {
     "title": "Notificações",
@@ -1853,7 +1884,6 @@
       "accepted": "Aceite"
     },
     "noEmail": "Sem email",
-    "transferOwnership": "Transferir propriedade para o primeiro não-proprietário",
     "leaveHousehold": "Sair do agregado",
     "pendingTitle": "Convites",
     "pendingSubtitle": "Convites do agregado enviados pela aplicação.",
@@ -1864,7 +1894,16 @@
     "mySubtitle": "Convites dirigidos a si.",
     "thisMember": "este membro",
     "removeTitle": "Remover membro",
-    "removeMessage": "Remover {{name}} deste agregado?"
+    "removeMessage": "Remover {{name}} deste agregado?",
+    "you": "Você",
+    "makeOwner": "Tornar proprietário",
+    "transferTitle": "Transferir propriedade",
+    "transferMessage": "Tornar {{name}} proprietário deste agregado? Passará a administrador e não poderá desfazer isto sozinho.",
+    "leaveTitle": "Sair do agregado",
+    "leaveMessage": "Sair de {{name}}? Perderá o acesso às contas e transações até ser convidado novamente.",
+    "thisHousehold": "este agregado",
+    "dangerZone": "Sair deste agregado",
+    "dangerZoneSubtitle": "Perderá o acesso até ser convidado novamente."
   },
   "invite": {
     "invalidTitle": "Link de convite inválido",
@@ -2414,5 +2453,9 @@
     "invitationsLoadError": "Não foi possível verificar convites pendentes.",
     "retry": "Tentar novamente",
     "genericError": "Algo correu mal. Tente novamente."
+  },
+  "monthSwitcher": {
+    "previous": "Mês anterior",
+    "next": "Mês seguinte"
   }
 }

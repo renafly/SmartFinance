@@ -1,9 +1,10 @@
+import { Ionicons } from '@expo/vector-icons';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 
 import { Card, formatCurrency } from '@/components/migrated-page';
 import { useTheme } from '@/theme/ThemeProvider';
-import { typography } from '@/theme/typography';
+import { textStyles, typography } from '@/theme/typography';
 import { radius } from '@/theme/radius';
 import { spacing } from '@/theme/spacing';
 import { displayCurrency } from '@/shared/lib/mask-currency';
@@ -77,9 +78,10 @@ export function SavingPotCard({
             onPress={onOpenMenu}
             accessibilityRole="button"
             accessibilityLabel={t('savings.actions')}
+            hitSlop={4}
             style={({ pressed }) => [styles.menuButton, pressed && styles.pressed]}
           >
-            <Text style={styles.menuButtonText}>⋮</Text>
+            <Ionicons name="ellipsis-horizontal" size={18} color={colors.textSecondary} />
           </Pressable>
         </View>
         <View style={{ gap: spacing(1) }}>
@@ -95,18 +97,9 @@ export function SavingPotCard({
               <Text style={styles.goalAmountLabel}>{t('savings.targetAmount')}</Text>
               <Text style={styles.goalAmountValue}>{targetValue > 0 ? money(targetValue) : t('savings.noTarget')}</Text>
             </View>
-            {targetValue > 0 ? (
-              <View style={styles.goalAmountCell}>
-                <Text style={styles.goalAmountLabel}>{t('budgets.remaining', { value: '' })}</Text>
-                <Text style={styles.goalAmountValue}>{money(remainingValue)}</Text>
-              </View>
-            ) : null}
           </View>
           <Text style={styles.potMeta}>
             {t('savings.saved')} {money(balance?.saved ?? 0)} · {t('savings.spent')} {money(balance?.spent ?? 0)}
-          </Text>
-          <Text style={styles.potMeta}>
-            {t('savings.accountsUsed')}: {t('savings.scopeAccountSpecific', { count: selectedCount })}
           </Text>
         </View>
         <View style={styles.progressTrack}>
@@ -195,19 +188,18 @@ function createStyles(colors: any) {
   return StyleSheet.create({
     potHeader: { gap: spacing(2.5) },
     potTitleRow: { flexDirection: 'row', alignItems: 'flex-start', justifyContent: 'space-between', gap: spacing(3) },
-    potName: { color: colors.text, fontSize: typography.fontSize[18], fontWeight: typography.fontWeight.extraBold, flex: 1 },
+    potName: { color: colors.text, ...textStyles.heading, flex: 1 },
     menuButton: {
       alignSelf: 'flex-start',
-      width: spacing(10.5),
-      height: spacing(10.5),
-      borderRadius: radius.mdPlus,
+      width: spacing(9),
+      height: spacing(9),
+      borderRadius: radius.md,
       borderWidth: 1,
       borderColor: colors.border,
-      backgroundColor: colors.surfaceMuted,
+      backgroundColor: colors.surface,
       alignItems: 'center',
       justifyContent: 'center',
     },
-    menuButtonText: { color: colors.text, fontSize: typography.fontSize[22], fontWeight: typography.fontWeight.extraBold, lineHeight: typography.lineHeight[22] },
     goalAmountGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing(2) },
     goalAmountCell: {
       flexGrow: 1,
@@ -219,9 +211,9 @@ function createStyles(colors: any) {
       borderWidth: 1,
       borderColor: colors.border,
     },
-    goalAmountLabel: { color: colors.textSecondary, fontSize: typography.fontSize[12], fontWeight: typography.fontWeight.semibold },
-    goalBalanceValue: { color: colors.success, fontSize: typography.fontSize[18], fontWeight: typography.fontWeight.extraBold },
-    goalAmountValue: { color: colors.text, fontSize: typography.fontSize[16], fontWeight: typography.fontWeight.extraBold },
+    goalAmountLabel: { color: colors.textSecondary, ...textStyles.caption },
+    goalBalanceValue: { color: colors.success, fontSize: typography.fontSize[18], fontWeight: typography.fontWeight.bold, ...textStyles.tabular },
+    goalAmountValue: { color: colors.text, fontSize: typography.fontSize[16], fontWeight: typography.fontWeight.semibold, ...textStyles.tabular },
     potMeta: { color: colors.textSecondary, fontSize: typography.fontSize[12], lineHeight: typography.lineHeight[17] },
     progressTrack: {
       marginTop: spacing(1.5),
@@ -246,14 +238,14 @@ function createStyles(colors: any) {
       backgroundColor: colors.surfaceMuted,
     },
     accountBalancePanel: { gap: spacing(2), padding: spacing(3), borderRadius: radius.lg, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.surface },
-    accountBalanceTitle: { color: colors.text, fontSize: typography.fontSize[13], fontWeight: typography.fontWeight.extraBold },
+    accountBalanceTitle: { color: colors.text, fontSize: typography.fontSize[13], fontWeight: typography.fontWeight.bold },
     accountBalanceColumnLabels: { flexDirection: 'row', gap: spacing(2), paddingHorizontal: spacing(2) },
-    accountBalanceColumnLabel: { flex: 1, color: colors.textSecondary, fontSize: typography.fontSize[12], fontWeight: typography.fontWeight.bold, textAlign: 'right', textTransform: 'uppercase' },
+    accountBalanceColumnLabel: { flex: 1, color: colors.textSecondary, fontSize: typography.fontSize[12], fontWeight: typography.fontWeight.bold, textAlign: 'right' },
     accountBalanceNameColumn: { flex: 2, textAlign: 'left' },
     accountBalanceRow: { flexDirection: 'row', alignItems: 'center', gap: spacing(2), paddingHorizontal: spacing(2), paddingVertical: spacing(2), borderRadius: radius.md, backgroundColor: colors.surfaceMuted },
     accountBalanceName: { color: colors.text, fontSize: typography.fontSize[13], fontWeight: typography.fontWeight.bold },
     accountBalanceMeta: { color: colors.textSecondary, fontSize: typography.fontSize[12] },
-    accountBalanceValue: { flex: 1, color: colors.success, fontSize: typography.fontSize[14], fontWeight: typography.fontWeight.extraBold, textAlign: 'right' },
+    accountBalanceValue: { flex: 1, color: colors.success, fontSize: typography.fontSize[14], fontWeight: typography.fontWeight.bold, textAlign: 'right' },
     forecastToggle: {
       flexDirection: 'row',
       alignItems: 'center',
@@ -267,7 +259,7 @@ function createStyles(colors: any) {
       borderColor: colors.border,
       backgroundColor: colors.surfaceMuted,
     },
-    forecastToggleText: { color: colors.primary, fontSize: typography.fontSize[13], fontWeight: typography.fontWeight.extraBold },
+    forecastToggleText: { color: colors.primary, fontSize: typography.fontSize[13], fontWeight: typography.fontWeight.bold },
     forecastToggleChevron: { color: colors.textSecondary, fontSize: typography.fontSize[16], fontWeight: typography.fontWeight.bold },
     forecastPanel: { gap: spacing(2), padding: spacing(3), borderRadius: radius.lg, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.surface },
     pressed: { opacity: 0.85 },

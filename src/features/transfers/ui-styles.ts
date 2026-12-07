@@ -31,7 +31,7 @@ export const styles: any = StyleSheet.create({
   routeAccount: { fontWeight: typography.fontWeight.semibold as any },
   ruleAmount: {
     fontSize: typography.fontSize[16],
-    fontWeight: typography.fontWeight.extraBold as any,
+    fontWeight: typography.fontWeight.bold as any,
   },
   menuButton: {
     width: spacing(9),
@@ -61,7 +61,6 @@ export const styles: any = StyleSheet.create({
     justifyContent: 'flex-end',
     gap: spacing(2),
   },
-  modalBackdrop: { flex: 1, justifyContent: 'center', padding: spacing(4) },
   modalScroll: { flexGrow: 1, justifyContent: 'center' },
   modalCard: {
     alignSelf: 'center',
@@ -90,7 +89,7 @@ export const styles: any = StyleSheet.create({
   },
   modalTitle: {
     fontSize: typography.fontSize[20],
-    fontWeight: typography.fontWeight.extraBold as any,
+    fontWeight: typography.fontWeight.bold as any,
   },
   modalActions: {
     flexDirection: 'row',

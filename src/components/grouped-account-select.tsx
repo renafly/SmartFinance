@@ -547,9 +547,7 @@ const styles = StyleSheet.create({
   },
   groupTitle: {
     fontSize: typography.fontSize[12],
-    fontWeight: typography.fontWeight.extraBold,
-    letterSpacing: typography.letterSpacing[10],
-    textTransform: "uppercase",
+    fontWeight: typography.fontWeight.bold,
   },
   group: {
     gap: spacing(2),

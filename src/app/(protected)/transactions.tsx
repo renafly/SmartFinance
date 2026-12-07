@@ -1,17 +1,16 @@
 import { Fragment, useCallback, useEffect, useMemo, useState } from "react";
 import {
   KeyboardAvoidingView,
-  Modal,
   Platform,
   Pressable,
   ScrollView,
-  StyleSheet,
   Text,
   View,
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useTranslation } from "react-i18next";
 import * as DocumentPicker from "expo-document-picker";
+import { router, useLocalSearchParams } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
 import { typography } from "@/theme/typography";
 import { useTheme } from "@/theme/ThemeProvider";
@@ -29,7 +28,6 @@ import {
   Field,
   Button,
   Pill,
-  PrivacyToggle,
   formatCurrency,
   formatDate,
   formatDateTime,
@@ -42,8 +40,8 @@ import {
   TableRow,
 } from "@/components/data-surface";
 import { SkeletonRows } from "@/components/skeleton";
+import { DialogBackdrop } from "@/components/dialog-backdrop";
 import { HouseholdMemberSelect } from "@/components/household-member-select";
-import { BugReportFab } from "@/components/bug-report-fab";
 import {
   GroupedAccountFilterSelect,
   GroupedAccountSelect,
@@ -78,8 +76,16 @@ import { resolveCategorySelection } from "../../features/transactions/category-s
 import { validateTransactionAttachment } from "../../features/transactions/services/transaction.service";
 import {
   compareTransactions,
+  describeTransactionDay,
+  isDateSorted,
+  transactionDay,
   type TransactionListSortKey,
 } from "../../features/transactions/utils/transaction-list";
+import { SegmentedControl } from "@/components/segmented-control";
+import {
+  TransactionDateHeading,
+  TransactionIdentity,
+} from "../../features/transactions/components/transaction-list-parts";
 import {
   movementAmountColor,
   movementAmountSign,
@@ -193,7 +199,7 @@ export default function TransactionsScreen() {
   const insets = useSafeAreaInsets();
   const styles = useMemo(() => createStyles(colors, insets), [colors, insets]);
   const responsive = useResponsiveMetrics();
-  const { t } = useTranslation("common");
+  const { t, i18n } = useTranslation("common");
   const { show } = useToast();
   const hideValues = usePrivacyStore((state) => state.hideValues);
   const { householdId, profile } = useAuth();
@@ -757,6 +763,20 @@ export default function TransactionsScreen() {
 
     return rows;
   }, [filtersType, sortBy, transactionsQuery.data]);
+  const showDateGroups = isDateSorted(sortBy);
+  const formatDayHeading = (day: string) => {
+    const today = getLocalCalendarDate();
+    const relative = describeTransactionDay(day, today);
+    if (relative !== "other") return t(`transactions.dateGroups.${relative}`);
+    const date = new Date(`${day}T00:00:00`);
+    if (Number.isNaN(date.getTime())) return day;
+    return date.toLocaleDateString(i18n.language, {
+      weekday: "short",
+      day: "numeric",
+      month: "short",
+      ...(day.slice(0, 4) !== today.slice(0, 4) ? { year: "numeric" as const } : {}),
+    });
+  };
   const memberLabelMap = new Map(
     acceptedMembers.map((member) => [
       member.userId,
@@ -1315,6 +1335,16 @@ export default function TransactionsScreen() {
     setCreateModalOpen(false);
   }
 
+  // `/transactions?new=1` (the Dashboard quick action) opens the create form
+  // once, then drops the param so going back doesn't reopen it.
+  const { new: openNew } = useLocalSearchParams<{ new?: string }>();
+  useEffect(() => {
+    if (openNew !== "1") return;
+    openCreateTransaction();
+    router.setParams({ new: undefined });
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- run once per ?new=1
+  }, [openNew]);
+
   async function handleCreate(keepOpen = false) {
     if (
       !householdId ||
@@ -1370,7 +1400,8 @@ export default function TransactionsScreen() {
       // failure" reasoning) as split allocations/reimbursements below --
       // tag links need the new transaction's id. Kept in its own try so a
       // tag failure is reported as such and doesn't skip the split save.
-      if (type === "expense" && tagIds.length > 0 && created?.id) {
+      const saveTags = async () => {
+        if (!(type === "expense" && tagIds.length > 0 && created?.id)) return;
         try {
           await setTransactionTags.mutateAsync({
             transactionId: created.id,
@@ -1383,7 +1414,7 @@ export default function TransactionsScreen() {
             }),
           );
         }
-      }
+      };
 
       // The transaction row above is already committed at this point. If
       // either step below fails, the create must not look like it silently
@@ -1399,52 +1430,57 @@ export default function TransactionsScreen() {
       // With reimbursements, the split (of the effective cost) and the
       // reimbursements are saved together in one atomic call
       // (save_transaction_funding); a plain split keeps the allocations write.
-      const createUsesFunding =
-        type === "expense" && reimbursementEnabled && reimbursementRowsForAccount.length > 0;
-      if (createUsesFunding && created?.id) {
-        try {
-          await saveTransactionFunding.mutateAsync({
-            transactionId: created.id,
-            effectiveAllocations: splitEnabled
-              ? splitAllocations.map((allocation) => ({
-                  accountId: allocation.accountId as string,
-                  amount: allocation.amount,
-                }))
-              : [],
-            reimbursements: reimbursementRowsForAccount.map((draftRow) => ({
-              id: null,
-              payerName: draftRow.payerName,
-              amount: draftRow.amount,
-              note: draftRow.note ?? null,
-              accountId: draftRow.accountId as string,
-              receivedOn: date,
-            })),
-          });
-        } catch (error) {
-          show(
-            t("transactions.reimbursements.createError", {
-              detail: error instanceof Error ? error.message : t("unknownError"),
-            }),
-          );
-        }
-      } else {
-        try {
-          if (splitEnabled && created?.id) {
-            await saveTransactionAllocations.mutateAsync({
+      const saveSplitAndReimbursements = async () => {
+        const createUsesFunding =
+          type === "expense" && reimbursementEnabled && reimbursementRowsForAccount.length > 0;
+        if (createUsesFunding && created?.id) {
+          try {
+            await saveTransactionFunding.mutateAsync({
               transactionId: created.id,
-              totalAmount: parsedAmount,
-              allocations: splitAllocations,
+              effectiveAllocations: splitEnabled
+                ? splitAllocations.map((allocation) => ({
+                    accountId: allocation.accountId as string,
+                    amount: allocation.amount,
+                  }))
+                : [],
+              reimbursements: reimbursementRowsForAccount.map((draftRow) => ({
+                id: null,
+                payerName: draftRow.payerName,
+                amount: draftRow.amount,
+                note: draftRow.note ?? null,
+                accountId: draftRow.accountId as string,
+                receivedOn: date,
+              })),
             });
+          } catch (error) {
+            show(
+              t("transactions.reimbursements.createError", {
+                detail: error instanceof Error ? error.message : t("unknownError"),
+              }),
+            );
           }
-        } catch (error) {
-          show(
-            t("transactions.split.saveError", {
-              detail: error instanceof Error ? error.message : t("unknownError"),
-            }),
-          );
+        } else {
+          try {
+            if (splitEnabled && created?.id) {
+              await saveTransactionAllocations.mutateAsync({
+                transactionId: created.id,
+                totalAmount: parsedAmount,
+                allocations: splitAllocations,
+              });
+            }
+          } catch (error) {
+            show(
+              t("transactions.split.saveError", {
+                detail: error instanceof Error ? error.message : t("unknownError"),
+              }),
+            );
+          }
         }
-      }
+      };
 
+      // Tags and the split/reimbursement save are independent writes keyed on
+      // the new id -- run them side by side instead of back to back.
+      await Promise.all([saveTags(), saveSplitAndReimbursements()]);
     }
 
     if (keepOpen) {
@@ -1693,18 +1729,15 @@ export default function TransactionsScreen() {
         </Pressable>
       }
     >
-      <View style={styles.viewTabs}>
-        <Pill
-          label={t("transactions.views.activity")}
-          active={activeView === "activity"}
-          onPress={() => setActiveView("activity")}
-        />
-        <Pill
-          label={t("transactions.views.scheduled")}
-          active={activeView === "scheduled"}
-          onPress={() => setActiveView("scheduled")}
-        />
-      </View>
+      <SegmentedControl
+        accessibilityLabel={t("transactions.title")}
+        value={activeView}
+        onChange={setActiveView}
+        options={[
+          { value: "activity", label: t("transactions.views.activity") },
+          { value: "scheduled", label: t("transactions.views.scheduled") },
+        ]}
+      />
 
       {activeView === "activity" ? (
         <>
@@ -2113,21 +2146,7 @@ export default function TransactionsScreen() {
             </Section>
           </Card>
 
-          <Modal
-            visible={createModalOpen}
-            transparent
-            animationType="fade"
-            onRequestClose={closeCreateModal}
-          >
-            <View style={styles.modalBackdrop}>
-              <Pressable
-                style={StyleSheet.absoluteFill}
-                onPress={closeCreateModal}
-                accessibilityRole="button"
-                accessibilityLabel={t("cancel")}
-              />
-              <PrivacyToggle />
-              <BugReportFab />
+          <DialogBackdrop visible={createModalOpen} onClose={closeCreateModal}>
               <KeyboardAvoidingView
                 behavior={Platform.OS === "ios" ? "padding" : undefined}
                 style={styles.modalKeyboardView}
@@ -2772,8 +2791,7 @@ export default function TransactionsScreen() {
                   ) : null}
                 </View>
               </KeyboardAvoidingView>
-            </View>
-          </Modal>
+          </DialogBackdrop>
 
           {movementsSummaryQuery.data ? (
             <>
@@ -2950,7 +2968,7 @@ export default function TransactionsScreen() {
                     ] as any
                   }
                 >
-                  {transactions.map((item: any) => {
+                  {transactions.map((item: any, index: number) => {
                     // Use the movement's own kind, not the stored amount's
                     // sign (transactions.amount is always stored positive),
                     // to decide expense vs. income styling and the +/- sign.
@@ -2972,86 +2990,25 @@ export default function TransactionsScreen() {
 
                     return (
                       <Fragment key={item.id}>
-                      <TableRow
-                        backgroundColor={rowTone.surface}
-                        accentColor={rowTone.accent}
-                      >
+                      {showDateGroups &&
+                      transactionDay(item.transaction_date) !==
+                        transactionDay(transactions[index - 1]?.transaction_date) ? (
+                        <TransactionDateHeading
+                          label={formatDayHeading(transactionDay(item.transaction_date))}
+                        />
+                      ) : null}
+                      {/* DS v2: neutral rows; the owner stays visible as
+                          the thin accent edge instead of a tinted fill. */}
+                      <TableRow accentColor={rowTone.accent}>
                         {[
                         <TableCell key="title" flex={1.7}>
-                          <View style={styles.transactionIdentity}>
-                            <View
-                              style={[
-                                styles.transactionIcon,
-                                {
-                                  backgroundColor: movementIconBackground(
-                                    movementKind,
-                                    colors,
-                                  ),
-                                },
-                              ]}
-                            >
-                              <Ionicons
-                                name={
-                                  // A transfer only falls back to the plain
-                                  // swap icon when it has no category of its
-                                  // own -- e.g. a Monthly Budget allocation
-                                  // tagged "Investments" shows that
-                                  // category's icon here exactly like a
-                                  // manually-entered expense would, instead
-                                  // of always being flattened to "Transfer".
-                                  (item.category?.icon ??
-                                    (movementKind === "transfer"
-                                      ? "swap-horizontal-outline"
-                                      : "pricetag-outline")) as any
-                                }
-                                size={18}
-                                color={movementAmountColor(
-                                  movementKind,
-                                  colors,
-                                )}
-                              />
-                            </View>
-                            <View style={styles.transactionDetails}>
-                              <Text style={styles.transactionTitle}>
-                                {item.title}
-                              </Text>
-                              <Text style={styles.transactionContext}>
-                                {translateCategoryName(item.category?.name, t) ??
-                                  (movementKind === "transfer"
-                                    ? t("transactions.filters.transfer")
-                                    : t("transactions.uncategorized"))}
-                              </Text>
-                              {item.is_split ? (
-                                <Pressable
-                                  accessibilityRole="button"
-                                  accessibilityLabel={t(
-                                    isExpandedSplit
-                                      ? "transactions.split.hideBreakdown"
-                                      : "transactions.split.viewBreakdown",
-                                  )}
-                                  onPress={() => toggleTransactionExpanded(item.id)}
-                                  style={({ pressed }) =>
-                                    [
-                                      styles.splitBadgeRow,
-                                      pressed && styles.pressed,
-                                    ] as any
-                                  }
-                                >
-                                  <Badge label={t("transactions.split.badge")} tone="primary" />
-                                  <Text style={styles.transactionContext}>
-                                    {t("transactions.split.entriesCount", {
-                                      count: allocationEntries.length,
-                                    })}
-                                  </Text>
-                                  <Ionicons
-                                    name={isExpandedSplit ? "chevron-up" : "chevron-down"}
-                                    size={13}
-                                    color={colors.textSecondary}
-                                  />
-                                </Pressable>
-                              ) : null}
-                            </View>
-                          </View>
+                          <TransactionIdentity
+                            item={item}
+                            movementKind={movementKind}
+                            splitCount={allocationEntries.length}
+                            splitExpanded={isExpandedSplit}
+                            onToggleSplit={() => toggleTransactionExpanded(item.id)}
+                          />
                         </TableCell>,
                         <TableCell key="notes" flex={1.4}>
                           {item.notes ? (
@@ -3481,23 +3438,7 @@ export default function TransactionsScreen() {
         <TransfersContent embedded showCreate={false} />
       )}
 
-      <Modal
-        visible={transferEdit !== null}
-        transparent
-        animationType="fade"
-        onRequestClose={() => setTransferEdit(null)}
-      >
-        <View
-          style={[styles.modalBackdrop, { backgroundColor: colors.overlay }]}
-        >
-          <Pressable
-            style={StyleSheet.absoluteFill}
-            onPress={() => setTransferEdit(null)}
-            accessibilityRole="button"
-            accessibilityLabel={t("cancel")}
-          />
-          <PrivacyToggle />
-          <BugReportFab />
+      <DialogBackdrop visible={transferEdit !== null} onClose={() => setTransferEdit(null)}>
           <ScrollView contentContainerStyle={styles.modalScroll}>
             <View
               style={[
@@ -3696,26 +3637,9 @@ export default function TransactionsScreen() {
               </View>
             </View>
           </ScrollView>
-        </View>
-      </Modal>
+      </DialogBackdrop>
 
-      <Modal
-        visible={transferToDelete !== null}
-        transparent
-        animationType="fade"
-        onRequestClose={() => setTransferToDelete(null)}
-      >
-        <View
-          style={[styles.modalBackdrop, { backgroundColor: colors.overlay }]}
-        >
-          <Pressable
-            style={StyleSheet.absoluteFill}
-            onPress={() => setTransferToDelete(null)}
-            accessibilityRole="button"
-            accessibilityLabel={t("cancel")}
-          />
-          <PrivacyToggle />
-          <BugReportFab />
+      <DialogBackdrop visible={transferToDelete !== null} onClose={() => setTransferToDelete(null)}>
           <View style={styles.modalCard}>
             <Text style={[styles.modalTitle, { color: colors.text }]}>
               {t("transactions.deleteTransferTitle")}
@@ -3752,26 +3676,11 @@ export default function TransactionsScreen() {
               />
             </View>
           </View>
-        </View>
-      </Modal>
+      </DialogBackdrop>
 
       <View style={styles.floatingCreateSpacer} />
 
-      <Modal
-        visible={editTransaction !== null}
-        transparent
-        animationType="fade"
-        onRequestClose={closeEditTransaction}
-      >
-        <View style={styles.modalBackdrop}>
-          <Pressable
-            style={StyleSheet.absoluteFill}
-            onPress={closeEditTransaction}
-            accessibilityRole="button"
-            accessibilityLabel={t("cancel")}
-          />
-          <PrivacyToggle />
-          <BugReportFab />
+      <DialogBackdrop visible={editTransaction !== null} onClose={closeEditTransaction}>
           <View style={[styles.modalCard, styles.editModalCard]}>
             <ScrollView
               keyboardShouldPersistTaps="handled"
@@ -4255,8 +4164,7 @@ export default function TransactionsScreen() {
               </View>
             ) : null}
           </View>
-        </View>
-      </Modal>
+      </DialogBackdrop>
     </Page>
   );
 }

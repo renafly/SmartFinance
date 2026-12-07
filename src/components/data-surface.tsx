@@ -13,7 +13,7 @@ import { Button } from '@/components/migrated-page';
 import { radius } from '@/theme/radius';
 import { useResponsiveMetrics } from '@/theme/responsive';
 import { spacing } from '@/theme/spacing';
-import { typography } from '@/theme/typography';
+import { textStyles, typography } from '@/theme/typography';
 import { useTheme } from '@/theme/ThemeProvider';
 
 type BadgeTone = 'neutral' | 'primary' | 'success' | 'warning' | 'destructive';
@@ -26,17 +26,17 @@ type BadgeProps = {
 export function Badge({ label, tone = 'neutral' }: BadgeProps) {
   const { colors } = useTheme();
   const toneMap = {
-    neutral: { backgroundColor: colors.surfaceMuted, color: colors.textSecondary, borderColor: colors.border },
-    primary: { backgroundColor: colors.primarySoft, color: colors.primary, borderColor: colors.primary },
-    success: { backgroundColor: colors.successSoft, color: colors.success, borderColor: colors.success },
-    warning: { backgroundColor: colors.warningSoft, color: colors.warning, borderColor: colors.warning },
-    destructive: { backgroundColor: colors.destructiveSoft, color: colors.destructive, borderColor: colors.destructiveBorder },
+    neutral: { backgroundColor: colors.surfaceMuted, color: colors.textSecondary },
+    primary: { backgroundColor: colors.primarySoft, color: colors.primary },
+    success: { backgroundColor: colors.successSoft, color: colors.success },
+    warning: { backgroundColor: colors.warningSoft, color: colors.warning },
+    destructive: { backgroundColor: colors.destructiveSoft, color: colors.destructive },
   } as const;
 
   const style = toneMap[tone];
 
   return (
-    <View style={[styles.badge, { backgroundColor: style.backgroundColor, borderColor: style.borderColor }] as any}>
+    <View style={[styles.badge, { backgroundColor: style.backgroundColor }] as any}>
       <Text style={[styles.badgeLabel, { color: style.color }] as any}>{label}</Text>
     </View>
   );
@@ -75,8 +75,8 @@ export function MetricCard({ label, value, icon, hint }: MetricCardProps) {
           styles.metricValue,
           {
             color: colors.text,
-            fontSize: responsive.isPhone ? typography.fontSize[22] : typography.fontSize[28],
-            lineHeight: responsive.isPhone ? typography.lineHeight[28] : typography.lineHeight[32],
+            fontSize: responsive.isPhone ? typography.fontSize[20] : typography.fontSize[24],
+            lineHeight: responsive.isPhone ? typography.lineHeight[28] : typography.lineHeight[30],
           },
         ] as any}
       >
@@ -110,13 +110,13 @@ export function EmptyState({
       style={[
         styles.emptyState,
         {
-          backgroundColor: colors.surfaceMuted,
-          borderColor: colors.border,
-          padding: responsive.isPhone ? spacing(3) : spacing(4),
+          backgroundColor: colors.surface,
+          borderColor: colors.borderStrong,
+          padding: responsive.isPhone ? spacing(5) : spacing(8),
         },
       ] as any}
     >
-      <View style={[styles.emptyIcon, { backgroundColor: colors.surface, borderColor: colors.border }] as any}>
+      <View style={[styles.emptyIcon, { backgroundColor: colors.primarySoft }] as any}>
         <Ionicons name={icon} size={22} color={colors.primary} />
       </View>
       <Text style={[styles.emptyTitle, { color: colors.text }] as any}>{title}</Text>
@@ -201,13 +201,13 @@ export function Table({ columns, children }: TableProps) {
         style={[
           styles.table,
           {
-            backgroundColor: responsive.isPhone ? 'transparent' : colors.surfaceMuted,
+            backgroundColor: responsive.isPhone ? 'transparent' : colors.surface,
             borderColor: responsive.isPhone ? 'transparent' : colors.border,
           },
         ] as any}
       >
         {!responsive.isPhone ? (
-          <View style={[styles.tableHeader, { backgroundColor: colors.surface, borderColor: colors.border }] as any}>
+          <View style={[styles.tableHeader, { backgroundColor: colors.surfaceMuted, borderColor: colors.border }] as any}>
             {columns.map((column, index) => (
               <Text
                 key={`${column.label}-${index}`}
@@ -320,22 +320,19 @@ const styles = StyleSheet.create({
   badge: {
     alignSelf: 'flex-start',
     paddingHorizontal: spacing(2),
-    paddingVertical: spacing(0.75),
+    paddingVertical: spacing(0.5),
     borderRadius: radius.full,
-    borderWidth: 1,
   },
   badgeLabel: {
-    fontSize: typography.fontSize[12],
-    fontWeight: typography.fontWeight.extraBold as any,
-    textTransform: 'uppercase',
-    letterSpacing: typography.letterSpacing[10],
+    ...textStyles.caption,
+    fontWeight: typography.fontWeight.semibold,
   },
   metricCard: {
     flex: 1,
     alignSelf: 'stretch',
-    gap: spacing(1),
+    gap: spacing(1.5),
     borderWidth: 1,
-    borderRadius: radius.lg,
+    borderRadius: radius.xl,
   },
   metricHeader: {
     flexDirection: 'row',
@@ -343,19 +340,15 @@ const styles = StyleSheet.create({
     gap: spacing(1.5),
   },
   metricLabel: {
-    fontSize: typography.fontSize[12],
-    textTransform: 'uppercase',
-    letterSpacing: typography.letterSpacing[10],
-    fontWeight: typography.fontWeight.extraBold as any,
+    ...textStyles.label,
   },
   metricValue: {
-    fontSize: typography.fontSize[28],
-    lineHeight: typography.lineHeight[32],
-    fontWeight: typography.fontWeight.extraBold as any,
+    fontWeight: typography.fontWeight.bold,
+    ...textStyles.tabular,
   },
   metricHint: {
-    fontSize: typography.fontSize[12],
-    lineHeight: typography.lineHeight[16],
+    ...textStyles.caption,
+    fontWeight: typography.fontWeight.regular,
   },
   emptyState: {
     width: '100%',
@@ -363,20 +356,19 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     gap: spacing(2),
-    borderRadius: radius.lg,
+    borderRadius: radius.xl,
     borderWidth: 1,
+    borderStyle: 'dashed',
   },
   emptyIcon: {
     width: spacing(12),
     height: spacing(12),
-    borderRadius: radius.full,
-    borderWidth: 1,
+    borderRadius: radius.lg,
     alignItems: 'center',
     justifyContent: 'center',
   },
   emptyTitle: {
-    fontSize: typography.fontSize[16],
-    fontWeight: typography.fontWeight.extraBold as any,
+    ...textStyles.subheading,
     textAlign: 'center',
   },
   emptyDescription: {
@@ -400,10 +392,8 @@ const styles = StyleSheet.create({
     paddingVertical: spacing(2),
   },
   tableHeaderLabel: {
-    fontSize: typography.fontSize[12],
-    fontWeight: typography.fontWeight.extraBold as any,
-    textTransform: 'uppercase',
-    letterSpacing: typography.letterSpacing[10],
+    ...textStyles.caption,
+    fontWeight: typography.fontWeight.semibold,
   },
   tableRow: {
     width: '100%',
@@ -419,11 +409,7 @@ const styles = StyleSheet.create({
   },
   mobileCellLabel: {
     flexShrink: 0,
-    fontSize: typography.fontSize[12],
-    lineHeight: typography.lineHeight[16],
-    fontWeight: typography.fontWeight.extraBold as any,
-    letterSpacing: typography.letterSpacing[10],
-    textTransform: 'uppercase',
+    ...textStyles.caption,
   },
   mobileCellValue: {
     flexShrink: 1,

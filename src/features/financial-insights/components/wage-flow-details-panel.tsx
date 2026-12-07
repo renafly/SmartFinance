@@ -174,7 +174,6 @@ function WageFlowSubcategoryBreakdown({
           color: colors.textSecondary,
           fontSize: 12,
           fontWeight: typography.fontWeight.semibold,
-          textTransform: "uppercase",
           letterSpacing: 0.4,
         }}
       >

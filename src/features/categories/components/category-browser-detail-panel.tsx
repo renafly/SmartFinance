@@ -114,7 +114,7 @@ export function CategoryBrowserDetailPanel({
             <Ionicons name={node.icon} size={18} color={node.color} />
           </View>
           <View style={{ flex: 1, minWidth: 0 } as any}>
-            <Text style={{ color: colors.text, fontWeight: typography.fontWeight.extraBold, fontSize: typography.fontSize[20] } as any} numberOfLines={2}>
+            <Text style={{ color: colors.text, fontWeight: typography.fontWeight.bold, fontSize: typography.fontSize[20] } as any} numberOfLines={2}>
               {node.label}
             </Text>
             <Text style={{ color: colors.textSecondary, fontSize: typography.fontSize[12] } as any}>{breadcrumb}</Text>
@@ -192,7 +192,7 @@ export function CategoryBrowserDetailPanel({
                 <Text
                   style={{
                     fontSize: typography.fontSize[13],
-                    fontWeight: typography.fontWeight.extraBold,
+                    fontWeight: typography.fontWeight.bold,
                     color: transaction.type === "expense" ? colors.destructive : colors.success,
                   } as any}
                 >
@@ -257,9 +257,7 @@ function sectionTitleStyle(colors: ReturnType<typeof useTheme>["colors"]) {
   return {
     color: colors.textSecondary,
     fontSize: typography.fontSize[12],
-    fontWeight: typography.fontWeight.extraBold,
-    textTransform: "uppercase" as const,
-    letterSpacing: typography.letterSpacing[10],
+    fontWeight: typography.fontWeight.bold,
   };
 }
 
@@ -292,15 +290,13 @@ function MetricTile({ label, value }: { label: string; value: string }) {
         style={{
           color: colors.textSecondary,
           fontSize: typography.fontSize[12],
-          fontWeight: typography.fontWeight.extraBold,
-          textTransform: "uppercase",
-          letterSpacing: typography.letterSpacing[10],
+          fontWeight: typography.fontWeight.bold,
         } as any}
         numberOfLines={1}
       >
         {label}
       </Text>
-      <Text style={{ color: colors.text, fontSize: typography.fontSize[18], fontWeight: typography.fontWeight.extraBold } as any} numberOfLines={1}>
+      <Text style={{ color: colors.text, fontSize: typography.fontSize[18], fontWeight: typography.fontWeight.bold } as any} numberOfLines={1}>
         {value}
       </Text>
     </View>

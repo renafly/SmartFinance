@@ -261,7 +261,7 @@ export function AccountsNetwork3D({ nodes, totalLabel, totalValue }: AccountsNet
                       <Text numberOfLines={1} style={{ color: colors.textSecondary, fontSize: typography.fontSize[12], fontWeight: String(typography.fontWeight.semibold), maxWidth: nodeSize * 2.6, textAlign: 'center' } as any}>
                         {node.sublabel}
                       </Text>
-                      <Text numberOfLines={1} style={{ color: node.color, fontSize: typography.fontSize[12], fontWeight: String(typography.fontWeight.extraBold), maxWidth: nodeSize * 2.6, textAlign: 'center' } as any}>
+                      <Text numberOfLines={1} style={{ color: node.color, fontSize: typography.fontSize[12], fontWeight: String(typography.fontWeight.bold), maxWidth: nodeSize * 2.6, textAlign: 'center' } as any}>
                         {displayCurrency(formatCurrency(node.value), hideValues)}
                       </Text>
                     </>

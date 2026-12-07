@@ -1,6 +1,5 @@
 import { useMemo, useState } from "react";
-import { Modal, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { Pressable, ScrollView, Text, View } from "react-native";
 import { useTranslation } from "react-i18next";
 import { Ionicons } from "@expo/vector-icons";
 import { Redirect } from "expo-router";
@@ -13,16 +12,16 @@ import {
   TableRow,
 } from "@/components/data-surface";
 import { SkeletonRows } from "@/components/skeleton";
+import { DialogBackdrop } from "@/components/dialog-backdrop";
 import {
   Button,
   Card,
   Page,
-  Pill,
-  PrivacyToggle,
   Section,
   formatCurrency,
   formatDate,
 } from "@/components/migrated-page";
+import { SegmentedControl } from "@/components/segmented-control";
 import { useAccountsWithBalances } from "@/features/accounts/hooks";
 import { useCategories } from "@/features/categories/hooks";
 import { displayCurrency } from "@/shared/lib/mask-currency";
@@ -52,7 +51,6 @@ import { emptyDraft, endConditionPayload, endStatusLabel, isEndConditionValid, m
 import { KindPills } from "@/features/transfers/components/kind-pills";
 import { MovementFields } from "@/features/transfers/components/movement-fields";
 import { RuleMenu } from "@/features/transfers/components/rule-menu";
-import { BugReportFab } from "@/components/bug-report-fab";
 
 export function RecurringTransferCreateForm({
   onCreated,
@@ -185,10 +183,6 @@ export function TransfersContent({
   const { t } = useTranslation("common");
   const { colors } = useTheme();
   const responsive = useResponsiveMetrics();
-  // ui-styles.ts's `modalBackdrop`/`modalScroll` are plain module-level
-  // constants shared across this file and RuleMenu, so the safe-area
-  // inset is layered on at each usage site instead.
-  const insets = useSafeAreaInsets();
   const hideValues = usePrivacyStore((state) => state.hideValues);
   const { householdId, profile } = useAuth();
   const accountsQuery = useAccountsWithBalances();
@@ -418,50 +412,27 @@ export function TransfersContent({
         })}
       >
         <View style={styles.filters}>
-          <View style={styles.pillRow}>
-            <Pill
-              label={t("transfers.filterAll")}
-              active={kindFilter === "all"}
-              onPress={() => setKindFilter("all")}
-            />
-            <Pill
-              label={t("transfers.types.subscription")}
-              active={kindFilter === "subscription"}
-              onPress={() => setKindFilter("subscription")}
-            />
-            <Pill
-              label={t("transfers.types.bill")}
-              active={kindFilter === "bill"}
-              onPress={() => setKindFilter("bill")}
-            />
-            <Pill
-              label={t("transfers.types.recurringIncome")}
-              active={kindFilter === "income"}
-              onPress={() => setKindFilter("income")}
-            />
-            <Pill
-              label={t("transfers.types.recurringTransfer")}
-              active={kindFilter === "transfer"}
-              onPress={() => setKindFilter("transfer")}
-            />
-          </View>
-          <View style={styles.pillRow}>
-            <Pill
-              label={t("transfers.filterAll")}
-              active={statusFilter === "all"}
-              onPress={() => setStatusFilter("all")}
-            />
-            <Pill
-              label={t("transfers.filterActive")}
-              active={statusFilter === "active"}
-              onPress={() => setStatusFilter("active")}
-            />
-            <Pill
-              label={t("transfers.filterPaused")}
-              active={statusFilter === "paused"}
-              onPress={() => setStatusFilter("paused")}
-            />
-          </View>
+          <SegmentedControl
+            accessibilityLabel={t("transfers.scheduledTitle")}
+            value={kindFilter}
+            onChange={setKindFilter}
+            options={[
+              { value: "all", label: t("transfers.filterAll") },
+              { value: "subscription", label: t("transfers.types.subscription") },
+              { value: "bill", label: t("transfers.types.bill") },
+              { value: "income", label: t("transfers.types.recurringIncome") },
+              { value: "transfer", label: t("transfers.types.recurringTransfer") },
+            ]}
+          />
+          <SegmentedControl
+            value={statusFilter}
+            onChange={setStatusFilter}
+            options={[
+              { value: "all", label: t("transfers.filterAll") },
+              { value: "active", label: t("transfers.filterActive") },
+              { value: "paused", label: t("transfers.filterPaused") },
+            ]}
+          />
         </View>
         {visibleRules.length ? (
           <Table
@@ -632,30 +603,7 @@ export function TransfersContent({
         responsive={responsive}
       />
 
-      <Modal
-        visible={editing !== null}
-        transparent
-        animationType="fade"
-        onRequestClose={() => setEditing(null)}
-      >
-        <View
-          style={[
-            styles.modalBackdrop,
-            {
-              backgroundColor: colors.overlay,
-              paddingTop: spacing(4) + insets.top,
-              paddingBottom: spacing(4) + insets.bottom,
-            },
-          ]}
-        >
-          <Pressable
-            style={StyleSheet.absoluteFill}
-            onPress={() => setEditing(null)}
-            accessibilityRole="button"
-            accessibilityLabel={t("cancel")}
-          />
-          <PrivacyToggle />
-          <BugReportFab />
+      <DialogBackdrop visible={editing !== null} onClose={() => setEditing(null)}>
           <ScrollView
             contentContainerStyle={styles.modalScroll}
             keyboardShouldPersistTaps="handled"
@@ -720,33 +668,9 @@ export function TransfersContent({
               </View>
             </View>
           </ScrollView>
-        </View>
-      </Modal>
+      </DialogBackdrop>
 
-      <Modal
-        visible={historyRule !== null}
-        transparent
-        animationType="fade"
-        onRequestClose={() => setHistoryRule(null)}
-      >
-        <View
-          style={[
-            styles.modalBackdrop,
-            {
-              backgroundColor: colors.overlay,
-              paddingTop: spacing(4) + insets.top,
-              paddingBottom: spacing(4) + insets.bottom,
-            },
-          ]}
-        >
-          <Pressable
-            style={StyleSheet.absoluteFill}
-            onPress={() => setHistoryRule(null)}
-            accessibilityRole="button"
-            accessibilityLabel={t("cancel")}
-          />
-          <PrivacyToggle />
-          <BugReportFab />
+      <DialogBackdrop visible={historyRule !== null} onClose={() => setHistoryRule(null)}>
           <View
             style={[
               styles.historyCard,
@@ -805,8 +729,7 @@ export function TransfersContent({
               onPress={() => setHistoryRule(null)}
             />
           </View>
-        </View>
-      </Modal>
+      </DialogBackdrop>
     </>
   );
 

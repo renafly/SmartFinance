@@ -1,3 +1,5 @@
+import type { TextStyle } from 'react-native';
+
 // Redesign 2026-08: consolidated on the numeric scale — the old semantic
 // aliases (xs/sm/md/lg/base/xl/2xl/3xl/4xl/5xl, tight/normal/relaxed) were
 // unused everywhere except one call site (now migrated) and duplicated the
@@ -59,3 +61,24 @@ export const typography = {
     16: 1.6,
   },
 } as const;
+
+// Design system v2 (2026-12): named text roles so screens stop picking
+// size/weight pairs ad hoc. Sentence case everywhere; `overline` is the only
+// uppercase role. `tabular` keeps columns of amounts aligned.
+export const textStyles: Record<
+  | 'display' | 'displayCompact' | 'title' | 'titleCompact' | 'heading' | 'subheading'
+  | 'body' | 'label' | 'caption' | 'overline' | 'tabular',
+  TextStyle
+> = {
+  display: { fontSize: 40, lineHeight: 48, fontWeight: 700 },
+  displayCompact: { fontSize: 32, lineHeight: 38, fontWeight: 700 },
+  title: { fontSize: 28, lineHeight: 34, fontWeight: 700 },
+  titleCompact: { fontSize: 24, lineHeight: 30, fontWeight: 700 },
+  heading: { fontSize: 18, lineHeight: 24, fontWeight: 600 },
+  subheading: { fontSize: 15, lineHeight: 20, fontWeight: 600 },
+  body: { fontSize: 14, lineHeight: 20, fontWeight: 400 },
+  label: { fontSize: 13, lineHeight: 18, fontWeight: 500 },
+  caption: { fontSize: 12, lineHeight: 16, fontWeight: 500 },
+  overline: { fontSize: 11, lineHeight: 16, fontWeight: 600, letterSpacing: 0.6, textTransform: 'uppercase' },
+  tabular: { fontVariant: ['tabular-nums'] },
+};

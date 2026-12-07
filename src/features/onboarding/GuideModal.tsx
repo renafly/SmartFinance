@@ -127,7 +127,7 @@ const styles = StyleSheet.create({
   progressTrack: { height: 6, overflow: 'hidden', borderRadius: radius.full },
   progressValue: { height: '100%', borderRadius: radius.full },
   copy: { gap: spacing(2) },
-  title: { fontSize: typography.fontSize[24], lineHeight: typography.lineHeight[30], fontWeight: typography.fontWeight.extraBold },
+  title: { fontSize: typography.fontSize[24], lineHeight: typography.lineHeight[30], fontWeight: typography.fontWeight.bold },
   body: { fontSize: typography.fontSize[15], lineHeight: typography.lineHeight[24] },
   actions: { flexDirection: 'row', justifyContent: 'flex-end', gap: spacing(3) },
   secondaryButton: { minHeight: 44, justifyContent: 'center', borderWidth: 1, borderRadius: radius.md, paddingHorizontal: spacing(4) },

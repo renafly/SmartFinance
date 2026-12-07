@@ -1,6 +1,5 @@
 import { useCallback, useMemo, useState } from "react";
-import { Modal, Platform, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { Platform, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { useTranslation } from "react-i18next";
 import { Ionicons } from "@expo/vector-icons";
 import Svg, { Circle } from "react-native-svg";
@@ -11,8 +10,9 @@ import { useResponsiveMetrics } from "@/theme/responsive";
 import { displayCurrency } from "@/shared/lib/mask-currency";
 import { usePrivacyStore } from "@/stores/privacyStore";
 
-import { Page, Section, Field, Button, Pill, PrivacyToggle, formatCurrency } from "@/components/migrated-page";
-import { Badge, EmptyState, MetricCard, Table, TableCell, TableRow } from "@/components/data-surface";
+import { Page, Section, Field, Button, Pill, formatCurrency } from "@/components/migrated-page";
+import { DialogBackdrop } from "@/components/dialog-backdrop";
+import { Badge, EmptyState, Table, TableCell, TableRow } from "@/components/data-surface";
 import { HouseholdMemberSelect } from "@/components/household-member-select";
 import { CategoryPicker } from "@/components/category-picker";
 import { useCategories } from "../../features/categories/hooks";
@@ -22,14 +22,14 @@ import { useAccountsWithBalances, useCreateAccount, useArchiveAccount, useUnarch
 import { useHouseholdMemberDetails, useMyHouseholds } from "../../features/households/hooks";
 import { useSavingPotAccountAssignments, useSavingPotBalances } from "../../features/saving-pots/hooks";
 import { usePreferencesStore, type AppCurrency } from "@/stores/preferencesStore";
-import { typography } from "@/theme/typography";
+import { textStyles, typography } from "@/theme/typography";
+import { SegmentedControl } from "@/components/segmented-control";
 import { useAccountLedgerInfinite } from "../../features/transactions/hooks/useTransactions";
 import { ACCOUNT_TYPE_ORDER, SHARED_ACCOUNT_OWNER_KEY, compareAccountsByOwnerThenType, getAccountOwnerKey } from "../../features/accounts/account-ordering";
 import { useAccountBalanceForecasts, usePotBalanceForecasts } from "../../features/forecast/hooks";
 import { BalanceForecastPanel, CombinedForecastPanel, type CombinedForecastEntity, type ForecastViewMode } from "../../features/forecast/components";
 import { DEFAULT_FORECAST_PERIOD_MONTHS, type ForecastPeriodMonths } from "../../features/forecast/ui-utils";
 import type { BalanceForecast } from "../../features/forecast/services/balance-forecast.service";
-import { BugReportFab } from "@/components/bug-report-fab";
 import { useTags, useTransactionTagMap } from "../../features/tags/hooks/useTags";
 
 const accountTypes = ACCOUNT_TYPE_ORDER;
@@ -48,8 +48,7 @@ type AccountHistoryMode = {
 
 export default function AccountsScreen() {
   const { colors } = useTheme();
-  const insets = useSafeAreaInsets();
-  const styles = useMemo(() => createStyles(colors, insets), [colors, insets]) as any;
+  const styles = useMemo(() => createStyles(colors), [colors]) as any;
   const { t } = useTranslation("common");
   const responsive = useResponsiveMetrics();
   const hideValues = usePrivacyStore((state) => state.hideValues);
@@ -470,9 +469,8 @@ export default function AccountsScreen() {
       subtitle={t("accounts.subtitle")}
       actions={<Button label={t("accounts.create")} onPress={openCreateDialog} />}
     >
-      <View style={[styles.heroCard, { backgroundColor: colors.primarySoft, borderColor: colors.primary, flexDirection: responsive.isPhone ? "column" : "row", padding: responsive.isPhone ? spacing(4) : spacing(5) }]}>
+      <View style={[styles.heroCard, { backgroundColor: colors.surface, borderColor: colors.border, flexDirection: responsive.isPhone ? "column" : "row", padding: responsive.isPhone ? spacing(4) : spacing(5) }]}>
         <View style={styles.heroCopy}>
-          <Badge label={t("accounts.filtersByType")} tone="primary" />
           <Text style={[styles.heroLabel, { color: colors.textSecondary, fontSize: responsive.isPhone ? typography.fontSize[12] : typography.fontSize[13] }]}>
             {t("accounts.currentTitle")}
           </Text>
@@ -481,8 +479,8 @@ export default function AccountsScreen() {
               styles.heroValue,
               {
                 color: colors.text,
-                fontSize: responsive.isPhone ? typography.fontSize[34] : typography.fontSize[48],
-                lineHeight: responsive.isPhone ? typography.lineHeight[40] : typography.lineHeight[52],
+                fontSize: responsive.isPhone ? textStyles.displayCompact.fontSize : textStyles.display.fontSize,
+                lineHeight: responsive.isPhone ? textStyles.displayCompact.lineHeight : textStyles.display.lineHeight,
               },
             ]}
           >
@@ -492,19 +490,6 @@ export default function AccountsScreen() {
             {t("accounts.currentSubtitle", { count: filteredAccounts.length, archived: archivedCount })}
           </Text>
         </View>
-      </View>
-
-      <View style={responsive.isPhone ? styles.metricGridPhone : styles.metricGrid}>
-        <MetricCard
-          label={t("accounts.currentTitle")}
-          value={String(filteredAccounts.length)}
-          icon="wallet-outline"
-          hint={t("accounts.currentSubtitle", {
-            count: filteredAccounts.length,
-            archived: archivedCount,
-          })}
-        />
-        <MetricCard label={t("accounts.allTypes")} value={String(accounts.length)} icon="layers-outline" hint={t("accounts.filtersByType")} />
       </View>
 
       {accountBalanceSlices.length ? (
@@ -636,10 +621,15 @@ export default function AccountsScreen() {
               <Text style={styles.sectionLabel}>{t("accounts.filtersByType")}</Text>
             </View>
             <View style={styles.pillWrap}>
-              <Pill label={t("accounts.allTypes")} active={typeFilter === "all"} onPress={() => setTypeFilter("all")} />
-              {accountTypes.map((item) => (
-                <Pill key={item} label={t(`accounts.types.${item}`)} active={typeFilter === item} onPress={() => setTypeFilter(item)} />
-              ))}
+              <SegmentedControl
+                accessibilityLabel={t("accounts.filtersByType")}
+                value={typeFilter}
+                onChange={setTypeFilter}
+                options={[
+                  { value: "all" as const, label: t("accounts.allTypes") },
+                  ...accountTypes.map((item) => ({ value: item, label: t(`accounts.types.${item}`) })),
+                ]}
+              />
             </View>
           </View>
 
@@ -706,7 +696,7 @@ export default function AccountsScreen() {
                                   <Text style={styles.accountMeta}>{account.currency}</Text>
                                 </View>
                               </View>
-                              {isArchived ? <Badge label={t("accounts.archived")} tone="destructive" /> : null}
+                              {isArchived ? <Badge label={t("accounts.archived")} tone="neutral" /> : null}
                             </View>
                           </TableCell>
                           <TableCell flex={1}>
@@ -766,11 +756,7 @@ export default function AccountsScreen() {
         />
       </Section>
 
-      <Modal visible={createDialogOpen} transparent animationType="fade" onRequestClose={() => setCreateDialogOpen(false)}>
-        <View style={styles.modalBackdrop}>
-          <Pressable style={styles.backdropPressable} onPress={() => setCreateDialogOpen(false)} />
-          <PrivacyToggle />
-          <BugReportFab />
+      <DialogBackdrop visible={createDialogOpen} onClose={() => setCreateDialogOpen(false)}>
           <View style={styles.modalCard}>
             <Text style={styles.modalTitle}>{t("accounts.createTitle")}</Text>
             <View style={styles.modalTitleRow}>
@@ -821,14 +807,9 @@ export default function AccountsScreen() {
               <Button label={createAccount.isPending ? t("creating") : t("accounts.create")} onPress={() => void handleCreate()} disabled={!canCreateAccount} />
             </View>
           </View>
-        </View>
-      </Modal>
+      </DialogBackdrop>
 
-      <Modal visible={menuAccount !== null} transparent animationType="fade" onRequestClose={() => setMenuAccount(null)}>
-        <View style={styles.modalBackdrop}>
-          <Pressable style={styles.backdropPressable} onPress={() => setMenuAccount(null)} />
-          <PrivacyToggle />
-          <BugReportFab />
+      <DialogBackdrop visible={menuAccount !== null} onClose={() => setMenuAccount(null)}>
           <View style={styles.menuCard}>
             <View style={styles.modalTitleRow}>
               <Ionicons name="settings-outline" size={18} color={colors.primary} />
@@ -880,14 +861,9 @@ export default function AccountsScreen() {
             </Pressable>
             <Button label={t("cancel")} variant="secondary" onPress={() => setMenuAccount(null)} />
           </View>
-        </View>
-      </Modal>
+      </DialogBackdrop>
 
-      <Modal visible={editAccount !== null} transparent animationType="fade" onRequestClose={() => setEditAccount(null)}>
-        <View style={styles.modalBackdrop}>
-          <Pressable style={styles.backdropPressable} onPress={() => setEditAccount(null)} />
-          <PrivacyToggle />
-          <BugReportFab />
+      <DialogBackdrop visible={editAccount !== null} onClose={() => setEditAccount(null)}>
           <View style={styles.modalCard}>
             <Text style={styles.modalTitle}>{t("settings.editDetails")}</Text>
             <View style={styles.modalTitleRow}>
@@ -965,14 +941,9 @@ export default function AccountsScreen() {
               </>
             ) : null}
           </View>
-        </View>
-      </Modal>
+      </DialogBackdrop>
 
-      <Modal visible={accountHistory !== null} transparent animationType="fade" onRequestClose={() => setAccountHistory(null)}>
-        <View style={styles.modalBackdrop}>
-          <Pressable style={styles.backdropPressable} onPress={() => setAccountHistory(null)} />
-          <PrivacyToggle />
-          <BugReportFab />
+      <DialogBackdrop visible={accountHistory !== null} onClose={() => setAccountHistory(null)}>
           <View style={styles.historyModalCard}>
             <Text style={styles.modalTitle}>{accountHistory?.name ?? t("accounts.title")}</Text>
             <View style={styles.modalTitleRow}>
@@ -1141,13 +1112,12 @@ export default function AccountsScreen() {
             )}
             <Button label={t("close", { defaultValue: "Close" })} variant="secondary" onPress={() => setAccountHistory(null)} />
           </View>
-        </View>
-      </Modal>
+      </DialogBackdrop>
     </Page>
   );
 }
 
-function createStyles(colors: any, insets: { top: number; bottom: number } = { top: 0, bottom: 0 }) {
+function createStyles(colors: any) {
   return StyleSheet.create({
     heroCard: {
       width: "100%",
@@ -1166,30 +1136,15 @@ function createStyles(colors: any, insets: { top: number; bottom: number } = { t
       alignItems: "flex-start" as const,
     },
     heroLabel: {
-      textTransform: "uppercase" as const,
-      letterSpacing: typography.letterSpacing[11],
-      fontWeight: String(typography.fontWeight.extraBold),
+      fontWeight: String(typography.fontWeight.medium),
     },
     heroValue: {
-      fontWeight: String(typography.fontWeight.extraBold),
+      fontWeight: String(typography.fontWeight.bold),
+      ...textStyles.tabular,
     },
     heroSubtitle: {
       fontSize: typography.fontSize[14],
       lineHeight: typography.lineHeight[20],
-    },
-    metricGrid: {
-      width: "100%",
-      alignSelf: "stretch" as const,
-      flexDirection: "row" as const,
-      flexWrap: "wrap" as const,
-      gap: spacing(3),
-      marginBottom: spacing(3),
-    },
-    metricGridPhone: {
-      flexDirection: "column" as const,
-      flexWrap: "nowrap" as const,
-      gap: spacing(2),
-      marginBottom: spacing(3),
     },
     accountHeader: {
       flexDirection: "row" as const,
@@ -1215,7 +1170,7 @@ function createStyles(colors: any, insets: { top: number; bottom: number } = { t
     },
     accountBalance: {
       color: colors.primary,
-      fontWeight: String(typography.fontWeight.extraBold),
+      fontWeight: String(typography.fontWeight.bold),
       fontSize: typography.fontSize[18],
     },
     accountIdentity: {
@@ -1255,7 +1210,7 @@ function createStyles(colors: any, insets: { top: number; bottom: number } = { t
     balanceChartCenterValue: {
       color: colors.text,
       fontSize: typography.fontSize[14],
-      fontWeight: String(typography.fontWeight.extraBold),
+      fontWeight: String(typography.fontWeight.bold),
       textAlign: "center" as const,
     },
     balanceChartLegend: {
@@ -1291,7 +1246,7 @@ function createStyles(colors: any, insets: { top: number; bottom: number } = { t
     },
     balanceChartValue: {
       fontSize: typography.fontSize[13],
-      fontWeight: String(typography.fontWeight.extraBold),
+      fontWeight: String(typography.fontWeight.bold),
       fontVariant: ["tabular-nums"],
     },
     balanceChartTooltip: {
@@ -1311,7 +1266,7 @@ function createStyles(colors: any, insets: { top: number; bottom: number } = { t
     balanceChartTooltipTitle: {
       color: colors.text,
       fontSize: typography.fontSize[15],
-      fontWeight: String(typography.fontWeight.extraBold),
+      fontWeight: String(typography.fontWeight.bold),
     },
     balanceChartTooltipTotal: {
       color: colors.textSecondary,
@@ -1344,7 +1299,7 @@ function createStyles(colors: any, insets: { top: number; bottom: number } = { t
     balanceChartTooltipValue: {
       color: colors.text,
       fontSize: typography.fontSize[13],
-      fontWeight: String(typography.fontWeight.extraBold),
+      fontWeight: String(typography.fontWeight.bold),
       fontVariant: ["tabular-nums"],
     },
     accountGroup: {
@@ -1368,15 +1323,15 @@ function createStyles(colors: any, insets: { top: number; bottom: number } = { t
     accountGroupTitle: {
       flex: 1,
       fontSize: typography.fontSize[15],
-      fontWeight: String(typography.fontWeight.extraBold),
+      fontWeight: String(typography.fontWeight.bold),
     },
     transferAmountIncome: {
       color: colors.success,
-      fontWeight: String(typography.fontWeight.extraBold),
+      fontWeight: String(typography.fontWeight.bold),
     },
     transferAmountExpense: {
       color: colors.destructive,
-      fontWeight: String(typography.fontWeight.extraBold),
+      fontWeight: String(typography.fontWeight.bold),
     },
     viewToggle: {
       flexDirection: "row" as const,
@@ -1416,18 +1371,9 @@ function createStyles(colors: any, insets: { top: number; bottom: number } = { t
     menuButtonText: {
       color: colors.text,
       fontSize: typography.fontSize[22],
-      fontWeight: String(typography.fontWeight.extraBold),
+      fontWeight: String(typography.fontWeight.bold),
       lineHeight: typography.lineHeight[22],
     },
-    modalBackdrop: {
-      flex: 1,
-      justifyContent: "center" as const,
-      padding: spacing(5),
-      paddingTop: spacing(5) + insets.top,
-      paddingBottom: spacing(5) + insets.bottom,
-      backgroundColor: "rgba(2, 6, 23, 0.82)",
-    },
-    backdropPressable: StyleSheet.absoluteFill,
     modalCard: {
       width: "100%",
       maxWidth: spacing(160),
@@ -1471,7 +1417,7 @@ function createStyles(colors: any, insets: { top: number; bottom: number } = { t
     },
     historyBalanceValue: {
       fontSize: typography.fontSize[18],
-      fontWeight: String(typography.fontWeight.extraBold),
+      fontWeight: String(typography.fontWeight.bold),
     },
     menuCard: {
       width: "100%",
@@ -1487,7 +1433,7 @@ function createStyles(colors: any, insets: { top: number; bottom: number } = { t
     modalTitle: {
       color: colors.text,
       fontSize: typography.fontSize[20],
-      fontWeight: String(typography.fontWeight.extraBold),
+      fontWeight: String(typography.fontWeight.bold),
     },
     modalTitleRow: {
       flexDirection: "row" as const,

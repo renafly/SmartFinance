@@ -86,29 +86,27 @@ export class PlannedItemsRepository extends BaseRepository<"planned_items"> {
     return this.getWithDestinations(created.data.id);
   }
 
-  /** Updates the planned_items row, then (when `destinations` is provided) replaces the full destination set by delete-then-insert -- same replace-in-place pattern as monthly-budget.repository.ts's replaceIncomeInputs. Pass `undefined` for `destinations` to leave the existing set untouched (e.g. a rename that doesn't touch allocation). */
+  /**
+   * Updates the planned_items row and (when `destinations` is provided) syncs
+   * the destination set, all in ONE transaction via
+   * update_planned_item_with_destinations. Doing it in separate requests
+   * (update, delete all, insert) broke custom_amount items: the deferred
+   * destination-sum check ran right after the delete and rejected it, after
+   * the item update had already committed. Destinations are synced in place
+   * by account, so rows that stay keep their id. Pass `undefined` for
+   * `destinations` to leave the existing set untouched (e.g. a rename).
+   */
   async updateWithDestinations(
     id: string,
     item: PlannedItemUpdate,
     destinations: Array<Omit<PlannedItemDestinationInsert, "planned_item_id">> | undefined,
   ): Promise<RepoResult<PlannedItemRowWithDestinations>> {
-    const { error: updateError } = await this.client.from("planned_items").update(item).eq("id", id);
-    if (updateError) return { data: null, error: updateError };
-
-    if (destinations) {
-      const { error: deleteError } = await this.client
-        .from("planned_item_destinations")
-        .delete()
-        .eq("planned_item_id", id);
-      if (deleteError) return { data: null, error: deleteError };
-
-      if (destinations.length > 0) {
-        const { error: insertError } = await this.client
-          .from("planned_item_destinations")
-          .insert(destinations.map((destination) => ({ ...destination, planned_item_id: id })));
-        if (insertError) return { data: null, error: insertError };
-      }
-    }
+    const { error } = await this.client.rpc("update_planned_item_with_destinations", {
+      p_item_id: id,
+      p_item: item as Json,
+      p_destinations: (destinations ?? null) as Json | null,
+    });
+    if (error) return { data: null, error };
 
     return this.getWithDestinations(id);
   }

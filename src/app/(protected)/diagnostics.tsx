@@ -667,8 +667,7 @@ const styles = StyleSheet.create({
   },
   status: {
     fontSize: typography.fontSize[12],
-    fontWeight: typography.fontWeight.extraBold,
-    textTransform: "uppercase",
+    fontWeight: typography.fontWeight.bold,
   },
   description: {
     fontSize: typography.fontSize[13],
@@ -676,7 +675,9 @@ const styles = StyleSheet.create({
   },
   value: {
     fontSize: typography.fontSize[12],
-    fontWeight: typography.fontWeight.semibold,
+    fontWeight: typography.fontWeight.medium,
+    // Raw diagnostic values (versions, ids, timestamps) read best in monospace.
+    fontFamily: Platform.select({ ios: "Menlo", default: "monospace" }),
   },
   checkButton: {
     alignSelf: "flex-start",

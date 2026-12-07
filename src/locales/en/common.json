@@ -110,14 +110,10 @@
     "adminFeedback": "Feedback inbox",
     "settings": "Settings",
     "savings": "Savings",
-    "subtitle": "Personal Finance",
     "brand": "Kintally",
     "overview": "Overview",
-    "overviewDescription": "Start here and jump to what you use most.",
     "moneyMovement": "Money movement",
-    "moneyMovementDescription": "Move money around and check on recurring transfers.",
     "administration": "Administration",
-    "administrationDescription": "Manage how your household is set up.",
     "openMenu": "Open menu"
   },
   "diagnostics": {
@@ -511,6 +507,8 @@
       "saveErrorToast": "Couldn't save the monthly budget.",
       "fixIssuesToast": "Some lines need attention before saving.",
       "discardChanges": "Discard changes",
+      "unsavedChanges_one": "1 unsaved change",
+      "unsavedChanges_other": "{{count}} unsaved changes",
       "savedBadge": "Saved",
       "savedSubtitle": "These transactions were created. Reset the month to change them.",
       "savedNothing": "No income or movements were created for this month.",
@@ -558,6 +556,10 @@
     }
   },
   "settings": {
+    "groups": {
+      "preferences": "Preferences",
+      "support": "Help & privacy"
+    },
     "title": "Household Settings",
     "householdManagement": "Household Management",
     "profile": "Profile",
@@ -699,6 +701,7 @@
     "household": "Household",
     "selectHousehold": "Choose household",
     "netWorthTotal": "Total wealth",
+    "netWorthThisMonth": "{{value}} this month",
     "netWorthScope": "Investments + savings accounts",
     "allocationSubtitle": "Saving pots are goals backed by those accounts, so they're shown separately rather than added on top.",
     "networkTitle": "Accounts network",
@@ -903,6 +906,10 @@
     "views": {
       "activity": "Activity",
       "scheduled": "Scheduled"
+    },
+    "dateGroups": {
+      "today": "Today",
+      "yesterday": "Yesterday"
     },
     "title": "Transactions",
     "subtitle": "Log and review household income, expenses, transfers, and scheduled movements.",
@@ -1732,6 +1739,30 @@
     }
   },
   "replenishments": {
+    "modeSubtitle": "Choose how to split it: automatically across the source accounts, or expense by expense.",
+    "modeAuto": "Automatic",
+    "modeManual": "Per expense",
+    "autoTotalsTitle": "How much leaves each account",
+    "autoPerExpenseTitle": "Source of each expense",
+    "autoPerExpenseSubtitle": "Worked out from the amounts above. Switch to \"Per expense\" to choose by hand.",
+    "manualTitle": "Source of each expense",
+    "manualSubtitle": "For each expense, choose which account(s) the money comes from and how much. The amounts must add up to the expense.",
+    "manualSourceAccount": "Source account",
+    "manualRemoveRow": "Remove this account",
+    "manualAddAccount": "Add account",
+    "manualSplit": "Split with another account",
+    "manualRemaining": "{{amount}} left",
+    "manualOver": "{{amount}} too much",
+    "manualIssues": {
+      "missing_account": "Choose the source account.",
+      "invalid_amount": "Amounts must be above 0.",
+      "duplicate_account": "The same account appears twice.",
+      "same_account": "You can't use the expense's own account or an account being replenished.",
+      "sum_mismatch": "The amounts must add up to the expense."
+    },
+    "switchToAutoTitle": "Back to automatic distribution?",
+    "switchToAutoMessage": "Your expense-by-expense choices will be discarded.",
+    "switchToAutoConfirm": "Discard and go back",
     "title": "Replenishments",
     "subtitle": "Move real money back into accounts that fronted a shared or pooled expense.",
     "viewHistory": "View history",
@@ -1744,7 +1775,6 @@
     "stepIndicatorGoTo": "Go to step {{current}}: {{step}}",
     "stepIndicatorCurrent": "Current step",
     "stepIndicatorLocked": "Not available yet — finish the earlier steps first.",
-    "previewStepTitle": "Preview",
     "selectAccountsTitle": "Accounts to replenish",
     "selectAccountsSubtitle": "Pick one or more accounts that fronted expenses which need to be paid back.",
     "noAccounts": "No accounts found.",
@@ -1820,6 +1850,9 @@
     "detailTransactionsSubtitle_one": "{{count}} transaction",
     "detailTransactionsSubtitle_other": "{{count}} transactions",
     "detailSourcesTitle": "Sources",
+    "detailDestinationsTitle": "Destinations",
+    "detailDestinationsSubtitle": "How much each replenished account received, and where it came from.",
+    "detailDestinationFrom": "{{amount}} from {{source}}",
     "detailTransfersTitle": "Transfers created",
     "reimbursedNote": "{{amount}} reimbursed",
     "detailFundedBy": "Funded by {{sources}}",
@@ -1829,9 +1862,7 @@
     "sourceLabel": "Source",
     "multipleSources": "Multiple accounts",
     "updateSourcesSuccess": "Sources updated",
-    "updateSourcesError": "Could not update the sources: {{detail}}",
-    "previewUnitSourcesTitle": "Source of each transaction",
-    "previewUnitSourcesSubtitle": "Suggested automatically. You can pick another account for any transaction."
+    "updateSourcesError": "Could not update the sources: {{detail}}"
   },
   "notifications": {
     "title": "Notifications",
@@ -1853,7 +1884,6 @@
       "accepted": "Accepted"
     },
     "noEmail": "No email",
-    "transferOwnership": "Transfer ownership to first non-owner",
     "leaveHousehold": "Leave household",
     "pendingTitle": "Invitations",
     "pendingSubtitle": "Household invitations sent from the app.",
@@ -1864,7 +1894,16 @@
     "mySubtitle": "Invitations addressed to you.",
     "thisMember": "this member",
     "removeTitle": "Remove member",
-    "removeMessage": "Remove {{name}} from this household?"
+    "removeMessage": "Remove {{name}} from this household?",
+    "you": "You",
+    "makeOwner": "Make owner",
+    "transferTitle": "Transfer ownership",
+    "transferMessage": "Make {{name}} the owner of this household? You'll become an admin and can't undo this yourself.",
+    "leaveTitle": "Leave household",
+    "leaveMessage": "Leave {{name}}? You'll lose access to its accounts and transactions until someone invites you again.",
+    "thisHousehold": "this household",
+    "dangerZone": "Leave this household",
+    "dangerZoneSubtitle": "You'll lose access until you're invited again."
   },
   "invite": {
     "invalidTitle": "Invalid invitation link",
@@ -2414,5 +2453,9 @@
     "invitationsLoadError": "Couldn't check for pending invitations.",
     "retry": "Try again",
     "genericError": "Something went wrong. Please try again."
+  },
+  "monthSwitcher": {
+    "previous": "Previous month",
+    "next": "Next month"
   }
 }

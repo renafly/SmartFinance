@@ -20,6 +20,7 @@ import { useReplenishmentDetail } from "../hooks/useReplenishmentHistory";
 import { useUpdateReplenishmentSources } from "../hooks/useUpdateReplenishmentSources";
 import { buildUpdatePayload, currentSoleSourceAccountId, isEditableUnit } from "../edit-sources";
 import { translateCategoryName } from "@/features/categories/category-names";
+import { destinationTotals } from "./destination-totals";
 
 export function ReplenishmentDetailScreen({ runId, onClose }: { runId: string; onClose: () => void }) {
   const { t } = useTranslation("common");
@@ -112,18 +113,26 @@ export function ReplenishmentDetailScreen({ runId, onClose }: { runId: string; o
     return map;
   }, [run?.sources]);
 
+  const destinations = useMemo(
+    () => (run ? destinationTotals(run.transactions as any, sourceLabel) : []),
+    // sourceLabel only reads the label maps listed here.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [run, sourceLabelByAccountId, sourceLabelByPotId, accountNameById],
+  );
+
+  function sourceLabel(source: { source_type: string; account_id: string | null; pot_id: string | null }): string {
+    if (source.source_type === "pot" && source.pot_id) {
+      return sourceLabelByPotId.get(source.pot_id) ?? source.pot_id;
+    }
+    return (
+      (source.account_id && (sourceLabelByAccountId.get(source.account_id) ?? accountNameById.get(source.account_id))) ??
+      source.account_id ??
+      ""
+    );
+  }
+
   function fundedByLabel(newSources: { source_type: string; account_id: string | null; pot_id: string | null }[]): string {
-    const labels = newSources.map((source) => {
-      if (source.source_type === "pot" && source.pot_id) {
-        return sourceLabelByPotId.get(source.pot_id) ?? source.pot_id;
-      }
-      return (
-        (source.account_id && (sourceLabelByAccountId.get(source.account_id) ?? accountNameById.get(source.account_id))) ??
-        source.account_id ??
-        ""
-      );
-    });
-    return [...new Set(labels.filter(Boolean))].join(" + ");
+    return [...new Set(newSources.map(sourceLabel).filter(Boolean))].join(" + ");
   }
 
   if (detailQuery.isLoading || !run) {
@@ -138,7 +147,7 @@ export function ReplenishmentDetailScreen({ runId, onClose }: { runId: string; o
     <>
       <Card>
         <Section title={run.title ?? t("replenishments.untitledRun")} subtitle={formatDate(run.confirmed_at ?? run.created_at)}>
-          <Text style={{ color: colors.text, fontWeight: typography.fontWeight.extraBold as any, fontSize: typography.fontSize[18] }}>
+          <Text style={{ color: colors.text, fontWeight: typography.fontWeight.bold as any, fontSize: typography.fontSize[18] }}>
             {displayCurrency(formatCurrency(run.total_amount), hideValues)}
           </Text>
         </Section>
@@ -223,6 +232,37 @@ export function ReplenishmentDetailScreen({ runId, onClose }: { runId: string; o
         </Section>
       </Card>
 
+      {destinations.length > 0 ? (
+        <Card>
+          <Section title={t("replenishments.detailDestinationsTitle")} subtitle={t("replenishments.detailDestinationsSubtitle")}>
+            <View style={{ gap: spacing(2.5) }}>
+              {destinations.map((destination) => (
+                <View key={destination.accountId} style={{ gap: spacing(0.5) }}>
+                  <View style={{ flexDirection: "row", justifyContent: "space-between", gap: spacing(2) }}>
+                    <Text style={{ color: colors.text, flex: 1 }}>{destination.accountName}</Text>
+                    <Text style={{ color: colors.text, fontWeight: typography.fontWeight.bold as any }}>
+                      {displayCurrency(formatCurrency(destination.amount), hideValues)}
+                    </Text>
+                  </View>
+                  {destination.bySource.length > 0 ? (
+                    <Text style={{ color: colors.textSecondary, fontSize: typography.fontSize[12] }}>
+                      {destination.bySource
+                        .map((source) =>
+                          t("replenishments.detailDestinationFrom", {
+                            source: source.label,
+                            amount: displayCurrency(formatCurrency(source.amount), hideValues),
+                          }),
+                        )
+                        .join(" · ")}
+                    </Text>
+                  ) : null}
+                </View>
+              ))}
+            </View>
+          </Section>
+        </Card>
+      ) : null}
+
       {/* Legacy-only: a run confirmed before the direct-source-reassignment
           model (20260901002700) created real paired transfer transactions
           instead of reassigning each covered transaction's own origin --
@@ -250,7 +290,7 @@ export function ReplenishmentDetailScreen({ runId, onClose }: { runId: string; o
                   <Text style={{ color: colors.text, flex: 1 }}>{transfer.sourceAccountName}</Text>
                   <Ionicons name="arrow-forward-outline" size={16} color={colors.primary} />
                   <Text style={{ color: colors.text, flex: 1 }}>{transfer.destinationAccountName}</Text>
-                  <Text style={{ color: colors.primary, fontWeight: typography.fontWeight.extraBold as any }}>
+                  <Text style={{ color: colors.primary, fontWeight: typography.fontWeight.bold as any }}>
                     {displayCurrency(formatCurrency(transfer.amount), hideValues)}
                   </Text>
                 </View>

@@ -101,12 +101,12 @@ const styles = StyleSheet.create({
   donutCenterLabel: {
     fontSize: typography.fontSize[28],
     lineHeight: typography.lineHeight[32],
-    fontWeight: typography.fontWeight.extraBold as any,
+    fontWeight: typography.fontWeight.bold as any,
   },
   donutCenterValue: {
     fontSize: typography.fontSize[18],
     lineHeight: typography.lineHeight[24],
-    fontWeight: typography.fontWeight.extraBold as any,
+    fontWeight: typography.fontWeight.bold as any,
   },
   donutCenterText: {
     fontSize: typography.fontSize[12],

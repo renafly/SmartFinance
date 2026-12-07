@@ -67,7 +67,7 @@ const styles = StyleSheet.create({
   },
   legendLabel: {
     fontSize: typography.fontSize[13],
-    fontWeight: typography.fontWeight.extraBold as any,
+    fontWeight: typography.fontWeight.bold as any,
   },
   legendValue: {
     fontSize: typography.fontSize[12],

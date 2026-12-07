@@ -15,17 +15,6 @@ const NO_INSETS: SafeAreaInsets = { top: 0, bottom: 0, left: 0, right: 0 };
 // home indicator / Android system nav bar instead of sitting under them.
 export function createStyles(colors: any, insets: SafeAreaInsets = NO_INSETS) {
   return StyleSheet.create({
-    viewTabs: {
-      flexDirection: "row",
-      flexWrap: "wrap",
-      alignItems: "center",
-      gap: spacing(2),
-      padding: spacing(2),
-      borderWidth: 1,
-      borderColor: colors.border,
-      borderRadius: radius.lg,
-      backgroundColor: colors.surfaceMuted,
-    },
     sectionActions: {
       flexDirection: "row",
       flexWrap: "wrap",
@@ -53,7 +42,7 @@ export function createStyles(colors: any, insets: SafeAreaInsets = NO_INSETS) {
     bulkActionTitle: {
       color: colors.text,
       fontSize: typography.fontSize[16],
-      fontWeight: String(typography.fontWeight.extraBold),
+      fontWeight: String(typography.fontWeight.bold),
     },
     bulkActionHint: {
       color: colors.textSecondary,
@@ -107,7 +96,7 @@ export function createStyles(colors: any, insets: SafeAreaInsets = NO_INSETS) {
     },
     transactionAmount: {
       fontSize: typography.fontSize[16],
-      fontWeight: String(typography.fontWeight.extraBold),
+      fontWeight: String(typography.fontWeight.bold),
     },
     transactionBalance: {
       color: colors.text,
@@ -132,7 +121,7 @@ export function createStyles(colors: any, insets: SafeAreaInsets = NO_INSETS) {
     menuButtonText: {
       color: colors.text,
       fontSize: typography.fontSize[22],
-      fontWeight: String(typography.fontWeight.extraBold),
+      fontWeight: String(typography.fontWeight.bold),
       lineHeight: typography.lineHeight[22],
     },
     floatingCreateButton: {
@@ -150,11 +139,29 @@ export function createStyles(colors: any, insets: SafeAreaInsets = NO_INSETS) {
       borderWidth: 1,
       borderColor: colors.primary,
       backgroundColor: colors.primary,
+      // A floating layer, so it gets real elevation (DS v2: shadows only on floating UI).
+      shadowColor: "#000",
+      shadowOffset: { width: 0, height: 4 },
+      shadowOpacity: 0.18,
+      shadowRadius: 12,
+      elevation: 6,
     },
     floatingCreateButtonText: {
       color: colors.primaryForeground,
       fontSize: typography.fontSize[14],
-      fontWeight: String(typography.fontWeight.extraBold),
+      fontWeight: String(typography.fontWeight.semibold),
+    },
+    dateGroupHeader: {
+      width: "100%",
+      paddingHorizontal: spacing(3),
+      paddingTop: spacing(3),
+      paddingBottom: spacing(1.5),
+    },
+    dateGroupLabel: {
+      color: colors.textSecondary,
+      fontSize: typography.fontSize[12],
+      lineHeight: typography.lineHeight[16],
+      fontWeight: String(typography.fontWeight.semibold),
     },
     floatingCreateSpacer: {
       height: spacing(16) + insets.bottom,
@@ -275,15 +282,7 @@ export function createStyles(colors: any, insets: SafeAreaInsets = NO_INSETS) {
     },
     summaryBarValue: {
       fontSize: typography.fontSize[18],
-      fontWeight: typography.fontWeight.extraBold as any,
-    },
-    modalBackdrop: {
-      flex: 1,
-      justifyContent: "center",
-      padding: spacing(5),
-      paddingTop: spacing(5) + insets.top,
-      paddingBottom: spacing(5) + insets.bottom,
-      backgroundColor: "rgba(2, 6, 23, 0.82)",
+      fontWeight: typography.fontWeight.bold as any,
     },
     modalKeyboardView: {
       width: "100%",
@@ -398,7 +397,7 @@ export function createStyles(colors: any, insets: SafeAreaInsets = NO_INSETS) {
     modalTitle: {
       color: colors.text,
       fontSize: typography.fontSize[20],
-      fontWeight: String(typography.fontWeight.extraBold),
+      fontWeight: String(typography.fontWeight.bold),
     },
     modalSubtitle: {
       color: colors.textSecondary,
@@ -556,7 +555,6 @@ export function createStyles(colors: any, insets: SafeAreaInsets = NO_INSETS) {
       color: colors.textSecondary,
       fontSize: typography.fontSize[12],
       fontWeight: String(typography.fontWeight.bold),
-      textTransform: "uppercase",
     },
     splitBreakdownEntryRow: {
       flexDirection: "row",

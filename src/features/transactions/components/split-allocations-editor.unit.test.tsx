@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { render } from '@testing-library/react-native';
+import { fireEvent, render } from '@testing-library/react-native';
 
 import '@/config/i18n';
 import i18n from '@/config/i18n';
@@ -102,5 +102,32 @@ describe('SplitAllocationsEditor table layout with a pot row and no pots loaded'
     ]);
     expect(view.getByText('Pot')).toBeTruthy();
     expect(view.getByText('Account')).toBeTruthy();
+  });
+});
+
+describe('SplitAllocationsEditor decimal amounts', () => {
+  beforeAll(async () => {
+    await i18n.changeLanguage('en');
+    usePrivacyStore.setState({ hideValues: false });
+  });
+
+  it('keeps a decimal separator while typing an amount', async () => {
+    const view = await renderHarness(complete);
+    const input = view.getAllByLabelText(i18n.t('transactions.split.costColumn', { ns: 'common' }))[0];
+
+    for (const text of ['3', '33', '33,', '33,5']) {
+      await fireEvent.changeText(input, text);
+      expect(view.getAllByLabelText(i18n.t('transactions.split.costColumn', { ns: 'common' }))[0].props.value).toBe(text);
+    }
+  });
+
+  it('accepts a dot as the decimal separator too', async () => {
+    const view = await renderHarness(complete);
+    const input = view.getAllByLabelText(i18n.t('transactions.split.costColumn', { ns: 'common' }))[0];
+
+    await fireEvent.changeText(input, '12.');
+    expect(view.getAllByLabelText(i18n.t('transactions.split.costColumn', { ns: 'common' }))[0].props.value).toBe('12.');
+    await fireEvent.changeText(input, '12.05');
+    expect(view.getAllByLabelText(i18n.t('transactions.split.costColumn', { ns: 'common' }))[0].props.value).toBe('12.05');
   });
 });

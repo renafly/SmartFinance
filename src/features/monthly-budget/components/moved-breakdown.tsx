@@ -90,7 +90,7 @@ export function MovedBreakdown({
     <View style={{ gap: spacing(2) } as any}>
       <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingHorizontal: spacing(1) } as any}>
         <Text style={{ color: colors.text, fontWeight: String(typography.fontWeight.bold) } as any}>{t('budget.plan.totalMoved')}</Text>
-        <Text style={{ color: colors.text, fontWeight: String(typography.fontWeight.extraBold), fontSize: typography.fontSize[16] } as any}>{money(total)}</Text>
+        <Text style={{ color: colors.text, fontWeight: String(typography.fontWeight.bold), fontSize: typography.fontSize[16] } as any}>{money(total)}</Text>
       </View>
 
       {owners.map((owner) => (
@@ -98,13 +98,13 @@ export function MovedBreakdown({
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing(1.5) } as any}>
             <Ionicons name={owner.isShared ? 'people-outline' : 'person-circle-outline'} size={16} color={colors.textSecondary} />
             <Text style={{ flex: 1, color: colors.text, fontWeight: String(typography.fontWeight.bold) } as any} numberOfLines={1}>{owner.label}</Text>
-            <Text style={{ color: colors.text, fontWeight: String(typography.fontWeight.extraBold) } as any}>{money(owner.amount)}</Text>
+            <Text style={{ color: colors.text, fontWeight: String(typography.fontWeight.bold) } as any}>{money(owner.amount)}</Text>
           </View>
 
           {owner.types.map((group) => (
             <View key={group.type} style={{ gap: spacing(0.75), paddingLeft: spacing(5.5) } as any}>
               <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' } as any}>
-                <Text style={{ color: colors.textSecondary, fontSize: typography.fontSize[12], fontWeight: String(typography.fontWeight.bold), textTransform: 'uppercase' } as any}>
+                <Text style={{ color: colors.textSecondary, fontSize: typography.fontSize[12], fontWeight: String(typography.fontWeight.bold) } as any}>
                   {t(`budget.destinationGroups.${group.type}`, { defaultValue: group.type })}
                 </Text>
                 <Text style={{ color: colors.textSecondary, fontSize: typography.fontSize[12], fontWeight: String(typography.fontWeight.bold) } as any}>{money(group.amount)}</Text>

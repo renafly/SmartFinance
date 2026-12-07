@@ -88,7 +88,7 @@ export function MovementCard({ row, month, monthLabel, accountNameMap, accountOw
             {`${fromName} → ${toSummary}`}
           </Text>
         </View>
-        <Text style={{ color: colors.text, fontWeight: String(typography.fontWeight.extraBold), fontSize: typography.fontSize[16] } as any}>{money(rowAmount(row))}</Text>
+        <Text style={{ color: colors.text, fontWeight: String(typography.fontWeight.bold), fontSize: typography.fontSize[16] } as any}>{money(rowAmount(row))}</Text>
         <Ionicons name={expanded ? 'chevron-up' : 'chevron-down'} size={18} color={colors.textSecondary} />
       </Pressable>
 
@@ -286,7 +286,7 @@ export function MovementEditor({ row, isNew, month, monthLabel, accounts, member
 
       <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingVertical: spacing(2), borderTopWidth: 1, borderTopColor: colors.border } as any}>
         <Text style={{ color: colors.text, fontWeight: String(typography.fontWeight.bold) } as any}>{t('budget.plan.movementTotal')}</Text>
-        <Text style={{ color: colors.text, fontWeight: String(typography.fontWeight.extraBold), fontSize: typography.fontSize[18] } as any}>{money(total)}</Text>
+        <Text style={{ color: colors.text, fontWeight: String(typography.fontWeight.bold), fontSize: typography.fontSize[18] } as any}>{money(total)}</Text>
       </View>
 
       <Pressable onPress={() => setShowMore((current) => !current)} accessibilityRole="button" style={{ flexDirection: 'row', alignItems: 'center', gap: spacing(1) } as any}>

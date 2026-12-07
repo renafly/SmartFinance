@@ -17,7 +17,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { usePreferencesStore } from '@/stores/preferencesStore';
 import { usePrivacyStore } from '@/stores/privacyStore';
 import { useTheme } from '@/theme/ThemeProvider';
-import { typography } from '@/theme/typography';
+import { textStyles, typography } from '@/theme/typography';
 import { radius } from '@/theme/radius';
 import { spacing } from '@/theme/spacing';
 import { useResponsiveMetrics } from '@/theme/responsive';
@@ -53,6 +53,11 @@ type PrivacyToggleProps = {
    * is the one call site that opts out to avoid double-padding.
    */
   topInset?: boolean;
+  /**
+   * Render in normal layout flow (Page's header row) instead of absolutely
+   * positioned in the top-right corner (Modals).
+   */
+  inline?: boolean;
 };
 
 /**
@@ -66,34 +71,43 @@ type PrivacyToggleProps = {
  * create/edit modals in transactions.tsx, transfers.tsx, savings.tsx, and
  * accounts.tsx for the other mount points.
  */
-export function PrivacyToggle({ topInset = true }: PrivacyToggleProps = {}) {
+export function PrivacyToggle({ topInset = true, inline = false }: PrivacyToggleProps = {}) {
   const { colors } = useTheme();
   const { t } = useTranslation('common');
   const insets = useSafeAreaInsets();
   const hideValues = usePrivacyStore((state) => state.hideValues);
   const toggleHideValues = usePrivacyStore((state) => state.toggleHideValues);
-  const top = spacing(6) + (topInset ? insets.top : 0);
+  const top = spacing(4) + (topInset ? insets.top : 0);
 
+  // DS v2: a quiet utility button, not a primary action. Tinted only while
+  // values are hidden, so the "masked" state is still obvious at a glance.
   return (
     <Pressable
       accessibilityRole="button"
       accessibilityState={{ selected: hideValues }}
       accessibilityLabel={hideValues ? t('dashboard.showValues') : t('dashboard.hideValues')}
       onPress={toggleHideValues}
+      hitSlop={4}
       style={({ pressed }) => [
         styles.privacyToggle,
-        { top, borderColor: colors.primary, backgroundColor: colors.primary },
+        inline ? null : [styles.privacyToggleFloating, { top }],
+        hideValues
+          ? { borderColor: colors.primary, backgroundColor: colors.primarySoft }
+          : { borderColor: colors.border, backgroundColor: colors.surface },
         pressed && styles.pressed,
       ]}
     >
-      <Ionicons name={hideValues ? 'eye-off-outline' : 'eye-outline'} size={18} color={colors.primaryForeground} />
+      <Ionicons
+        name={hideValues ? 'eye-off-outline' : 'eye-outline'}
+        size={18}
+        color={hideValues ? colors.primary : colors.textSecondary}
+      />
     </Pressable>
   );
 }
 
 export function Page({ title, subtitle, children, actions, overlay, scrollViewProps }: PageProps) {
   const { colors } = useTheme();
-  const { t } = useTranslation('common');
   const responsive = useResponsiveMetrics();
   // Page's content area already renders below the Drawer/Stack header on
   // native (headerShown is only ever false for the web permanent-drawer
@@ -121,50 +135,55 @@ export function Page({ title, subtitle, children, actions, overlay, scrollViewPr
         ]}
       >
         <View style={[styles.pageInner, { gap: responsive.pageGap }]}>
+        {/* DS v2: flat header (no card, no brand kicker) so content is the
+            first thing on screen. The privacy toggle sits in the title row
+            instead of floating over the page. */}
         <View
           style={[
             styles.header,
             {
-              backgroundColor: colors.surface,
-              borderColor: colors.border,
-              padding: responsive.headerPadding,
               gap: responsive.headerGap,
               flexDirection: responsive.isPhone ? 'column' : 'row',
+              alignItems: responsive.isPhone ? 'stretch' : 'flex-end',
             },
           ]}
         >
-          <View style={{ flex: 1, gap: spacing(2) }}>
-            <Text style={[styles.kicker, { color: colors.primary }]}>{t('drawer.brand')}</Text>
-            <Text
-              style={[
-                styles.title,
-                {
-                  color: colors.text,
-                  fontSize: responsive.titleFontSize,
-                  lineHeight: responsive.titleLineHeight,
-                },
-              ]}
-            >
-              {title}
-            </Text>
-            {subtitle ? (
+          <View style={styles.headerTitleRow}>
+            <View style={styles.headerCopy}>
               <Text
+                accessibilityRole="header"
                 style={[
-                  styles.subtitle,
+                  styles.title,
                   {
-                    color: colors.textSecondary,
-                    fontSize: responsive.bodyFontSize,
-                    lineHeight: responsive.bodyLineHeight,
+                    color: colors.text,
+                    fontSize: responsive.titleFontSize,
+                    lineHeight: responsive.titleLineHeight,
                   },
                 ]}
               >
-                {subtitle}
+                {title}
               </Text>
-            ) : null}
+              {subtitle ? (
+                <Text
+                  style={[
+                    styles.subtitle,
+                    {
+                      color: colors.textSecondary,
+                      fontSize: responsive.bodyFontSize,
+                      lineHeight: responsive.bodyLineHeight,
+                    },
+                  ]}
+                >
+                  {subtitle}
+                </Text>
+              ) : null}
+            </View>
+            {responsive.isPhone ? <PrivacyToggle inline /> : null}
           </View>
-          {actions ? (
+          {actions || !responsive.isPhone ? (
             <View style={[styles.headerActions, responsive.isPhone && styles.headerActionsCompact]}>
               {actions}
+              {responsive.isPhone ? null : <PrivacyToggle inline />}
             </View>
           ) : null}
         </View>
@@ -172,17 +191,10 @@ export function Page({ title, subtitle, children, actions, overlay, scrollViewPr
         <View style={[styles.pageBody, { gap: responsive.pageGap }]}>{children}</View>
         </View>
       </ScrollView>
-      {/* Global "hide values" toggle, rendered on every screen that uses
-          Page. Fixed at top-right (not bottom-right) deliberately — several
-          screens already use `overlay` for a bottom-right FAB or a
-          full-width bottom action bar, so top-right is the one corner that
-          never collides with a per-screen overlay. Masks every currency
-          figure app-wide via the shared privacy store; state always starts
-          hidden on login (see src/stores/privacyStore.ts). Note this only
-          covers the base page — any screen that opens a native `Modal` over
-          this content must render <PrivacyToggle /> again inside that
-          Modal, since Modals present in their own layer above this one. */}
-      <PrivacyToggle topInset={false} />
+      {/* The global "hide values" toggle lives in the header row above.
+          Any screen that opens a native `Modal` over this content must
+          still render <PrivacyToggle /> inside that Modal, since Modals
+          present in their own layer above this one. */}
       {overlay}
     </View>
   );
@@ -255,8 +267,6 @@ export function Section({ title, subtitle, children, action, collapsible = false
                 styles.sectionSubtitle,
                 {
                   color: colors.textSecondary,
-                  fontSize: responsive.bodyFontSize,
-                  lineHeight: responsive.bodyLineHeight,
                 },
               ]}
             >
@@ -270,7 +280,8 @@ export function Section({ title, subtitle, children, action, collapsible = false
             accessibilityLabel={`${isExpanded ? 'Collapse' : 'Expand'} ${title}`}
             accessibilityState={{ expanded: isExpanded }}
             onPress={() => setIsCollapsed((current) => !current)}
-            style={[styles.sectionToggle, { backgroundColor: colors.surfaceMuted, borderColor: colors.border }]}
+            hitSlop={4}
+            style={({ pressed }) => [styles.sectionToggle, { borderColor: colors.border }, pressed && styles.pressed]}
           >
             <Ionicons name={isExpanded ? 'chevron-up' : 'chevron-down'} size={18} color={colors.textSecondary} />
           </Pressable>
@@ -291,14 +302,16 @@ type PillProps = {
 export function Pill({ label, active, onPress }: PillProps) {
   const { colors } = useTheme();
   const responsive = useResponsiveMetrics();
-  const content = <Text style={[styles.pillText, { color: active ? colors.primaryForeground : colors.textSecondary }]}>{label}</Text>;
+  const content = <Text style={[styles.pillText, { color: active ? colors.primary : colors.textSecondary }]}>{label}</Text>;
+  // DS v2 selected state: soft accent fill + accent text, not a solid block.
+  const toneStyle = { backgroundColor: active ? colors.primarySoft : colors.surface, borderColor: active ? colors.primary : colors.border };
   const responsiveStyle = {
     paddingHorizontal: responsive.isPhone ? spacing(2.25) : spacing(3),
     paddingVertical: responsive.isPhone ? spacing(1.5) : spacing(2),
   };
 
   if (!onPress) {
-    return <View style={[styles.pill, responsiveStyle, { backgroundColor: active ? colors.primary : colors.surfaceMuted, borderColor: active ? colors.primary : colors.border }]}>{content}</View>;
+    return <View style={[styles.pill, responsiveStyle, toneStyle]}>{content}</View>;
   }
 
   return (
@@ -308,7 +321,7 @@ export function Pill({ label, active, onPress }: PillProps) {
       accessibilityState={{ selected: !!active }}
       // Pills are ~28px tall on phones; extend the touch area to 44px.
       hitSlop={{ top: 8, bottom: 8, left: 4, right: 4 }}
-      style={({ pressed }) => [styles.pill, responsiveStyle, { backgroundColor: active ? colors.primary : colors.surfaceMuted, borderColor: active ? colors.primary : colors.border }, pressed && styles.pressed]}
+      style={({ pressed }) => [styles.pill, responsiveStyle, toneStyle, pressed && styles.pressed]}
     >
       {content}
     </Pressable>
@@ -318,13 +331,21 @@ export function Pill({ label, active, onPress }: PillProps) {
 type ButtonProps = {
   label: string;
   onPress: () => void;
-  variant?: 'primary' | 'secondary' | 'danger';
+  variant?: 'primary' | 'secondary' | 'ghost' | 'danger';
+  /** Optional leading icon. */
+  icon?: keyof typeof Ionicons.glyphMap;
   disabled?: boolean;
 };
 
-export function Button({ label, onPress, variant = 'primary', disabled }: ButtonProps) {
+export function Button({ label, onPress, variant = 'primary', icon, disabled }: ButtonProps) {
   const { colors, mode } = useTheme();
   const responsive = useResponsiveMetrics();
+  const tone = {
+    primary: { backgroundColor: colors.primary, borderColor: colors.primary, color: colors.primaryForeground },
+    secondary: { backgroundColor: colors.surface, borderColor: colors.border, color: colors.text },
+    ghost: { backgroundColor: 'transparent', borderColor: 'transparent', color: colors.text },
+    danger: { backgroundColor: colors.destructive, borderColor: colors.destructive, color: colors.destructiveForeground },
+  }[variant];
 
   // In the Ultra theme, the primary action gets a violet-to-cyan gradient
   // and a soft colored glow instead of a flat fill, to match that theme's
@@ -343,14 +364,11 @@ export function Button({ label, onPress, variant = 'primary', disabled }: Button
         {
           paddingHorizontal: responsive.buttonPaddingHorizontal,
           paddingVertical: responsive.buttonPaddingVertical,
-          minHeight: responsive.isPhone ? 40 : 0,
+          minHeight: responsive.isPhone ? 44 : 40,
         },
         isUltraPrimary
           ? [styles.ultraButton, { borderColor: 'transparent' }]
-          : [
-              { backgroundColor: variant === 'primary' ? colors.primary : variant === 'secondary' ? colors.surfaceMuted : colors.destructive },
-              { borderColor: variant === 'primary' ? colors.primary : variant === 'secondary' ? colors.border : colors.destructive },
-            ],
+          : { backgroundColor: tone.backgroundColor, borderColor: tone.borderColor },
         pressed && !disabled && styles.pressed,
         disabled && styles.disabled,
       ]}
@@ -363,7 +381,8 @@ export function Button({ label, onPress, variant = 'primary', disabled }: Button
           style={StyleSheet.absoluteFill}
         />
       ) : null}
-      <Text style={[styles.buttonText, { color: variant === 'primary' ? colors.primaryForeground : variant === 'secondary' ? colors.text : colors.destructiveForeground }]}>
+      {icon ? <Ionicons name={icon} size={16} color={tone.color} /> : null}
+      <Text style={[styles.buttonText, { color: tone.color }]}>
         {label}
       </Text>
     </Pressable>
@@ -385,20 +404,29 @@ type FieldProps = TextInputProps & {
   label: string;
 };
 
-export function Field({ label, style, ...props }: FieldProps) {
+export function Field({ label, style, onFocus, onBlur, ...props }: FieldProps) {
   const { colors } = useTheme();
   const responsive = useResponsiveMetrics();
+  const [focused, setFocused] = useState(false);
 
   return (
     <View style={styles.field}>
       <Text style={[styles.fieldLabel, { color: colors.textSecondary }]}>{label}</Text>
       <TextInput
         {...props}
+        onFocus={(event) => {
+          setFocused(true);
+          onFocus?.(event);
+        }}
+        onBlur={(event) => {
+          setFocused(false);
+          onBlur?.(event);
+        }}
         style={[
           styles.input,
           {
             backgroundColor: colors.surfaceMuted,
-            borderColor: colors.border,
+            borderColor: focused ? colors.primary : colors.border,
             color: colors.text,
             paddingHorizontal: responsive.fieldPaddingHorizontal,
             paddingVertical: responsive.fieldPaddingVertical,
@@ -446,20 +474,33 @@ const styles = StyleSheet.create({
   pageInner: {
     flex: 1,
     width: '100%',
-    alignSelf: 'stretch',
+    // DS v2: keep content readable on wide monitors.
+    maxWidth: 1200,
+    alignSelf: 'center',
   },
   header: {
     width: '100%',
-    borderWidth: 1,
-    borderRadius: radius.xl,
+    justifyContent: 'space-between',
+  },
+  headerTitleRow: {
+    flex: 1,
+    flexDirection: 'row',
     alignItems: 'flex-start',
-    overflow: 'hidden',
+    gap: spacing(3),
+  },
+  headerCopy: {
+    flex: 1,
+    gap: spacing(1),
   },
   headerActions: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    alignItems: 'center',
     gap: spacing(2),
   },
   headerActionsCompact: {
     width: '100%',
+    flexDirection: 'column',
     alignItems: 'stretch',
   },
   pageBody: {
@@ -467,20 +508,11 @@ const styles = StyleSheet.create({
     width: '100%',
     alignSelf: 'stretch',
   },
-  kicker: {
-    textTransform: 'uppercase',
-    letterSpacing: typography.letterSpacing[16],
-    fontSize: typography.fontSize[12],
-    fontWeight: typography.fontWeight.bold,
-  },
   title: {
-    fontSize: typography.fontSize[34],
-    lineHeight: typography.lineHeight[38],
-    fontWeight: typography.fontWeight.extraBold,
+    ...textStyles.title,
   },
   subtitle: {
-    fontSize: typography.fontSize[14],
-    lineHeight: typography.lineHeight[20],
+    ...textStyles.body,
   },
   card: {
     width: '100%',
@@ -504,21 +536,20 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   sectionToggle: {
-    width: spacing(9),
-    height: spacing(9),
+    width: spacing(8),
+    height: spacing(8),
     alignItems: 'center',
     justifyContent: 'center',
     borderWidth: 1,
     borderRadius: radius.full,
   },
   sectionTitle: {
-    fontSize: typography.fontSize[18],
-    fontWeight: typography.fontWeight.bold,
+    fontWeight: textStyles.heading.fontWeight,
   },
   sectionSubtitle: {
     marginTop: spacing(1),
-    fontSize: typography.fontSize[13],
-    lineHeight: typography.lineHeight[18],
+    ...textStyles.label,
+    fontWeight: textStyles.body.fontWeight,
   },
   pill: {
     borderRadius: radius.full,
@@ -532,24 +563,23 @@ const styles = StyleSheet.create({
     opacity: 0.85,
   },
   privacyToggle: {
-    position: 'absolute',
-    right: spacing(6),
-    // top is applied inline (see PrivacyToggle component) so it can
-    // include the safe-area top inset when rendered inside a Modal.
-    zIndex: 10,
-    width: spacing(12),
-    height: spacing(12),
-    borderRadius: radius.full,
+    width: spacing(10),
+    height: spacing(10),
+    borderRadius: radius.md,
     borderWidth: 1,
     alignItems: 'center',
     justifyContent: 'center',
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.2,
-    shadowRadius: 10,
-    elevation: 6,
+  },
+  privacyToggleFloating: {
+    position: 'absolute',
+    right: spacing(4),
+    // top is applied inline (see PrivacyToggle component) so it can
+    // include the safe-area top inset when rendered inside a Modal.
+    zIndex: 10,
   },
   button: {
+    flexDirection: 'row',
+    gap: spacing(2),
     borderRadius: radius.md,
     alignItems: 'center',
     justifyContent: 'center',
@@ -566,8 +596,8 @@ const styles = StyleSheet.create({
     elevation: 6,
   },
   buttonText: {
-    fontSize: typography.fontSize[13],
-    fontWeight: typography.fontWeight.bold,
+    fontSize: typography.fontSize[14],
+    fontWeight: typography.fontWeight.semibold,
   },
   disabled: {
     opacity: 0.5,
@@ -576,8 +606,7 @@ const styles = StyleSheet.create({
     gap: spacing(1.5),
   },
   fieldLabel: {
-    fontSize: typography.fontSize[13],
-    fontWeight: typography.fontWeight.semibold,
+    ...textStyles.label,
   },
   input: {
     borderWidth: 1,

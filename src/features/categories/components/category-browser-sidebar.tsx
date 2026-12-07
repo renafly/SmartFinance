@@ -116,7 +116,7 @@ function BrowserTreeRow({
 
   const paddingLeft = node.depth * spacing(4);
   const labelWeight =
-    node.depth === 0 ? typography.fontWeight.extraBold : node.depth === 1 ? typography.fontWeight.bold : typography.fontWeight.regular;
+    node.depth === 0 ? typography.fontWeight.bold : node.depth === 1 ? typography.fontWeight.bold : typography.fontWeight.regular;
   const labelSize = node.depth === 0 ? typography.fontSize[14] : node.depth === 1 ? typography.fontSize[13] : typography.fontSize[12];
   const badgeTone = node.depth === 0 ? "neutral" : "primary";
 

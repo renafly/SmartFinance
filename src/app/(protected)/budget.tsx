@@ -7,7 +7,7 @@ import { Ionicons } from '@expo/vector-icons';
 import Animated, { FadeInDown } from 'react-native-reanimated';
 
 import { Page, Card, Section, Button, formatCurrency } from '@/components/migrated-page';
-import { MonthPickerField } from '@/components/date-picker-field';
+import { MonthSwitcher } from '@/components/month-switcher';
 import { useTheme } from '@/theme/ThemeProvider';
 import { useResponsiveMetrics } from '@/theme/responsive';
 import { typography } from '@/theme/typography';
@@ -192,7 +192,8 @@ export default function BudgetScreen() {
   const [movementSaving, setMovementSaving] = useState(false);
   const hydratedFromRef = useRef<unknown>(null);
 
-  const hasUnsavedChanges = removedRows.length > 0 || rows.some(isRowDirty);
+  const unsavedCount = removedRows.length + rows.filter(isRowDirty).length;
+  const hasUnsavedChanges = unsavedCount > 0;
 
   const hydrate = useCallback((items: Parameters<typeof rowsFromPlannedItems>[0]) => {
     hydratedFromRef.current = items;
@@ -429,7 +430,7 @@ export default function BudgetScreen() {
   const totalLine = (label: string, value: string, emphasis = false, tone?: string) => (
     <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: spacing(3), paddingHorizontal: spacing(1) } as any}>
       <Text style={{ flex: 1, color: emphasis ? colors.text : colors.textSecondary, fontWeight: String(emphasis ? typography.fontWeight.bold : typography.fontWeight.semibold) } as any}>{label}</Text>
-      <Text style={{ color: tone ?? colors.text, fontWeight: String(typography.fontWeight.extraBold), fontSize: emphasis ? typography.fontSize[18] : typography.fontSize[15] } as any}>{value}</Text>
+      <Text style={{ color: tone ?? colors.text, fontWeight: String(typography.fontWeight.bold), fontSize: emphasis ? typography.fontSize[18] : typography.fontSize[15] } as any}>{value}</Text>
     </View>
   );
 
@@ -458,27 +459,58 @@ export default function BudgetScreen() {
     <Page
       title={t('budget.title')}
       subtitle={t('budget.plan.screenSubtitle')}
-    >
-      <Animated.View entering={FadeInDown.delay(0).duration(420)}>
-        <Card>
-          <View style={{ flexDirection: responsive.isPhone ? 'column' : 'row', gap: spacing(3), alignItems: responsive.isPhone ? 'stretch' : 'flex-end', justifyContent: 'space-between' } as any}>
-            <View style={!responsive.isPhone ? { width: 280 } : undefined}>
-              <MonthPickerField label={t('budget.month')} value={month} onChange={setMonth} placeholder="MM-YYYY" />
-            </View>
+      overlay={
+        hasUnsavedChanges ? (
+          // DS v2 sticky save bar: only while there is something to save.
+          <View
+            style={{
+              position: 'absolute',
+              left: 0,
+              right: 0,
+              bottom: 0,
+              flexDirection: 'row',
+              flexWrap: 'wrap',
+              alignItems: 'center',
+              justifyContent: 'flex-end',
+              gap: spacing(2),
+              paddingHorizontal: responsive.pagePadding,
+              paddingTop: spacing(3),
+              paddingBottom: spacing(3) + insets.bottom,
+              backgroundColor: colors.surface,
+              borderTopWidth: 1,
+              borderTopColor: colors.border,
+              shadowColor: '#000',
+              shadowOffset: { width: 0, height: -4 },
+              shadowOpacity: 0.08,
+              shadowRadius: 12,
+              elevation: 8,
+            } as any}
+          >
+            <Text style={{ flex: 1, minWidth: 140, color: colors.text, fontWeight: String(typography.fontWeight.semibold) } as any}>
+              {t('budget.plan.unsavedChanges', { count: unsavedCount })}
+            </Text>
+            <Button label={t('budget.plan.discardChanges')} variant="ghost" onPress={discardChanges} disabled={isSaving} />
+            <Button
+              label={isSaving ? t('budget.plan.saving') : t('budget.plan.saveIncome')}
+              onPress={() => void runSave(false)}
+              disabled={isSaving}
+            />
+          </View>
+        ) : null
+      }
+      actions={
+        // DS v2: the month is page context, so it lives in the header.
+        <View style={{ gap: spacing(2), alignItems: responsive.isPhone ? 'stretch' : 'flex-end' } as any}>
+          <MonthSwitcher label={t('budget.month')} value={month} onChange={setMonth} />
             {isMonthSaved ? (
               <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing(1.5), paddingHorizontal: spacing(3), paddingVertical: spacing(2), borderRadius: radius.full, backgroundColor: colors.successSoft } as any}>
                 <Ionicons name="checkmark-circle" size={16} color={colors.success} />
                 <Text style={{ color: colors.success, fontWeight: String(typography.fontWeight.bold) } as any}>{t('budget.plan.savedBadge')}</Text>
               </View>
-            ) : hasUnsavedChanges ? (
-              <Pressable onPress={discardChanges} accessibilityRole="button">
-                <Text style={{ color: colors.primary, fontWeight: String(typography.fontWeight.semibold) } as any}>{t('budget.plan.discardChanges')}</Text>
-              </Pressable>
             ) : null}
-          </View>
-        </Card>
-      </Animated.View>
-
+        </View>
+      }
+    >
       <View style={!responsive.isPhone ? { flexDirection: 'row', gap: spacing(3), alignItems: 'flex-start' } : { gap: spacing(3) }}>
         {/* ---- 1. Income (left) ---- */}
         <View style={!responsive.isPhone ? { flex: 1, minWidth: 0 } : undefined}>
@@ -512,16 +544,6 @@ export default function BudgetScreen() {
                         />
                       ))}
                       {addButton(incomeRows.length === 0 ? t('budget.plan.addIncome') : t('budget.plan.addAnotherIncome'), addIncome)}
-                      {hasUnsavedChanges ? (
-                        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: spacing(2) } as any}>
-                          <View style={{ flexGrow: 1, minWidth: 120 } as any}>
-                            <Button label={t('budget.plan.discardChanges')} variant="secondary" onPress={discardChanges} disabled={isSaving} />
-                          </View>
-                          <View style={{ flexGrow: 1, minWidth: 120 } as any}>
-                            <Button label={isSaving ? t('budget.plan.saving') : t('budget.plan.saveIncome')} onPress={() => void runSave(false)} disabled={isSaving} />
-                          </View>
-                        </View>
-                      ) : null}
                     </>
                   )}
                   {totalLine(t('budget.plan.totalIncome'), money(summary.totalIncome), true)}
@@ -614,7 +636,8 @@ export default function BudgetScreen() {
         </View>
       </View>
 
-      <View style={{ height: spacing(6) + insets.bottom } as any} />
+      {/* Leaves room under the last card for the save bar when it shows. */}
+      <View style={{ height: (hasUnsavedChanges ? spacing(20) : spacing(6)) + insets.bottom } as any} />
     </Page>
   );
 }

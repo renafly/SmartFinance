@@ -7,8 +7,11 @@ let queryClient: QueryClient;
 
 queryClient = new QueryClient({
   mutationCache: new MutationCache({
-    onSuccess: async () => {
-      await queryClient.invalidateQueries();
+    // Fire-and-forget: refresh everything in the background, but don't make
+    // every mutateAsync() (and the UI awaiting it) wait for every active
+    // query in the app to refetch first.
+    onSuccess: () => {
+      void queryClient.invalidateQueries();
     },
   }),
   defaultOptions: {
