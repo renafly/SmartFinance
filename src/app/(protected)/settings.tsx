@@ -1,11 +1,12 @@
-import { useState } from "react";
-import { Platform, Pressable, Text, View } from "react-native";
+import { Children, Fragment, useState, type ReactNode } from "react";
+import { Platform, Pressable, StyleSheet, Text, View } from "react-native";
 import { useDialog } from "@/providers/ModalProvider";
 import * as DocumentPicker from "expo-document-picker";
 import { router, type Href } from "expo-router";
 import { useTranslation } from "react-i18next";
 import { Ionicons } from "@expo/vector-icons";
-import { typography } from "@/theme/typography";
+import { textStyles, typography } from "@/theme/typography";
+import { radius } from "@/theme/radius";
 import { useTheme } from "@/theme/ThemeProvider";
 import { spacing } from "@/theme/spacing";
 
@@ -13,7 +14,6 @@ import { Page, Card, Section, Field, Button } from "@/components/migrated-page";
 import {
   DropdownMenu,
   SelectionShell,
-  SelectionTrigger,
 } from "@/components/selection-shell";
 import { useAuth } from "../../providers/AuthProvider";
 import {
@@ -354,143 +354,94 @@ export default function SettingsScreen() {
       title={t("settings.title")}
       subtitle={t("settings.householdManagement")}
     >
+      {/* DS v2: one profile header + grouped rows (value + chevron) instead
+          of a separate card per preference. Same pickers and handlers. */}
       <Card>
-        <Section title={t("settings.profile")}>
-          <Text
-            style={{
-              color: colors.text,
-              fontWeight: typography.fontWeight.bold as any,
-            }}
-          >
-            {profile?.full_name ?? t("settings.unnamedUser")}
-          </Text>
-          <Text style={{ color: colors.textSecondary }}>
-            {profile?.email ?? t("settings.noEmail")}
-          </Text>
-          <Text style={{ color: colors.textSecondary }}>
-            {currentHousehold?.name?.trim()
-              ? t("settings.currentHousehold", {
-                  value: currentHousehold.name.trim(),
-                })
-              : t("settings.currentHouseholdLabel")}
-          </Text>
-        </Section>
-      </Card>
-
-      <Card>
-        <Section
-          title={t("onboarding.restart")}
-          subtitle={t("onboarding.restartDescription")}
-        >
-          <Button
-            label={t("onboarding.restart")}
-            variant="secondary"
-            onPress={() => openGuide("initial")}
-          />
-        </Section>
-      </Card>
-
-      <Card>
-        <Section
-          title={t("settings.feedbackTitle")}
-          subtitle={t("settings.feedbackSubtitle")}
-        >
+        <View style={{ flexDirection: "row", alignItems: "center", gap: spacing(3) }}>
           <View
             style={{
-              flexDirection: "row",
-              flexWrap: "wrap",
-              gap: spacing(2.5),
+              width: 48,
+              height: 48,
+              borderRadius: radius.full,
+              alignItems: "center",
+              justifyContent: "center",
+              backgroundColor: colors.primarySoft,
             }}
           >
-            <Button
-              label={t("settings.openFeedback")}
-              onPress={() => router.push("/(protected)/feedback" as any)}
-            />
-            {platformAdminQuery.data === true ? (
-              <Button
-                label={t("settings.openAdminFeedback")}
-                variant="secondary"
-                onPress={() =>
-                  router.push("/(protected)/admin-feedback" as any)
-                }
-              />
-            ) : null}
+            <Text style={{ ...textStyles.subheading, color: colors.primary }}>
+              {getInitials(profile?.full_name ?? profile?.email ?? "")}
+            </Text>
           </View>
-        </Section>
+          <View style={{ flex: 1, minWidth: 0 }}>
+            <Text numberOfLines={1} style={{ ...textStyles.heading, color: colors.text }}>
+              {profile?.full_name ?? t("settings.unnamedUser")}
+            </Text>
+            <Text numberOfLines={1} style={{ ...textStyles.body, color: colors.textSecondary }}>
+              {profile?.email ?? t("settings.noEmail")}
+            </Text>
+            <Text numberOfLines={1} style={{ ...textStyles.caption, color: colors.textSecondary }}>
+              {currentHousehold?.name?.trim()
+                ? t("settings.currentHousehold", {
+                    value: currentHousehold.name.trim(),
+                  })
+                : t("settings.currentHouseholdLabel")}
+            </Text>
+          </View>
+        </View>
       </Card>
-
-      {Platform.OS === "web" ? (
-        <Card>
-          <Section
-            title={t("settings.privacyTitle")}
-            subtitle={t("settings.privacySubtitle")}
-          >
-            <View
-              style={{
-                flexDirection: "row",
-                flexWrap: "wrap",
-                gap: spacing(2.5),
-              }}
-            >
-              <Button
-                label={t("settings.manageCookiePreferences")}
-                onPress={openPreferences}
-              />
-              <Button
-                label={t("settings.openCookiePolicy")}
-                variant="secondary"
-                onPress={() => router.push("/cookie-policy" as Href)}
-              />
-            </View>
-          </Section>
-        </Card>
-      ) : null}
-
-      <Card>
-        <Section
-          title={t("settings.language")}
-          subtitle={t("settings.languageSubtitle")}
-        >
-          <SelectionTrigger
-            label={t("settings.language")}
-            valueLabel={selectedLanguageLabel}
-            placeholder={t("settings.languageSubtitle")}
-            iconName="language-outline"
-            onPress={() => setActiveMenu("language")}
+      <SettingsGroup title={t("settings.groups.preferences")}>
+        <SettingsRow
+          icon="language-outline"
+          label={t("settings.language")}
+          value={selectedLanguageLabel}
+          onPress={() => setActiveMenu("language")}
+        />
+        <SettingsRow
+          icon="cash-outline"
+          label={t("settings.currency")}
+          value={selectedCurrencyLabel}
+          onPress={() => setActiveMenu("currency")}
+        />
+        <SettingsRow
+          icon="color-palette-outline"
+          label={t("settings.theme")}
+          value={selectedThemeLabel}
+          onPress={() => setActiveMenu("theme")}
+        />
+      </SettingsGroup>
+      <SettingsGroup title={t("settings.groups.support")}>
+        <SettingsRow
+          icon="chatbubbles-outline"
+          label={t("settings.openFeedback")}
+          onPress={() => router.push("/(protected)/feedback" as any)}
+        />
+        {platformAdminQuery.data === true ? (
+          <SettingsRow
+            icon="file-tray-full-outline"
+            label={t("settings.openAdminFeedback")}
+            onPress={() => router.push("/(protected)/admin-feedback" as any)}
           />
-        </Section>
-      </Card>
-
-      <Card>
-        <Section
-          title={t("settings.currency")}
-          subtitle={t("settings.currencySubtitle")}
-        >
-          <SelectionTrigger
-            label={t("settings.currency")}
-            valueLabel={selectedCurrencyLabel}
-            placeholder={t("settings.currencySubtitle")}
-            iconName="cash-outline"
-            onPress={() => setActiveMenu("currency")}
-          />
-        </Section>
-      </Card>
-
-      <Card>
-        <Section
-          title={t("settings.theme")}
-          subtitle={t("settings.themeSubtitle")}
-        >
-          <SelectionTrigger
-            label={t("settings.theme")}
-            valueLabel={selectedThemeLabel}
-            placeholder={t("settings.themeSubtitle")}
-            iconName="color-palette-outline"
-            onPress={() => setActiveMenu("theme")}
-          />
-        </Section>
-      </Card>
-
+        ) : null}
+        <SettingsRow
+          icon="help-circle-outline"
+          label={t("onboarding.restart")}
+          onPress={() => openGuide("initial")}
+        />
+        {Platform.OS === "web" ? (
+          <>
+            <SettingsRow
+              icon="shield-checkmark-outline"
+              label={t("settings.manageCookiePreferences")}
+              onPress={openPreferences}
+            />
+            <SettingsRow
+              icon="document-text-outline"
+              label={t("settings.openCookiePolicy")}
+              onPress={() => router.push("/cookie-policy" as Href)}
+            />
+          </>
+        ) : null}
+      </SettingsGroup>
       <Card>
         <Section
           title={t("settings.backupTitle")}
@@ -804,5 +755,103 @@ export default function SettingsScreen() {
         ) : null}
       </SelectionShell>
     </Page>
+  );
+}
+
+function getInitials(name: string) {
+  return (
+    name
+      .split(/[\s@.]+/)
+      .filter(Boolean)
+      .slice(0, 2)
+      .map((part) => part[0]?.toUpperCase())
+      .join("") || "?"
+  );
+}
+
+function SettingsGroup({ title, children }: { title: string; children: ReactNode }) {
+  const { colors } = useTheme();
+  const rows = Children.toArray(children).flatMap((child) =>
+    // Fragments (e.g. the web-only cookie rows) count as their own rows.
+    (child as any)?.type === Fragment ? Children.toArray((child as any).props.children) : [child],
+  );
+  return (
+    <View style={{ gap: spacing(2) }}>
+      <Text style={{ ...textStyles.overline, color: colors.textSecondary, paddingHorizontal: spacing(1) }}>
+        {title}
+      </Text>
+      <View
+        style={{
+          borderWidth: 1,
+          borderColor: colors.border,
+          borderRadius: radius.xl,
+          backgroundColor: colors.surface,
+          overflow: "hidden",
+        }}
+      >
+        {rows.map((row, index) => (
+          <View
+            key={index}
+            style={index > 0 ? { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.border } : undefined}
+          >
+            {row}
+          </View>
+        ))}
+      </View>
+    </View>
+  );
+}
+
+function SettingsRow({
+  icon,
+  label,
+  value,
+  onPress,
+}: {
+  icon: keyof typeof Ionicons.glyphMap;
+  label: string;
+  value?: string;
+  onPress: () => void;
+}) {
+  const { colors } = useTheme();
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={value ? `${label}, ${value}` : label}
+      onPress={onPress}
+      style={({ pressed, hovered }: any) => [
+        {
+          minHeight: 52,
+          flexDirection: "row",
+          alignItems: "center",
+          gap: spacing(3),
+          paddingHorizontal: spacing(4),
+          paddingVertical: spacing(3),
+        },
+        (pressed || hovered) && { backgroundColor: colors.surfaceMuted },
+      ]}
+    >
+      <View
+        style={{
+          width: 32,
+          height: 32,
+          borderRadius: radius.md,
+          alignItems: "center",
+          justifyContent: "center",
+          backgroundColor: colors.surfaceMuted,
+        }}
+      >
+        <Ionicons name={icon} size={18} color={colors.textSecondary} />
+      </View>
+      <Text numberOfLines={1} style={{ ...textStyles.body, color: colors.text, flex: 1 }}>
+        {label}
+      </Text>
+      {value ? (
+        <Text numberOfLines={1} style={{ ...textStyles.body, color: colors.textSecondary, maxWidth: "45%" }}>
+          {value}
+        </Text>
+      ) : null}
+      <Ionicons name="chevron-forward" size={16} color={colors.textSecondary} />
+    </Pressable>
   );
 }

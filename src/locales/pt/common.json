@@ -554,6 +554,10 @@
     }
   },
   "settings": {
+    "groups": {
+      "preferences": "Preferências",
+      "support": "Ajuda e privacidade"
+    },
     "title": "Definições do Agregado",
     "householdManagement": "Gestão do Agregado",
     "profile": "Perfil",

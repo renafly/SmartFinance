@@ -554,6 +554,10 @@
     }
   },
   "settings": {
+    "groups": {
+      "preferences": "Preferences",
+      "support": "Help & privacy"
+    },
     "title": "Household Settings",
     "householdManagement": "Household Management",
     "profile": "Profile",
