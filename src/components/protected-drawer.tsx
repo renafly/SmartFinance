@@ -13,7 +13,7 @@ import { useTranslation } from "react-i18next";
 import { Ionicons } from "@expo/vector-icons";
 import { useAuth } from "@/providers/AuthProvider";
 import { useTheme } from "@/theme/ThemeProvider";
-import { typography } from "@/theme/typography";
+import { textStyles, typography } from "@/theme/typography";
 import { radius } from "@/theme/radius";
 import { spacing } from "@/theme/spacing";
 import { useResponsiveMetrics } from "@/theme/responsive";
@@ -153,8 +153,9 @@ export function ProtectedDrawerLayout() {
               width: responsive.isPhone
                 ? Math.min(responsive.width * 0.88, 320)
                 : spacing(70),
-              backgroundColor: colors.background,
-              borderColor: colors.border,
+              backgroundColor: colors.surface,
+              borderRightColor: colors.border,
+              borderRightWidth: StyleSheet.hairlineWidth,
             },
           ],
           drawerType: usePermanentDrawer ? "permanent" : "front",
@@ -249,81 +250,19 @@ function DrawerContent(props: DrawerContentComponentProps) {
       props.navigation.closeDrawer();
     }
   };
-  const menuItems: {
-    key: keyof typeof menuIconMap;
-    label: string;
-    href: string;
-  }[] = [
-    { key: "dashboard", label: t("drawer.dashboard"), href: "/(protected)" },
-    {
-      key: "accounts",
-      label: t("drawer.accounts"),
-      href: "/(protected)/accounts",
-    },
-    {
-      key: "transactions",
-      label: t("drawer.transactions"),
-      href: "/(protected)/transactions",
-    },
-    {
-      key: "notes",
-      label: t("drawer.notes"),
-      href: "/(protected)/notes",
-    },
-    {
-      key: "replenishments",
-      label: t("drawer.replenishments"),
-      href: "/(protected)/replenishments",
-    },
-    {
-      key: "monthlyBudget",
-      label: t("drawer.monthlyBudget"),
-      href: "/(protected)/budget",
-    },
-    {
-      key: "categoryBudgets",
-      label: t("drawer.categoryBudgets"),
-      href: "/(protected)/category-budgets",
-    },
-    {
-      key: "tags",
-      label: t("drawer.tags"),
-      href: "/(protected)/tags",
-    },
-    {
-      key: "savings",
-      label: t("drawer.savings"),
-      href: "/(protected)/savings",
-    },
-    {
-      key: "categories",
-      label: t("drawer.categories"),
-      href: "/(protected)/categories",
-    },
-    {
-      key: "members",
-      label: t("drawer.members"),
-      href: "/(protected)/members",
-    },
-    ...(canViewDiagnostics
-      ? [
-          {
-            key: "diagnostics" as const,
-            label: t("drawer.diagnostics"),
-            href: "/(protected)/diagnostics",
-          },
-        ]
-      : []),
-    {
-      key: "settings",
-      label: t("drawer.settings"),
-      href: "/(protected)/settings",
-    },
-  ];
+  const displayName =
+    profile?.full_name?.trim() || profile?.email || session?.user.email || "";
+  const email = profile?.email ?? session?.user.email ?? "";
+  const initials =
+    displayName
+      .split(/[\s@.]+/)
+      .filter(Boolean)
+      .slice(0, 2)
+      .map((part) => part[0]?.toUpperCase())
+      .join("") || "?";
 
   const menuGroups: {
     title: string;
-    description: string;
     items: {
       key: keyof typeof menuIconMap;
       label: string;
@@ -332,259 +271,56 @@ function DrawerContent(props: DrawerContentComponentProps) {
   }[] = [
     {
       title: t("drawer.overview"),
-      description: t("drawer.overviewDescription"),
       items: [
-        {
-          key: "dashboard",
-          label: t("drawer.dashboard"),
-          href: "/(protected)",
-        },
-        {
-          key: "accounts",
-          label: t("drawer.accounts"),
-          href: "/(protected)/accounts",
-        },
-        {
-          key: "transactions",
-          label: t("drawer.transactions"),
-          href: "/(protected)/transactions",
-        },
-        {
-          key: "notes",
-          label: t("drawer.notes"),
-          href: "/(protected)/notes",
-        },
+        { key: "dashboard", label: t("drawer.dashboard"), href: "/(protected)" },
+        { key: "accounts", label: t("drawer.accounts"), href: "/(protected)/accounts" },
+        { key: "transactions", label: t("drawer.transactions"), href: "/(protected)/transactions" },
+        { key: "notes", label: t("drawer.notes"), href: "/(protected)/notes" },
       ],
     },
     {
       title: t("drawer.moneyMovement"),
-      description: t("drawer.moneyMovementDescription"),
       items: [
-        {
-          key: "replenishments",
-          label: t("drawer.replenishments"),
-          href: "/(protected)/replenishments",
-        },
-        {
-          key: "monthlyBudget",
-          label: t("drawer.monthlyBudget"),
-          href: "/(protected)/budget",
-        },
-        {
-          key: "categoryBudgets",
-          label: t("drawer.categoryBudgets"),
-          href: "/(protected)/category-budgets",
-        },
-        {
-          key: "tags",
-          label: t("drawer.tags"),
-          href: "/(protected)/tags",
-        },
-        {
-          key: "savings",
-          label: t("drawer.savings"),
-          href: "/(protected)/savings",
-        },
+        { key: "replenishments", label: t("drawer.replenishments"), href: "/(protected)/replenishments" },
+        { key: "monthlyBudget", label: t("drawer.monthlyBudget"), href: "/(protected)/budget" },
+        { key: "categoryBudgets", label: t("drawer.categoryBudgets"), href: "/(protected)/category-budgets" },
+        { key: "tags", label: t("drawer.tags"), href: "/(protected)/tags" },
+        { key: "savings", label: t("drawer.savings"), href: "/(protected)/savings" },
       ],
     },
     {
       title: t("drawer.administration"),
-      description: t("drawer.administrationDescription"),
       items: [
-        {
-          key: "categories",
-          label: t("drawer.categories"),
-          href: "/(protected)/categories",
-        },
-        {
-          key: "members",
-          label: t("drawer.members"),
-          href: "/(protected)/members",
-        },
+        { key: "categories", label: t("drawer.categories"), href: "/(protected)/categories" },
+        { key: "members", label: t("drawer.members"), href: "/(protected)/members" },
         ...(canViewDiagnostics
-          ? [
-              {
-                key: "diagnostics" as const,
-                label: t("drawer.diagnostics"),
-                href: "/(protected)/diagnostics",
-              },
-            ]
+          ? [{ key: "diagnostics" as const, label: t("drawer.diagnostics"), href: "/(protected)/diagnostics" }]
           : []),
-        {
-          key: "settings",
-          label: t("drawer.settings"),
-          href: "/(protected)/settings",
-        },
+        { key: "settings", label: t("drawer.settings"), href: "/(protected)/settings" },
       ],
     },
   ];
 
-  if (Platform.OS === "web") {
-    return (
-      <ScrollView
-        style={[
-          styles.webShell,
-          {
-            backgroundColor: colors.background,
-          },
-        ]}
-        contentContainerStyle={[
-          styles.drawerScrollContent,
-          {
-            paddingHorizontal: responsive.isPhone ? spacing(3) : spacing(4.5),
-            paddingTop: responsive.isPhone ? spacing(3) : spacing(4.5),
-            paddingBottom: responsive.isPhone ? spacing(3) : spacing(4.5),
-            gap: responsive.isPhone ? spacing(3) : spacing(4),
-          },
-        ]}
-        showsVerticalScrollIndicator
-        keyboardShouldPersistTaps="handled"
-      >
-        <View
-          style={[
-            styles.brand,
-            {
-              backgroundColor: colors.muted,
-              borderColor: colors.border,
-              padding: responsive.isPhone ? spacing(3) : spacing(4),
-            },
-          ]}
-        >
-          <Text style={[styles.brandTitle, { color: colors.foreground }]}>
-            {t("drawer.brand")}
-          </Text>
-          <Text
-            style={[
-              styles.brandSubtitle,
-              { color: colors.foreground, opacity: 0.72 },
-            ]}
-          >
-            {t("drawer.subtitle")}
-          </Text>
-        </View>
-
-        <NotificationCenter />
-
-        <SectionGuideButton guideKey={guideKey} />
-
-        <View style={styles.groupedMenu}>
-          {menuGroups.map((group) => (
-            <View key={group.title} style={styles.groupBlock}>
-              <Text style={[styles.groupHeading, { color: colors.primary }]}>
-                {group.title}
-              </Text>
-              <Text
-                style={[
-                  styles.groupDescription,
-                  { color: colors.foreground, opacity: 0.7 },
-                ]}
-              >
-                {group.description}
-              </Text>
-
-              <View style={styles.navList}>
-                {group.items.map((item) => {
-                  const active = pathname === item.href;
-                  const iconName = menuIconMap[item.key] ?? "ellipse-outline";
-
-                  return (
-                    <Pressable
-                      key={item.href}
-                      onPress={() => navigateTo(item.href)}
-                      style={({ pressed }) => [
-                        styles.navItem,
-                        {
-                          backgroundColor: active
-                            ? colors.primary
-                            : colors.muted,
-                          borderColor: active ? colors.primary : colors.border,
-                          paddingHorizontal: responsive.isPhone
-                            ? spacing(3)
-                            : spacing(3.5),
-                          paddingVertical: responsive.isPhone
-                            ? spacing(3)
-                            : spacing(3.5),
-                        },
-                        pressed && styles.pressed,
-                      ]}
-                    >
-                      <Ionicons
-                        name={iconName}
-                        size={18}
-                        color={active ? colors.background : colors.foreground}
-                      />
-                      <Text
-                        style={[
-                          styles.navLabel,
-                          {
-                            color: active
-                              ? colors.background
-                              : colors.foreground,
-                          },
-                        ]}
-                      >
-                        {item.label}
-                      </Text>
-                    </Pressable>
-                  );
-                })}
-              </View>
-            </View>
-          ))}
-        </View>
-
-        <View style={styles.footer}>
-          <Pressable
-            onPress={() => void logout()}
-            style={({ pressed }) => [
-              styles.logoutButton,
-              {
-                backgroundColor: colors.destructive,
-                borderColor: colors.destructive,
-              },
-              pressed && styles.pressed,
-            ]}
-          >
-            <Ionicons
-              name="log-out-outline"
-              size={18}
-              color={colors.background}
-            />
-            <Text style={[styles.logoutLabel, { color: colors.background }]}>
-              {t("logout")}
-            </Text>
-          </Pressable>
-        </View>
-      </ScrollView>
-    );
-  }
-
+  // One body for web and native (they used to be two copies, and native had
+  // no grouping). Native gets extra top room since there's no web chrome.
   return (
     <ScrollView
-      style={[styles.drawerContent, { backgroundColor: colors.background }]}
+      style={[styles.drawerContent, { backgroundColor: colors.surface }]}
       contentContainerStyle={[
         styles.drawerScrollContent,
-        styles.nativeDrawerScrollContent,
+        { paddingTop: Platform.OS === "web" ? spacing(5) : spacing(6) },
       ]}
-      showsVerticalScrollIndicator
+      showsVerticalScrollIndicator={false}
       keyboardShouldPersistTaps="handled"
     >
-      <View
-        style={[
-          styles.brand,
-          { backgroundColor: colors.muted, borderColor: colors.border },
-        ]}
-      >
-        <Text style={[styles.brandTitle, { color: colors.foreground }]}>
+      <View style={styles.brand}>
+        <View style={[styles.brandMark, { backgroundColor: colors.primary }]}>
+          <Text style={[styles.brandMarkText, { color: colors.primaryForeground }]}>
+            {t("drawer.brand").charAt(0)}
+          </Text>
+        </View>
+        <Text style={[styles.brandTitle, { color: colors.text }]}>
           {t("drawer.brand")}
-        </Text>
-        <Text
-          style={[
-            styles.brandSubtitle,
-            { color: colors.foreground, opacity: 0.72 },
-          ]}
-        >
-          {t("drawer.subtitle")}
         </Text>
       </View>
 
@@ -592,62 +328,79 @@ function DrawerContent(props: DrawerContentComponentProps) {
 
       <SectionGuideButton guideKey={guideKey} />
 
-      <View style={styles.navList}>
-        {menuItems.map((item) => {
-          const active = pathname === item.href;
-          const iconName = menuIconMap[item.key] ?? "ellipse-outline";
+      <View style={styles.groupedMenu}>
+        {menuGroups.map((group) => (
+          <View key={group.title} style={styles.groupBlock}>
+            <Text style={[styles.groupHeading, { color: colors.textSecondary }]}>
+              {group.title}
+            </Text>
+            <View style={styles.navList}>
+              {group.items.map((item) => {
+                const active = pathname === item.href;
+                const iconName = menuIconMap[item.key] ?? "ellipse-outline";
 
-          return (
-            <Pressable
-              key={item.href}
-              onPress={() => navigateTo(item.href)}
-              style={({ pressed }) => [
-                styles.navItem,
-                {
-                  backgroundColor: active ? colors.primary : colors.muted,
-                  borderColor: active ? colors.primary : colors.border,
-                },
-                pressed && styles.pressed,
-              ]}
-            >
-              <Ionicons
-                name={iconName}
-                size={18}
-                color={active ? colors.background : colors.foreground}
-              />
-              <Text
-                style={[
-                  styles.navLabel,
-                  { color: active ? colors.background : colors.foreground },
-                ]}
-              >
-                {item.label}
-              </Text>
-            </Pressable>
-          );
-        })}
+                return (
+                  <Pressable
+                    key={item.href}
+                    accessibilityRole="link"
+                    accessibilityState={{ selected: active }}
+                    onPress={() => navigateTo(item.href)}
+                    style={({ pressed, hovered }: any) => [
+                      styles.navItem,
+                      active
+                        ? { backgroundColor: colors.primarySoft }
+                        : (pressed || hovered) && { backgroundColor: colors.surfaceMuted },
+                    ]}
+                  >
+                    <Ionicons
+                      name={iconName}
+                      size={18}
+                      color={active ? colors.primary : colors.textSecondary}
+                    />
+                    <Text
+                      numberOfLines={1}
+                      style={[
+                        styles.navLabel,
+                        active
+                          ? { color: colors.primary, fontWeight: typography.fontWeight.semibold }
+                          : { color: colors.text },
+                      ]}
+                    >
+                      {item.label}
+                    </Text>
+                  </Pressable>
+                );
+              })}
+            </View>
+          </View>
+        ))}
       </View>
 
-      <View style={styles.footer}>
+      <View style={[styles.footer, { borderTopColor: colors.border }]}>
+        <View style={[styles.avatar, { backgroundColor: colors.primarySoft }]}>
+          <Text style={[styles.avatarText, { color: colors.primary }]}>{initials}</Text>
+        </View>
+        <View style={styles.profileCopy}>
+          <Text numberOfLines={1} style={[styles.profileName, { color: colors.text }]}>
+            {displayName}
+          </Text>
+          {email && email !== displayName ? (
+            <Text numberOfLines={1} style={[styles.profileEmail, { color: colors.textSecondary }]}>
+              {email}
+            </Text>
+          ) : null}
+        </View>
         <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={t("logout")}
           onPress={() => void logout()}
-          style={({ pressed }) => [
+          hitSlop={6}
+          style={({ pressed, hovered }: any) => [
             styles.logoutButton,
-            {
-              backgroundColor: colors.destructive,
-              borderColor: colors.destructive,
-            },
-            pressed && styles.pressed,
+            (pressed || hovered) && { backgroundColor: colors.destructiveSoft },
           ]}
         >
-          <Ionicons
-            name="log-out-outline"
-            size={18}
-            color={colors.background}
-          />
-          <Text style={[styles.logoutLabel, { color: colors.background }]}>
-            {t("logout")}
-          </Text>
+          <Ionicons name="log-out-outline" size={18} color={colors.destructive} />
         </Pressable>
       </View>
     </ScrollView>
@@ -657,94 +410,113 @@ function DrawerContent(props: DrawerContentComponentProps) {
 const styles: any = StyleSheet.create({
   drawerRoot: { flex: 1 },
   drawer: {},
-  webShell: {
-    flex: 1,
-  },
   drawerScrollContent: {
     flexGrow: 1,
+    paddingHorizontal: spacing(3),
+    paddingBottom: spacing(4),
+    gap: spacing(4),
   },
-  scene: {},
   drawerContent: {
     flex: 1,
   },
-  nativeDrawerScrollContent: {
-    paddingHorizontal: spacing(4),
-    paddingTop: spacing(6),
-    paddingBottom: spacing(4),
-    gap: spacing(5),
-  },
   brand: {
-    borderRadius: radius.lg,
-    borderWidth: 1,
-    gap: spacing(1.5),
+    flexDirection: "row",
+    alignItems: "center",
+    gap: spacing(2.5),
+    paddingHorizontal: spacing(2),
+  },
+  brandMark: {
+    width: 28,
+    height: 28,
+    borderRadius: radius.md,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  brandMarkText: {
+    fontSize: typography.fontSize[14],
+    fontWeight: typography.fontWeight.bold as any,
   },
   brandTitle: {
-    fontSize: typography.fontSize[24],
-    fontWeight: typography.fontWeight.extraBold as any,
-  },
-  brandSubtitle: {
-    fontSize: typography.fontSize[13],
+    ...textStyles.subheading,
+    fontSize: 17,
   },
   navList: {
-    gap: spacing(2),
+    gap: spacing(0.5),
   },
   groupedMenu: {
-    gap: spacing(4.5),
+    gap: spacing(5),
+  },
+  groupBlock: {
+    gap: spacing(1.5),
+  },
+  groupHeading: {
+    ...textStyles.overline,
+    paddingHorizontal: spacing(2.5),
+  },
+  navItem: {
+    minHeight: 40,
+    paddingHorizontal: spacing(2.5),
+    borderRadius: radius.md,
+    flexDirection: "row",
+    alignItems: "center",
+    gap: spacing(3),
+  },
+  navLabel: {
+    ...textStyles.body,
+    flex: 1,
   },
   footer: {
     marginTop: "auto",
-    paddingTop: spacing(2),
-  },
-  groupBlock: {
-    gap: spacing(2.5),
-  },
-  groupHeading: {
-    fontSize: typography.fontSize[12],
-    fontWeight: typography.fontWeight.extraBold as any,
-    letterSpacing: typography.letterSpacing[10],
-    textTransform: "uppercase",
-  },
-  groupDescription: {
-    fontSize: typography.fontSize[12],
-    lineHeight: typography.lineHeight[16],
-  },
-  navItem: {
-    borderRadius: radius.lg,
-    borderWidth: 1,
+    paddingTop: spacing(3),
+    borderTopWidth: StyleSheet.hairlineWidth,
     flexDirection: "row",
     alignItems: "center",
-    gap: spacing(2),
+    gap: spacing(2.5),
+    paddingHorizontal: spacing(1),
   },
-  navLabel: {
+  avatar: {
+    width: 32,
+    height: 32,
+    borderRadius: radius.full,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  avatarText: {
+    ...textStyles.caption,
     fontWeight: typography.fontWeight.semibold as any,
-    fontSize: typography.fontSize[15],
+  },
+  profileCopy: {
+    flex: 1,
+    minWidth: 0,
+  },
+  profileName: {
+    ...textStyles.label,
+    fontWeight: typography.fontWeight.semibold as any,
+  },
+  profileEmail: {
+    ...textStyles.caption,
+    fontWeight: typography.fontWeight.regular as any,
   },
   logoutButton: {
-    paddingHorizontal: spacing(3.5),
-    paddingVertical: spacing(3.5),
-    borderRadius: radius.lg,
-    borderWidth: 1,
-    flexDirection: "row",
+    width: 36,
+    height: 36,
+    borderRadius: radius.md,
     alignItems: "center",
-    gap: spacing(2),
-  },
-  logoutLabel: {
-    fontWeight: typography.fontWeight.bold as any,
-    fontSize: typography.fontSize[15],
+    justifyContent: "center",
   },
   guideButton: {
-    minHeight: 44,
-    paddingHorizontal: spacing(3.5),
-    paddingVertical: spacing(2.5),
-    borderRadius: radius.lg,
+    minHeight: 40,
+    paddingHorizontal: spacing(3),
+    paddingVertical: spacing(2),
+    borderRadius: radius.md,
     borderWidth: 1,
     flexDirection: "row",
     alignItems: "center",
     gap: spacing(2),
   },
   guideLabel: {
-    fontWeight: typography.fontWeight.bold as any,
-    fontSize: typography.fontSize[14],
+    ...textStyles.label,
+    fontWeight: typography.fontWeight.semibold as any,
   },
   menuButton: {
     width: 40,

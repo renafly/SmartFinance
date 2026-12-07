@@ -110,14 +110,10 @@
     "adminFeedback": "Caixa de feedback",
     "settings": "Definições",
     "savings": "Poupanças",
-    "subtitle": "Finanças Pessoais",
     "brand": "Kintally",
     "overview": "Visão geral",
-    "overviewDescription": "Comece por aqui e vá diretamente às áreas que mais usa.",
     "moneyMovement": "Movimento de dinheiro",
-    "moneyMovementDescription": "Mova dinheiro entre contas e reveja as transferências recorrentes.",
     "administration": "Administração",
-    "administrationDescription": "Gira a forma como o seu agregado está organizado.",
     "openMenu": "Abrir menu"
   },
   "diagnostics": {

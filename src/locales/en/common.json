@@ -110,14 +110,10 @@
     "adminFeedback": "Feedback inbox",
     "settings": "Settings",
     "savings": "Savings",
-    "subtitle": "Personal Finance",
     "brand": "Kintally",
     "overview": "Overview",
-    "overviewDescription": "Start here and jump to what you use most.",
     "moneyMovement": "Money movement",
-    "moneyMovementDescription": "Move money around and check on recurring transfers.",
     "administration": "Administration",
-    "administrationDescription": "Manage how your household is set up.",
     "openMenu": "Open menu"
   },
   "diagnostics": {
