@@ -83,6 +83,10 @@ import {
 } from "../../features/transactions/utils/transaction-list";
 import { SegmentedControl } from "@/components/segmented-control";
 import {
+  TransactionDateHeading,
+  TransactionIdentity,
+} from "../../features/transactions/components/transaction-list-parts";
+import {
   movementAmountColor,
   movementAmountSign,
   movementIconBackground,
@@ -2989,91 +2993,22 @@ export default function TransactionsScreen() {
                       {showDateGroups &&
                       transactionDay(item.transaction_date) !==
                         transactionDay(transactions[index - 1]?.transaction_date) ? (
-                        <View style={styles.dateGroupHeader}>
-                          <Text style={styles.dateGroupLabel}>
-                            {formatDayHeading(transactionDay(item.transaction_date))}
-                          </Text>
-                        </View>
+                        <TransactionDateHeading
+                          label={formatDayHeading(transactionDay(item.transaction_date))}
+                        />
                       ) : null}
                       {/* DS v2: neutral rows; the owner stays visible as
                           the thin accent edge instead of a tinted fill. */}
                       <TableRow accentColor={rowTone.accent}>
                         {[
                         <TableCell key="title" flex={1.7}>
-                          <View style={styles.transactionIdentity}>
-                            <View
-                              style={[
-                                styles.transactionIcon,
-                                {
-                                  backgroundColor: movementIconBackground(
-                                    movementKind,
-                                    colors,
-                                  ),
-                                },
-                              ]}
-                            >
-                              <Ionicons
-                                name={
-                                  // A transfer only falls back to the plain
-                                  // swap icon when it has no category of its
-                                  // own -- e.g. a Monthly Budget allocation
-                                  // tagged "Investments" shows that
-                                  // category's icon here exactly like a
-                                  // manually-entered expense would, instead
-                                  // of always being flattened to "Transfer".
-                                  (item.category?.icon ??
-                                    (movementKind === "transfer"
-                                      ? "swap-horizontal-outline"
-                                      : "pricetag-outline")) as any
-                                }
-                                size={18}
-                                color={movementAmountColor(
-                                  movementKind,
-                                  colors,
-                                )}
-                              />
-                            </View>
-                            <View style={styles.transactionDetails}>
-                              <Text style={styles.transactionTitle}>
-                                {item.title}
-                              </Text>
-                              <Text style={styles.transactionContext}>
-                                {translateCategoryName(item.category?.name, t) ??
-                                  (movementKind === "transfer"
-                                    ? t("transactions.filters.transfer")
-                                    : t("transactions.uncategorized"))}
-                              </Text>
-                              {item.is_split ? (
-                                <Pressable
-                                  accessibilityRole="button"
-                                  accessibilityLabel={t(
-                                    isExpandedSplit
-                                      ? "transactions.split.hideBreakdown"
-                                      : "transactions.split.viewBreakdown",
-                                  )}
-                                  onPress={() => toggleTransactionExpanded(item.id)}
-                                  style={({ pressed }) =>
-                                    [
-                                      styles.splitBadgeRow,
-                                      pressed && styles.pressed,
-                                    ] as any
-                                  }
-                                >
-                                  <Badge label={t("transactions.split.badge")} tone="primary" />
-                                  <Text style={styles.transactionContext}>
-                                    {t("transactions.split.entriesCount", {
-                                      count: allocationEntries.length,
-                                    })}
-                                  </Text>
-                                  <Ionicons
-                                    name={isExpandedSplit ? "chevron-up" : "chevron-down"}
-                                    size={13}
-                                    color={colors.textSecondary}
-                                  />
-                                </Pressable>
-                              ) : null}
-                            </View>
-                          </View>
+                          <TransactionIdentity
+                            item={item}
+                            movementKind={movementKind}
+                            splitCount={allocationEntries.length}
+                            splitExpanded={isExpandedSplit}
+                            onToggleSplit={() => toggleTransactionExpanded(item.id)}
+                          />
                         </TableCell>,
                         <TableCell key="notes" flex={1.4}>
                           {item.notes ? (
