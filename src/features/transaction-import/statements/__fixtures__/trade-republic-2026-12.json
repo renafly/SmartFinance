@@ -1,0 +1,2252 @@
+{
+  "pageCount": 3,
+  "items": [
+    {
+      "page": 1,
+      "x": 73.7,
+      "y": 109.2,
+      "w": 167.5,
+      "str": "TRADE REPUBLIC BANK GMBH, SUCURSAL EM PORTUGAL"
+    },
+    {
+      "page": 1,
+      "x": 250.2,
+      "y": 109.2,
+      "w": 156.5,
+      "str": "AV. DA REPÚBLICA 50, 1050-196 LISBOA, PORTUGAL"
+    },
+    {
+      "page": 1,
+      "x": 388.7,
+      "y": 144.8,
+      "w": 16.6,
+      "str": "DATA"
+    },
+    {
+      "page": 1,
+      "x": 427.9,
+      "y": 145.1,
+      "w": 92.1,
+      "str": "01 dez. 2026 - 13 dez. 2026"
+    },
+    {
+      "page": 1,
+      "x": 388.7,
+      "y": 153.9,
+      "w": 14.4,
+      "str": "IBAN"
+    },
+    {
+      "page": 1,
+      "x": 412.8,
+      "y": 154.2,
+      "w": 107.2,
+      "str": "REDACTED"
+    },
+    {
+      "page": 1,
+      "x": 388.7,
+      "y": 163,
+      "w": 10.2,
+      "str": "BIC"
+    },
+    {
+      "page": 1,
+      "x": 471.1,
+      "y": 163.2,
+      "w": 48.9,
+      "str": "TRBKPTP2XXX"
+    },
+    {
+      "page": 1,
+      "x": 75.2,
+      "y": 144.4,
+      "w": 157.3,
+      "str": "ACCOUNT HOLDER"
+    },
+    {
+      "page": 1,
+      "x": 75.2,
+      "y": 153.3,
+      "w": 62.3,
+      "str": "REDACTED"
+    },
+    {
+      "page": 1,
+      "x": 75.2,
+      "y": 162.4,
+      "w": 73.5,
+      "str": "REDACTED"
+    },
+    {
+      "page": 1,
+      "x": 73,
+      "y": 763.7,
+      "w": 143.6,
+      "str": "Trade Republic Bank GmbH, Sucursal em Portugal"
+    },
+    {
+      "page": 1,
+      "x": 73,
+      "y": 770.4,
+      "w": 57.3,
+      "str": "Av. da República 50"
+    },
+    {
+      "page": 1,
+      "x": 73,
+      "y": 777.2,
+      "w": 50.1,
+      "str": "1050-196 Lisboa"
+    },
+    {
+      "page": 1,
+      "x": 73,
+      "y": 783.9,
+      "w": 76,
+      "str": "NIPC number: 980876311"
+    },
+    {
+      "page": 1,
+      "x": 221.1,
+      "y": 763.7,
+      "w": 63.8,
+      "str": "www.traderepublic.pt"
+    },
+    {
+      "page": 1,
+      "x": 221.1,
+      "y": 770.4,
+      "w": 74.9,
+      "str": "VAT ID No. DE307510626"
+    },
+    {
+      "page": 1,
+      "x": 300.5,
+      "y": 763.7,
+      "w": 132,
+      "str": "Sede da empresa: Trade Republic Bank GmbH"
+    },
+    {
+      "page": 1,
+      "x": 300.5,
+      "y": 770.4,
+      "w": 135.2,
+      "str": "Brunnenstrasse 19-21, 10119 Berlin, Germany"
+    },
+    {
+      "page": 1,
+      "x": 300.5,
+      "y": 777.2,
+      "w": 100.1,
+      "str": "AG Charlottenburg, HRB 244347 B"
+    },
+    {
+      "page": 1,
+      "x": 440.2,
+      "y": 763.7,
+      "w": 26.9,
+      "str": "Diretores"
+    },
+    {
+      "page": 1,
+      "x": 440.2,
+      "y": 770.4,
+      "w": 45,
+      "str": "Andreas Torner"
+    },
+    {
+      "page": 1,
+      "x": 440.2,
+      "y": 777.2,
+      "w": 58.3,
+      "str": "Gernot Mittendorfer"
+    },
+    {
+      "page": 1,
+      "x": 440.2,
+      "y": 783.9,
+      "w": 48.3,
+      "str": "Christian Hecker"
+    },
+    {
+      "page": 1,
+      "x": 440.2,
+      "y": 790.6,
+      "w": 47,
+      "str": "Thomas Pischke"
+    },
+    {
+      "page": 1,
+      "x": 440.2,
+      "y": 797.3,
+      "w": 76.1,
+      "str": "Pablo López Gil-Albarellos"
+    },
+    {
+      "page": 1,
+      "x": 74.5,
+      "y": 820.4,
+      "w": 188.8,
+      "str": "Gerado no dia 2026-12-14 09:09:44 Europe/Lisbon (UTC+00:00)"
+    },
+    {
+      "page": 1,
+      "x": 481.8,
+      "y": 820.4,
+      "w": 39,
+      "str": "Página 1 de 3"
+    },
+    {
+      "page": 1,
+      "x": 73.7,
+      "y": 212,
+      "w": 171.9,
+      "str": "RESUMO DO EXTRATO DE CONTA"
+    },
+    {
+      "page": 1,
+      "x": 74.4,
+      "y": 245.5,
+      "w": 25.8,
+      "str": "PRODUTO"
+    },
+    {
+      "page": 1,
+      "x": 166.7,
+      "y": 245.5,
+      "w": 38.4,
+      "str": "SALDO INICIAL"
+    },
+    {
+      "page": 1,
+      "x": 241.5,
+      "y": 245.5,
+      "w": 59.5,
+      "str": "ENTRADA DE DINHEIRO"
+    },
+    {
+      "page": 1,
+      "x": 352.3,
+      "y": 245.5,
+      "w": 50.9,
+      "str": "SAÍDA DE DINHEIRO"
+    },
+    {
+      "page": 1,
+      "x": 486.5,
+      "y": 245.5,
+      "w": 34.4,
+      "str": "SALDO FINAL"
+    },
+    {
+      "page": 1,
+      "x": 74.4,
+      "y": 261.8,
+      "w": 49.3,
+      "str": "Conta corrente"
+    },
+    {
+      "page": 1,
+      "x": 166.7,
+      "y": 261.8,
+      "w": 39.7,
+      "str": "18 268,69 €"
+    },
+    {
+      "page": 1,
+      "x": 241.5,
+      "y": 261.8,
+      "w": 29.5,
+      "str": "250,88 €"
+    },
+    {
+      "page": 1,
+      "x": 352.3,
+      "y": 261.8,
+      "w": 29.5,
+      "str": "676,68 €"
+    },
+    {
+      "page": 1,
+      "x": 481.1,
+      "y": 261.8,
+      "w": 39.7,
+      "str": "17 842,89 €"
+    },
+    {
+      "page": 1,
+      "x": 73.7,
+      "y": 321.8,
+      "w": 71.8,
+      "str": "TRANSAÇÕES"
+    },
+    {
+      "page": 1,
+      "x": 74.4,
+      "y": 350,
+      "w": 14.6,
+      "str": "DATA"
+    },
+    {
+      "page": 1,
+      "x": 100.2,
+      "y": 350,
+      "w": 12.3,
+      "str": "TIPO"
+    },
+    {
+      "page": 1,
+      "x": 146.7,
+      "y": 350,
+      "w": 31,
+      "str": "DESCRIÇÃO"
+    },
+    {
+      "page": 1,
+      "x": 412.5,
+      "y": 347.1,
+      "w": 33,
+      "str": "ENTRADA DE"
+    },
+    {
+      "page": 1,
+      "x": 412.5,
+      "y": 353,
+      "w": 25.3,
+      "str": "DINHEIRO"
+    },
+    {
+      "page": 1,
+      "x": 448.4,
+      "y": 347.1,
+      "w": 24.3,
+      "str": "SAÍDA DE"
+    },
+    {
+      "page": 1,
+      "x": 448.4,
+      "y": 353,
+      "w": 25.3,
+      "str": "DINHEIRO"
+    },
+    {
+      "page": 1,
+      "x": 501.3,
+      "y": 350,
+      "w": 18,
+      "str": "SALDO"
+    },
+    {
+      "page": 1,
+      "x": 74.4,
+      "y": 369.2,
+      "w": 8.6,
+      "str": "01"
+    },
+    {
+      "page": 1,
+      "x": 74.4,
+      "y": 376.8,
+      "w": 13.7,
+      "str": "dez."
+    },
+    {
+      "page": 1,
+      "x": 74.4,
+      "y": 384.4,
+      "w": 17.2,
+      "str": "2026"
+    },
+    {
+      "page": 1,
+      "x": 100.2,
+      "y": 376.8,
+      "w": 42.2,
+      "str": "Recompensa"
+    },
+    {
+      "page": 1,
+      "x": 146.7,
+      "y": 376.8,
+      "w": 73.3,
+      "str": "Saveback cash reward"
+    },
+    {
+      "page": 1,
+      "x": 412.5,
+      "y": 376.8,
+      "w": 20.9,
+      "str": "1,46 €"
+    },
+    {
+      "page": 1,
+      "x": 479.6,
+      "y": 376.8,
+      "w": 39.7,
+      "str": "18 270,15 €"
+    },
+    {
+      "page": 1,
+      "x": 74.4,
+      "y": 408.5,
+      "w": 8.6,
+      "str": "01"
+    },
+    {
+      "page": 1,
+      "x": 74.4,
+      "y": 416,
+      "w": 13.7,
+      "str": "dez."
+    },
+    {
+      "page": 1,
+      "x": 74.4,
+      "y": 423.6,
+      "w": 17.2,
+      "str": "2026"
+    },
+    {
+      "page": 1,
+      "x": 100.2,
+      "y": 416,
+      "w": 17.3,
+      "str": "Juros"
+    },
+    {
+      "page": 1,
+      "x": 146.7,
+      "y": 416,
+      "w": 55.6,
+      "str": "Interest payment"
+    },
+    {
+      "page": 1,
+      "x": 412.5,
+      "y": 416,
+      "w": 25.2,
+      "str": "24,37 €"
+    },
+    {
+      "page": 1,
+      "x": 479.6,
+      "y": 416,
+      "w": 39.7,
+      "str": "18 294,52 €"
+    },
+    {
+      "page": 1,
+      "x": 74.4,
+      "y": 447.7,
+      "w": 8.6,
+      "str": "02"
+    },
+    {
+      "page": 1,
+      "x": 74.4,
+      "y": 455.3,
+      "w": 13.7,
+      "str": "dez."
+    },
+    {
+      "page": 1,
+      "x": 74.4,
+      "y": 462.8,
+      "w": 17.2,
+      "str": "2026"
+    },
+    {
+      "page": 1,
+      "x": 100.2,
+      "y": 451.5,
+      "w": 33.9,
+      "str": "Transação"
+    },
+    {
+      "page": 1,
+      "x": 100.2,
+      "y": 459,
+      "w": 36.7,
+      "str": "com cartão"
+    },
+    {
+      "page": 1,
+      "x": 146.7,
+      "y": 455.3,
+      "w": 52.4,
+      "str": "Revolut**0114*"
+    },
+    {
+      "page": 1,
+      "x": 448.4,
+      "y": 455.3,
+      "w": 25.2,
+      "str": "24,37 €"
+    },
+    {
+      "page": 1,
+      "x": 479.6,
+      "y": 455.3,
+      "w": 39.7,
+      "str": "18 270,15 €"
+    },
+    {
+      "page": 1,
+      "x": 74.4,
+      "y": 486.9,
+      "w": 8.6,
+      "str": "02"
+    },
+    {
+      "page": 1,
+      "x": 74.4,
+      "y": 494.5,
+      "w": 13.7,
+      "str": "dez."
+    },
+    {
+      "page": 1,
+      "x": 74.4,
+      "y": 502.1,
+      "w": 17.2,
+      "str": "2026"
+    },
+    {
+      "page": 1,
+      "x": 100.2,
+      "y": 494.5,
+      "w": 31.8,
+      "str": "Comércio"
+    },
+    {
+      "page": 1,
+      "x": 146.7,
+      "y": 490.7,
+      "w": 232.4,
+      "str": "Savings plan execution IE00B3WJKG14 iShares V plc - iShares S&P 500"
+    },
+    {
+      "page": 1,
+      "x": 146.7,
+      "y": 498.3,
+      "w": 237.4,
+      "str": "Information Technology Sector UCITS ETF USD (Acc), quantity: 0.034828"
+    },
+    {
+      "page": 1,
+      "x": 448.4,
+      "y": 494.5,
+      "w": 20.9,
+      "str": "1,46 €"
+    },
+    {
+      "page": 1,
+      "x": 479.6,
+      "y": 494.5,
+      "w": 39.7,
+      "str": "18 268,69 €"
+    },
+    {
+      "page": 1,
+      "x": 74.4,
+      "y": 526.1,
+      "w": 8.6,
+      "str": "02"
+    },
+    {
+      "page": 1,
+      "x": 74.4,
+      "y": 533.7,
+      "w": 13.7,
+      "str": "dez."
+    },
+    {
+      "page": 1,
+      "x": 74.4,
+      "y": 541.3,
+      "w": 17.2,
+      "str": "2026"
+    },
+    {
+      "page": 1,
+      "x": 100.2,
+      "y": 533.7,
+      "w": 31.8,
+      "str": "Comércio"
+    },
+    {
+      "page": 1,
+      "x": 146.7,
+      "y": 529.9,
+      "w": 232.4,
+      "str": "Savings plan execution IE00B3WJKG14 iShares V plc - iShares S&P 500"
+    },
+    {
+      "page": 1,
+      "x": 146.7,
+      "y": 537.5,
+      "w": 237.4,
+      "str": "Information Technology Sector UCITS ETF USD (Acc), quantity: 1.194029"
+    },
+    {
+      "page": 1,
+      "x": 448.4,
+      "y": 533.7,
+      "w": 25.2,
+      "str": "50,00 €"
+    },
+    {
+      "page": 1,
+      "x": 479.6,
+      "y": 533.7,
+      "w": 39.7,
+      "str": "18 218,69 €"
+    },
+    {
+      "page": 1,
+      "x": 74.4,
+      "y": 565.4,
+      "w": 8.6,
+      "str": "05"
+    },
+    {
+      "page": 1,
+      "x": 74.4,
+      "y": 572.9,
+      "w": 13.7,
+      "str": "dez."
+    },
+    {
+      "page": 1,
+      "x": 74.4,
+      "y": 580.5,
+      "w": 17.2,
+      "str": "2026"
+    },
+    {
+      "page": 1,
+      "x": 100.2,
+      "y": 569.1,
+      "w": 33.9,
+      "str": "Transação"
+    },
+    {
+      "page": 1,
+      "x": 100.2,
+      "y": 576.7,
+      "w": 36.7,
+      "str": "com cartão"
+    },
+    {
+      "page": 1,
+      "x": 146.7,
+      "y": 572.9,
+      "w": 87.2,
+      "str": "ANTHROPIC* CLAUDE SUB"
+    },
+    {
+      "page": 1,
+      "x": 448.4,
+      "y": 572.9,
+      "w": 25.2,
+      "str": "22,14 €"
+    },
+    {
+      "page": 1,
+      "x": 479.6,
+      "y": 572.9,
+      "w": 39.7,
+      "str": "18 196,55 €"
+    },
+    {
+      "page": 1,
+      "x": 74.4,
+      "y": 604.6,
+      "w": 8.6,
+      "str": "06"
+    },
+    {
+      "page": 1,
+      "x": 74.4,
+      "y": 612.2,
+      "w": 13.7,
+      "str": "dez."
+    },
+    {
+      "page": 1,
+      "x": 74.4,
+      "y": 619.7,
+      "w": 17.2,
+      "str": "2026"
+    },
+    {
+      "page": 1,
+      "x": 100.2,
+      "y": 612.2,
+      "w": 46.5,
+      "str": "Transferência "
+    },
+    {
+      "page": 1,
+      "x": 146.7,
+      "y": 608.4,
+      "w": 253.6,
+      "str": "Incoming transfer from ACCOUNT HOLDER"
+    },
+    {
+      "page": 1,
+      "x": 146.7,
+      "y": 615.9,
+      "w": 112.1,
+      "str": "(REDACTED)"
+    },
+    {
+      "page": 1,
+      "x": 412.5,
+      "y": 612.2,
+      "w": 29.5,
+      "str": "225,05 €"
+    },
+    {
+      "page": 1,
+      "x": 479.6,
+      "y": 612.2,
+      "w": 39.7,
+      "str": "18 421,60 €"
+    },
+    {
+      "page": 1,
+      "x": 74.4,
+      "y": 643.8,
+      "w": 8.6,
+      "str": "06"
+    },
+    {
+      "page": 1,
+      "x": 74.4,
+      "y": 651.4,
+      "w": 13.7,
+      "str": "dez."
+    },
+    {
+      "page": 1,
+      "x": 74.4,
+      "y": 659,
+      "w": 17.2,
+      "str": "2026"
+    },
+    {
+      "page": 1,
+      "x": 100.2,
+      "y": 647.6,
+      "w": 33.9,
+      "str": "Transação"
+    },
+    {
+      "page": 1,
+      "x": 100.2,
+      "y": 655.2,
+      "w": 36.7,
+      "str": "com cartão"
+    },
+    {
+      "page": 1,
+      "x": 146.7,
+      "y": 651.4,
+      "w": 29.5,
+      "str": "MODELO"
+    },
+    {
+      "page": 1,
+      "x": 448.4,
+      "y": 651.4,
+      "w": 25.2,
+      "str": "85,37 €"
+    },
+    {
+      "page": 1,
+      "x": 479.6,
+      "y": 651.4,
+      "w": 39.7,
+      "str": "18 336,23 €"
+    },
+    {
+      "page": 1,
+      "x": 74.4,
+      "y": 683,
+      "w": 8.6,
+      "str": "06"
+    },
+    {
+      "page": 1,
+      "x": 74.4,
+      "y": 690.6,
+      "w": 13.7,
+      "str": "dez."
+    },
+    {
+      "page": 1,
+      "x": 74.4,
+      "y": 698.2,
+      "w": 17.2,
+      "str": "2026"
+    },
+    {
+      "page": 1,
+      "x": 100.2,
+      "y": 686.8,
+      "w": 33.9,
+      "str": "Transação"
+    },
+    {
+      "page": 1,
+      "x": 100.2,
+      "y": 694.4,
+      "w": 36.7,
+      "str": "com cartão"
+    },
+    {
+      "page": 1,
+      "x": 146.7,
+      "y": 690.6,
+      "w": 52.9,
+      "str": "LIDL AGRADECE"
+    },
+    {
+      "page": 1,
+      "x": 448.4,
+      "y": 690.6,
+      "w": 20.9,
+      "str": "5,07 €"
+    },
+    {
+      "page": 1,
+      "x": 479.6,
+      "y": 690.6,
+      "w": 39.7,
+      "str": "18 331,16 €"
+    },
+    {
+      "page": 2,
+      "x": 73.7,
+      "y": 109.7,
+      "w": 325.6,
+      "str": "TRADE REPUBLIC BANK GMBH, SUCURSAL EM PORTUGAL AV. DA REPÚBLICA 50, 1050-196 LISBOA, PORTUGAL"
+    },
+    {
+      "page": 2,
+      "x": 73,
+      "y": 763.7,
+      "w": 143.6,
+      "str": "Trade Republic Bank GmbH, Sucursal em Portugal"
+    },
+    {
+      "page": 2,
+      "x": 73,
+      "y": 770.4,
+      "w": 57.3,
+      "str": "Av. da República 50"
+    },
+    {
+      "page": 2,
+      "x": 73,
+      "y": 777.2,
+      "w": 50.1,
+      "str": "1050-196 Lisboa"
+    },
+    {
+      "page": 2,
+      "x": 73,
+      "y": 783.9,
+      "w": 76,
+      "str": "NIPC number: 980876311"
+    },
+    {
+      "page": 2,
+      "x": 221.1,
+      "y": 763.7,
+      "w": 63.8,
+      "str": "www.traderepublic.pt"
+    },
+    {
+      "page": 2,
+      "x": 221.1,
+      "y": 770.4,
+      "w": 74.9,
+      "str": "VAT ID No. DE307510626"
+    },
+    {
+      "page": 2,
+      "x": 300.5,
+      "y": 763.7,
+      "w": 132,
+      "str": "Sede da empresa: Trade Republic Bank GmbH"
+    },
+    {
+      "page": 2,
+      "x": 300.5,
+      "y": 770.4,
+      "w": 135.2,
+      "str": "Brunnenstrasse 19-21, 10119 Berlin, Germany"
+    },
+    {
+      "page": 2,
+      "x": 300.5,
+      "y": 777.2,
+      "w": 100.1,
+      "str": "AG Charlottenburg, HRB 244347 B"
+    },
+    {
+      "page": 2,
+      "x": 440.2,
+      "y": 763.7,
+      "w": 26.9,
+      "str": "Diretores"
+    },
+    {
+      "page": 2,
+      "x": 440.2,
+      "y": 770.4,
+      "w": 45,
+      "str": "Andreas Torner"
+    },
+    {
+      "page": 2,
+      "x": 440.2,
+      "y": 777.2,
+      "w": 58.3,
+      "str": "Gernot Mittendorfer"
+    },
+    {
+      "page": 2,
+      "x": 440.2,
+      "y": 783.9,
+      "w": 48.3,
+      "str": "Christian Hecker"
+    },
+    {
+      "page": 2,
+      "x": 440.2,
+      "y": 790.6,
+      "w": 47,
+      "str": "Thomas Pischke"
+    },
+    {
+      "page": 2,
+      "x": 440.2,
+      "y": 797.3,
+      "w": 76.1,
+      "str": "Pablo López Gil-Albarellos"
+    },
+    {
+      "page": 2,
+      "x": 74.5,
+      "y": 820.4,
+      "w": 188.8,
+      "str": "Gerado no dia 2026-12-14 09:09:44 Europe/Lisbon (UTC+00:00)"
+    },
+    {
+      "page": 2,
+      "x": 481.8,
+      "y": 820.4,
+      "w": 39,
+      "str": "Página 2 de 3"
+    },
+    {
+      "page": 2,
+      "x": 74.4,
+      "y": 160.7,
+      "w": 14.6,
+      "str": "DATA"
+    },
+    {
+      "page": 2,
+      "x": 100.2,
+      "y": 160.7,
+      "w": 12.3,
+      "str": "TIPO"
+    },
+    {
+      "page": 2,
+      "x": 146.7,
+      "y": 160.7,
+      "w": 31,
+      "str": "DESCRIÇÃO"
+    },
+    {
+      "page": 2,
+      "x": 412.5,
+      "y": 157.7,
+      "w": 33,
+      "str": "ENTRADA DE"
+    },
+    {
+      "page": 2,
+      "x": 412.5,
+      "y": 163.6,
+      "w": 25.3,
+      "str": "DINHEIRO"
+    },
+    {
+      "page": 2,
+      "x": 448.4,
+      "y": 157.7,
+      "w": 24.3,
+      "str": "SAÍDA DE"
+    },
+    {
+      "page": 2,
+      "x": 448.4,
+      "y": 163.6,
+      "w": 25.3,
+      "str": "DINHEIRO"
+    },
+    {
+      "page": 2,
+      "x": 501.3,
+      "y": 160.7,
+      "w": 18,
+      "str": "SALDO"
+    },
+    {
+      "page": 2,
+      "x": 74.4,
+      "y": 179.9,
+      "w": 8.6,
+      "str": "06"
+    },
+    {
+      "page": 2,
+      "x": 74.4,
+      "y": 187.4,
+      "w": 13.7,
+      "str": "dez."
+    },
+    {
+      "page": 2,
+      "x": 74.4,
+      "y": 195,
+      "w": 17.2,
+      "str": "2026"
+    },
+    {
+      "page": 2,
+      "x": 100.2,
+      "y": 183.6,
+      "w": 33.9,
+      "str": "Transação"
+    },
+    {
+      "page": 2,
+      "x": 100.2,
+      "y": 191.2,
+      "w": 36.7,
+      "str": "com cartão"
+    },
+    {
+      "page": 2,
+      "x": 146.7,
+      "y": 187.4,
+      "w": 43.4,
+      "str": "CONTINENTE"
+    },
+    {
+      "page": 2,
+      "x": 448.4,
+      "y": 187.4,
+      "w": 71,
+      "str": "100,00 € 18 231,16 €"
+    },
+    {
+      "page": 2,
+      "x": 74.4,
+      "y": 219.1,
+      "w": 8.6,
+      "str": "07"
+    },
+    {
+      "page": 2,
+      "x": 74.4,
+      "y": 226.7,
+      "w": 13.7,
+      "str": "dez."
+    },
+    {
+      "page": 2,
+      "x": 74.4,
+      "y": 234.2,
+      "w": 17.2,
+      "str": "2026"
+    },
+    {
+      "page": 2,
+      "x": 100.2,
+      "y": 222.9,
+      "w": 33.9,
+      "str": "Transação"
+    },
+    {
+      "page": 2,
+      "x": 100.2,
+      "y": 230.4,
+      "w": 36.7,
+      "str": "com cartão"
+    },
+    {
+      "page": 2,
+      "x": 146.7,
+      "y": 226.7,
+      "w": 70.1,
+      "str": "CONTINENTE ONLINE"
+    },
+    {
+      "page": 2,
+      "x": 448.4,
+      "y": 226.7,
+      "w": 25.2,
+      "str": "63,97 €"
+    },
+    {
+      "page": 2,
+      "x": 479.6,
+      "y": 226.7,
+      "w": 39.7,
+      "str": "18 167,19 €"
+    },
+    {
+      "page": 2,
+      "x": 74.4,
+      "y": 258.3,
+      "w": 8.6,
+      "str": "08"
+    },
+    {
+      "page": 2,
+      "x": 74.4,
+      "y": 265.9,
+      "w": 13.7,
+      "str": "dez."
+    },
+    {
+      "page": 2,
+      "x": 74.4,
+      "y": 273.5,
+      "w": 17.2,
+      "str": "2026"
+    },
+    {
+      "page": 2,
+      "x": 100.2,
+      "y": 262.1,
+      "w": 33.9,
+      "str": "Transação"
+    },
+    {
+      "page": 2,
+      "x": 100.2,
+      "y": 269.7,
+      "w": 36.7,
+      "str": "com cartão"
+    },
+    {
+      "page": 2,
+      "x": 146.7,
+      "y": 265.9,
+      "w": 75.8,
+      "str": "zooplus PT 479691176"
+    },
+    {
+      "page": 2,
+      "x": 448.4,
+      "y": 265.9,
+      "w": 70.9,
+      "str": "112,47 € 18 054,72 €"
+    },
+    {
+      "page": 2,
+      "x": 74.4,
+      "y": 297.5,
+      "w": 8.6,
+      "str": "09"
+    },
+    {
+      "page": 2,
+      "x": 74.4,
+      "y": 305.1,
+      "w": 13.7,
+      "str": "dez."
+    },
+    {
+      "page": 2,
+      "x": 74.4,
+      "y": 312.7,
+      "w": 17.2,
+      "str": "2026"
+    },
+    {
+      "page": 2,
+      "x": 100.2,
+      "y": 301.3,
+      "w": 33.9,
+      "str": "Transação"
+    },
+    {
+      "page": 2,
+      "x": 100.2,
+      "y": 308.9,
+      "w": 36.7,
+      "str": "com cartão"
+    },
+    {
+      "page": 2,
+      "x": 146.7,
+      "y": 305.1,
+      "w": 52.9,
+      "str": "LIDL AGRADECE"
+    },
+    {
+      "page": 2,
+      "x": 448.4,
+      "y": 305.1,
+      "w": 20.9,
+      "str": "7,21 €"
+    },
+    {
+      "page": 2,
+      "x": 479.6,
+      "y": 305.1,
+      "w": 39.7,
+      "str": "18 047,51 €"
+    },
+    {
+      "page": 2,
+      "x": 74.4,
+      "y": 336.8,
+      "w": 8.6,
+      "str": "10"
+    },
+    {
+      "page": 2,
+      "x": 74.4,
+      "y": 344.3,
+      "w": 13.7,
+      "str": "dez."
+    },
+    {
+      "page": 2,
+      "x": 74.4,
+      "y": 351.9,
+      "w": 17.2,
+      "str": "2026"
+    },
+    {
+      "page": 2,
+      "x": 100.2,
+      "y": 340.5,
+      "w": 33.9,
+      "str": "Transação"
+    },
+    {
+      "page": 2,
+      "x": 100.2,
+      "y": 348.1,
+      "w": 36.7,
+      "str": "com cartão"
+    },
+    {
+      "page": 2,
+      "x": 146.7,
+      "y": 344.3,
+      "w": 73.5,
+      "str": "FAST REST SEIXAL A2,"
+    },
+    {
+      "page": 2,
+      "x": 448.4,
+      "y": 344.3,
+      "w": 25.2,
+      "str": "17,15 €"
+    },
+    {
+      "page": 2,
+      "x": 479.6,
+      "y": 344.3,
+      "w": 39.7,
+      "str": "18 030,36 €"
+    },
+    {
+      "page": 2,
+      "x": 74.4,
+      "y": 376,
+      "w": 8.6,
+      "str": "10"
+    },
+    {
+      "page": 2,
+      "x": 74.4,
+      "y": 383.6,
+      "w": 13.7,
+      "str": "dez."
+    },
+    {
+      "page": 2,
+      "x": 74.4,
+      "y": 391.1,
+      "w": 17.2,
+      "str": "2026"
+    },
+    {
+      "page": 2,
+      "x": 100.2,
+      "y": 379.8,
+      "w": 33.9,
+      "str": "Transação"
+    },
+    {
+      "page": 2,
+      "x": 100.2,
+      "y": 387.3,
+      "w": 36.7,
+      "str": "com cartão"
+    },
+    {
+      "page": 2,
+      "x": 146.7,
+      "y": 383.6,
+      "w": 64.5,
+      "str": "LUSIADAS ALMADA"
+    },
+    {
+      "page": 2,
+      "x": 448.4,
+      "y": 383.6,
+      "w": 25.2,
+      "str": "84,18 €"
+    },
+    {
+      "page": 2,
+      "x": 479.6,
+      "y": 383.6,
+      "w": 39.7,
+      "str": "17 946,18 €"
+    },
+    {
+      "page": 2,
+      "x": 74.4,
+      "y": 415.2,
+      "w": 8.6,
+      "str": "11"
+    },
+    {
+      "page": 2,
+      "x": 74.4,
+      "y": 422.8,
+      "w": 13.7,
+      "str": "dez."
+    },
+    {
+      "page": 2,
+      "x": 74.4,
+      "y": 430.4,
+      "w": 17.2,
+      "str": "2026"
+    },
+    {
+      "page": 2,
+      "x": 100.2,
+      "y": 419,
+      "w": 33.9,
+      "str": "Transação"
+    },
+    {
+      "page": 2,
+      "x": 100.2,
+      "y": 426.6,
+      "w": 36.7,
+      "str": "com cartão"
+    },
+    {
+      "page": 2,
+      "x": 146.7,
+      "y": 422.8,
+      "w": 79.4,
+      "str": "RESTAURANTE CHUCHU"
+    },
+    {
+      "page": 2,
+      "x": 448.4,
+      "y": 422.8,
+      "w": 25.2,
+      "str": "19,00 €"
+    },
+    {
+      "page": 2,
+      "x": 479.6,
+      "y": 422.8,
+      "w": 39.7,
+      "str": "17 927,18 €"
+    },
+    {
+      "page": 2,
+      "x": 74.4,
+      "y": 454.4,
+      "w": 8.6,
+      "str": "12"
+    },
+    {
+      "page": 2,
+      "x": 74.4,
+      "y": 462,
+      "w": 13.7,
+      "str": "dez."
+    },
+    {
+      "page": 2,
+      "x": 74.4,
+      "y": 469.6,
+      "w": 17.2,
+      "str": "2026"
+    },
+    {
+      "page": 2,
+      "x": 100.2,
+      "y": 458.2,
+      "w": 33.9,
+      "str": "Transação"
+    },
+    {
+      "page": 2,
+      "x": 100.2,
+      "y": 465.8,
+      "w": 36.7,
+      "str": "com cartão"
+    },
+    {
+      "page": 2,
+      "x": 146.7,
+      "y": 462,
+      "w": 56.1,
+      "str": "SODIGAS SEIXAL"
+    },
+    {
+      "page": 2,
+      "x": 448.4,
+      "y": 462,
+      "w": 25.2,
+      "str": "44,70 €"
+    },
+    {
+      "page": 2,
+      "x": 479.6,
+      "y": 462,
+      "w": 39.7,
+      "str": "17 882,48 €"
+    },
+    {
+      "page": 2,
+      "x": 74.4,
+      "y": 493.7,
+      "w": 8.6,
+      "str": "12"
+    },
+    {
+      "page": 2,
+      "x": 74.4,
+      "y": 501.2,
+      "w": 13.7,
+      "str": "dez."
+    },
+    {
+      "page": 2,
+      "x": 74.4,
+      "y": 508.8,
+      "w": 17.2,
+      "str": "2026"
+    },
+    {
+      "page": 2,
+      "x": 100.2,
+      "y": 497.4,
+      "w": 33.9,
+      "str": "Transação"
+    },
+    {
+      "page": 2,
+      "x": 100.2,
+      "y": 505,
+      "w": 36.7,
+      "str": "com cartão"
+    },
+    {
+      "page": 2,
+      "x": 146.7,
+      "y": 501.2,
+      "w": 28.1,
+      "str": "BOOK.IT"
+    },
+    {
+      "page": 2,
+      "x": 448.4,
+      "y": 501.2,
+      "w": 25.2,
+      "str": "38,09 €"
+    },
+    {
+      "page": 2,
+      "x": 479.6,
+      "y": 501.2,
+      "w": 39.7,
+      "str": "17 844,39 €"
+    },
+    {
+      "page": 2,
+      "x": 74.4,
+      "y": 532.9,
+      "w": 8.6,
+      "str": "13"
+    },
+    {
+      "page": 2,
+      "x": 74.4,
+      "y": 540.5,
+      "w": 13.7,
+      "str": "dez."
+    },
+    {
+      "page": 2,
+      "x": 74.4,
+      "y": 548,
+      "w": 17.2,
+      "str": "2026"
+    },
+    {
+      "page": 2,
+      "x": 100.2,
+      "y": 536.7,
+      "w": 33.9,
+      "str": "Transação"
+    },
+    {
+      "page": 2,
+      "x": 100.2,
+      "y": 544.2,
+      "w": 36.7,
+      "str": "com cartão"
+    },
+    {
+      "page": 2,
+      "x": 146.7,
+      "y": 540.5,
+      "w": 75.1,
+      "str": "NOTEL RIO SUL SEIXAL"
+    },
+    {
+      "page": 2,
+      "x": 448.4,
+      "y": 540.5,
+      "w": 20.9,
+      "str": "1,50 €"
+    },
+    {
+      "page": 2,
+      "x": 479.6,
+      "y": 540.5,
+      "w": 39.7,
+      "str": "17 842,89 €"
+    },
+    {
+      "page": 2,
+      "x": 73.7,
+      "y": 599.8,
+      "w": 115.7,
+      "str": "SÍNTESE DO BALANÇO"
+    },
+    {
+      "page": 2,
+      "x": 73.7,
+      "y": 615.5,
+      "w": 45.1,
+      "str": "em 13 dez. 2026"
+    },
+    {
+      "page": 2,
+      "x": 74.4,
+      "y": 641.1,
+      "w": 53.4,
+      "str": "CONTAS COLETIVAS"
+    },
+    {
+      "page": 2,
+      "x": 502.8,
+      "y": 641.1,
+      "w": 18,
+      "str": "SALDO"
+    },
+    {
+      "page": 2,
+      "x": 74.4,
+      "y": 657.3,
+      "w": 27.1,
+      "str": "Citibank"
+    },
+    {
+      "page": 2,
+      "x": 481.1,
+      "y": 657.3,
+      "w": 39.7,
+      "str": "15 000,00 €"
+    },
+    {
+      "page": 2,
+      "x": 74.4,
+      "y": 686.1,
+      "w": 92.8,
+      "str": "FUNDOS DO MERCADO MONETÁRIO"
+    },
+    {
+      "page": 2,
+      "x": 233.4,
+      "y": 686.1,
+      "w": 10.3,
+      "str": "ISIN"
+    },
+    {
+      "page": 2,
+      "x": 303.8,
+      "y": 686.1,
+      "w": 26.8,
+      "str": "UNIDADES"
+    },
+    {
+      "page": 2,
+      "x": 345.1,
+      "y": 686.1,
+      "w": 55,
+      "str": "PREÇO POR UNIDADE"
+    },
+    {
+      "page": 2,
+      "x": 445.9,
+      "y": 686.1,
+      "w": 74.9,
+      "str": "VALOR DE MERCADO EM EUR"
+    },
+    {
+      "page": 2,
+      "x": 74.4,
+      "y": 702.3,
+      "w": 117.8,
+      "str": "BNP Paribas InstiCash Euro Liquidity"
+    },
+    {
+      "page": 2,
+      "x": 233.4,
+      "y": 702.3,
+      "w": 51.4,
+      "str": "LU3041245716"
+    },
+    {
+      "page": 2,
+      "x": 303.8,
+      "y": 702.3,
+      "w": 29.5,
+      "str": "2 842,89"
+    },
+    {
+      "page": 2,
+      "x": 345.1,
+      "y": 702.3,
+      "w": 20.9,
+      "str": "1,00 €"
+    },
+    {
+      "page": 2,
+      "x": 485.4,
+      "y": 702.3,
+      "w": 35.4,
+      "str": "2 842,89 €"
+    },
+    {
+      "page": 3,
+      "x": 73.7,
+      "y": 109.7,
+      "w": 325.6,
+      "str": "TRADE REPUBLIC BANK GMBH, SUCURSAL EM PORTUGAL AV. DA REPÚBLICA 50, 1050-196 LISBOA, PORTUGAL"
+    },
+    {
+      "page": 3,
+      "x": 73,
+      "y": 763.7,
+      "w": 143.6,
+      "str": "Trade Republic Bank GmbH, Sucursal em Portugal"
+    },
+    {
+      "page": 3,
+      "x": 73,
+      "y": 770.4,
+      "w": 57.3,
+      "str": "Av. da República 50"
+    },
+    {
+      "page": 3,
+      "x": 73,
+      "y": 777.2,
+      "w": 50.1,
+      "str": "1050-196 Lisboa"
+    },
+    {
+      "page": 3,
+      "x": 73,
+      "y": 783.9,
+      "w": 76,
+      "str": "NIPC number: 980876311"
+    },
+    {
+      "page": 3,
+      "x": 221.1,
+      "y": 763.7,
+      "w": 63.8,
+      "str": "www.traderepublic.pt"
+    },
+    {
+      "page": 3,
+      "x": 221.1,
+      "y": 770.4,
+      "w": 74.9,
+      "str": "VAT ID No. DE307510626"
+    },
+    {
+      "page": 3,
+      "x": 300.5,
+      "y": 763.7,
+      "w": 132,
+      "str": "Sede da empresa: Trade Republic Bank GmbH"
+    },
+    {
+      "page": 3,
+      "x": 300.5,
+      "y": 770.4,
+      "w": 135.2,
+      "str": "Brunnenstrasse 19-21, 10119 Berlin, Germany"
+    },
+    {
+      "page": 3,
+      "x": 300.5,
+      "y": 777.2,
+      "w": 100.1,
+      "str": "AG Charlottenburg, HRB 244347 B"
+    },
+    {
+      "page": 3,
+      "x": 440.2,
+      "y": 763.7,
+      "w": 26.9,
+      "str": "Diretores"
+    },
+    {
+      "page": 3,
+      "x": 440.2,
+      "y": 770.4,
+      "w": 45,
+      "str": "Andreas Torner"
+    },
+    {
+      "page": 3,
+      "x": 440.2,
+      "y": 777.2,
+      "w": 58.3,
+      "str": "Gernot Mittendorfer"
+    },
+    {
+      "page": 3,
+      "x": 440.2,
+      "y": 783.9,
+      "w": 48.3,
+      "str": "Christian Hecker"
+    },
+    {
+      "page": 3,
+      "x": 440.2,
+      "y": 790.6,
+      "w": 47,
+      "str": "Thomas Pischke"
+    },
+    {
+      "page": 3,
+      "x": 440.2,
+      "y": 797.3,
+      "w": 76.1,
+      "str": "Pablo López Gil-Albarellos"
+    },
+    {
+      "page": 3,
+      "x": 74.5,
+      "y": 820.4,
+      "w": 188.8,
+      "str": "Gerado no dia 2026-12-14 09:09:44 Europe/Lisbon (UTC+00:00)"
+    },
+    {
+      "page": 3,
+      "x": 481.8,
+      "y": 820.4,
+      "w": 39,
+      "str": "Página 3 de 3"
+    },
+    {
+      "page": 3,
+      "x": 73.7,
+      "y": 167.4,
+      "w": 141.4,
+      "str": "SÍNTESE DAS TRANSAÇÕES"
+    },
+    {
+      "page": 3,
+      "x": 74.4,
+      "y": 192.6,
+      "w": 14.6,
+      "str": "DATA"
+    },
+    {
+      "page": 3,
+      "x": 138.6,
+      "y": 192.6,
+      "w": 12.3,
+      "str": "TIPO"
+    },
+    {
+      "page": 3,
+      "x": 178.5,
+      "y": 192.6,
+      "w": 92.8,
+      "str": "FUNDOS DO MERCADO MONETÁRIO"
+    },
+    {
+      "page": 3,
+      "x": 351.6,
+      "y": 192.6,
+      "w": 26.8,
+      "str": "UNIDADES"
+    },
+    {
+      "page": 3,
+      "x": 392.6,
+      "y": 192.6,
+      "w": 55,
+      "str": "PREÇO POR UNIDADE"
+    },
+    {
+      "page": 3,
+      "x": 488.7,
+      "y": 192.6,
+      "w": 30,
+      "str": "MONTANTE"
+    },
+    {
+      "page": 3,
+      "x": 74.4,
+      "y": 212.7,
+      "w": 42.8,
+      "str": "03 dez. 2026"
+    },
+    {
+      "page": 3,
+      "x": 138.6,
+      "y": 212.7,
+      "w": 21,
+      "str": "Venda"
+    },
+    {
+      "page": 3,
+      "x": 178.5,
+      "y": 208.9,
+      "w": 117.8,
+      "str": "BNP Paribas InstiCash Euro Liquidity"
+    },
+    {
+      "page": 3,
+      "x": 178.5,
+      "y": 216.5,
+      "w": 51.4,
+      "str": "LU3041245716"
+    },
+    {
+      "page": 3,
+      "x": 351.6,
+      "y": 212.7,
+      "w": 19.2,
+      "str": "50,00"
+    },
+    {
+      "page": 3,
+      "x": 392.6,
+      "y": 212.7,
+      "w": 20.9,
+      "str": "1,00 €"
+    },
+    {
+      "page": 3,
+      "x": 493.5,
+      "y": 212.7,
+      "w": 25.2,
+      "str": "50,00 €"
+    },
+    {
+      "page": 3,
+      "x": 74.4,
+      "y": 244.3,
+      "w": 42.8,
+      "str": "07 dez. 2026"
+    },
+    {
+      "page": 3,
+      "x": 138.6,
+      "y": 244.3,
+      "w": 26,
+      "str": "Compra"
+    },
+    {
+      "page": 3,
+      "x": 178.5,
+      "y": 240.5,
+      "w": 117.8,
+      "str": "BNP Paribas InstiCash Euro Liquidity"
+    },
+    {
+      "page": 3,
+      "x": 178.5,
+      "y": 248.1,
+      "w": 51.4,
+      "str": "LU3041245716"
+    },
+    {
+      "page": 3,
+      "x": 351.6,
+      "y": 244.3,
+      "w": 19.2,
+      "str": "12,47"
+    },
+    {
+      "page": 3,
+      "x": 392.6,
+      "y": 244.3,
+      "w": 20.9,
+      "str": "1,00 €"
+    },
+    {
+      "page": 3,
+      "x": 493.4,
+      "y": 244.3,
+      "w": 25.2,
+      "str": "12,47 €"
+    },
+    {
+      "page": 3,
+      "x": 74.4,
+      "y": 276,
+      "w": 42.8,
+      "str": "08 dez. 2026"
+    },
+    {
+      "page": 3,
+      "x": 138.6,
+      "y": 276,
+      "w": 21,
+      "str": "Venda"
+    },
+    {
+      "page": 3,
+      "x": 178.5,
+      "y": 272.2,
+      "w": 117.8,
+      "str": "BNP Paribas InstiCash Euro Liquidity"
+    },
+    {
+      "page": 3,
+      "x": 178.5,
+      "y": 279.8,
+      "w": 51.4,
+      "str": "LU3041245716"
+    },
+    {
+      "page": 3,
+      "x": 351.6,
+      "y": 276,
+      "w": 19.2,
+      "str": "63,97"
+    },
+    {
+      "page": 3,
+      "x": 392.6,
+      "y": 276,
+      "w": 20.9,
+      "str": "1,00 €"
+    },
+    {
+      "page": 3,
+      "x": 493.4,
+      "y": 276,
+      "w": 25.2,
+      "str": "63,97 €"
+    },
+    {
+      "page": 3,
+      "x": 74.4,
+      "y": 307.6,
+      "w": 42.8,
+      "str": "09 dez. 2026"
+    },
+    {
+      "page": 3,
+      "x": 138.6,
+      "y": 307.6,
+      "w": 21,
+      "str": "Venda"
+    },
+    {
+      "page": 3,
+      "x": 178.5,
+      "y": 303.8,
+      "w": 117.8,
+      "str": "BNP Paribas InstiCash Euro Liquidity"
+    },
+    {
+      "page": 3,
+      "x": 178.5,
+      "y": 311.4,
+      "w": 51.4,
+      "str": "LU3041245716"
+    },
+    {
+      "page": 3,
+      "x": 351.6,
+      "y": 307.6,
+      "w": 23.5,
+      "str": "112,47"
+    },
+    {
+      "page": 3,
+      "x": 392.6,
+      "y": 307.6,
+      "w": 20.9,
+      "str": "1,00 €"
+    },
+    {
+      "page": 3,
+      "x": 489.1,
+      "y": 307.6,
+      "w": 29.5,
+      "str": "112,47 €"
+    },
+    {
+      "page": 3,
+      "x": 74.4,
+      "y": 339.3,
+      "w": 42.8,
+      "str": "10 dez. 2026"
+    },
+    {
+      "page": 3,
+      "x": 138.6,
+      "y": 339.3,
+      "w": 21,
+      "str": "Venda"
+    },
+    {
+      "page": 3,
+      "x": 178.5,
+      "y": 335.5,
+      "w": 117.8,
+      "str": "BNP Paribas InstiCash Euro Liquidity"
+    },
+    {
+      "page": 3,
+      "x": 178.5,
+      "y": 343.1,
+      "w": 51.4,
+      "str": "LU3041245716"
+    },
+    {
+      "page": 3,
+      "x": 351.6,
+      "y": 339.3,
+      "w": 14.9,
+      "str": "7,21"
+    },
+    {
+      "page": 3,
+      "x": 392.6,
+      "y": 339.3,
+      "w": 20.9,
+      "str": "1,00 €"
+    },
+    {
+      "page": 3,
+      "x": 497.7,
+      "y": 339.3,
+      "w": 20.9,
+      "str": "7,21 €"
+    },
+    {
+      "page": 3,
+      "x": 74.4,
+      "y": 370.9,
+      "w": 42.8,
+      "str": "11 dez. 2026"
+    },
+    {
+      "page": 3,
+      "x": 138.6,
+      "y": 370.9,
+      "w": 21,
+      "str": "Venda"
+    },
+    {
+      "page": 3,
+      "x": 178.5,
+      "y": 367.1,
+      "w": 117.8,
+      "str": "BNP Paribas InstiCash Euro Liquidity"
+    },
+    {
+      "page": 3,
+      "x": 178.5,
+      "y": 374.7,
+      "w": 51.4,
+      "str": "LU3041245716"
+    },
+    {
+      "page": 3,
+      "x": 351.6,
+      "y": 370.9,
+      "w": 23.5,
+      "str": "101,33"
+    },
+    {
+      "page": 3,
+      "x": 392.6,
+      "y": 370.9,
+      "w": 20.9,
+      "str": "1,00 €"
+    },
+    {
+      "page": 3,
+      "x": 489.2,
+      "y": 370.9,
+      "w": 29.5,
+      "str": "101,33 €"
+    },
+    {
+      "page": 3,
+      "x": 73.7,
+      "y": 426.5,
+      "w": 193.8,
+      "str": "NOTAS SOBRE O EXTRATO DE CONTA"
+    },
+    {
+      "page": 3,
+      "x": 73.7,
+      "y": 457,
+      "w": 428.9,
+      "str": "É favor verificar o seu extrato de conta, uma vez que as objecções devem ser imediatamente apresentadas. Tenha em atenção que o"
+    },
+    {
+      "page": 3,
+      "x": 73.7,
+      "y": 464.6,
+      "w": 419.5,
+      "str": "saldo da conta indicado não tem em conta a data-valor das reservas ou transacções individuais, ou seja, o montante indicado não"
+    },
+    {
+      "page": 3,
+      "x": 73.7,
+      "y": 472.2,
+      "w": 440.2,
+      "str": "corresponde necessariamente ao saldo da conta relevante para o cálculo dos juros. Considera-se que um extrato de conta periódico foi"
+    },
+    {
+      "page": 3,
+      "x": 73.7,
+      "y": 479.7,
+      "w": 426.9,
+      "str": "aprovado se não forem levantadas quaisquer objecções no prazo de 6 semanas. Para cumprir o prazo, basta enviar uma reclamação"
+    },
+    {
+      "page": 3,
+      "x": 73.7,
+      "y": 487.3,
+      "w": 436.8,
+      "str": "através do nosso serviço de apoio ao cliente (chat). Todas as conversas no chat são sujeitas a verificações independentes pela área de"
+    },
+    {
+      "page": 3,
+      "x": 73.7,
+      "y": 494.9,
+      "w": 443.7,
+      "str": "Auditoria Interna. Em relação aos contratos subjacentes, este extrato de conta é considerado como uma fatura na aceção da lei alemã do"
+    },
+    {
+      "page": 3,
+      "x": 73.7,
+      "y": 502.5,
+      "w": 438.7,
+      "str": "IVA (UStG), de acordo com o número de conta indicado. Os saldos detidos em bancos depositários estão protegidos até 100 000 euros"
+    },
+    {
+      "page": 3,
+      "x": 73.7,
+      "y": 510,
+      "w": 432.4,
+      "str": "pelo sistema de proteção de depósitos do banco depositário. As acções de fundos do mercado monetário qualificados (QMMF) estão"
+    },
+    {
+      "page": 3,
+      "x": 73.7,
+      "y": 517.6,
+      "w": 430.7,
+      "str": "protegidas no caso improvável de insolvência da Trade Republic. Pode obter mais informações sobre a proteção dos seus fundos em"
+    },
+    {
+      "page": 3,
+      "x": 73.7,
+      "y": 525.2,
+      "w": 114.7,
+      "str": "https://support.traderepublic.com."
+    },
+    {
+      "page": 3,
+      "x": 73.7,
+      "y": 562.8,
+      "w": 157.3,
+      "str": "CONFIRMAÇÃO DA VALIDADE DO DOCUMENTO"
+    },
+    {
+      "page": 3,
+      "x": 73.7,
+      "y": 572.1,
+      "w": 435.2,
+      "str": "Enquanto prestador de serviços digitais, comunicamos com os nossos clientes por via eletrónica, em vez de por papel ou por correio. Isto significa que os extratos de conta,"
+    },
+    {
+      "page": 3,
+      "x": 73.7,
+      "y": 578,
+      "w": 443.7,
+      "str": "certificados e outros documentos são gerados e entregues exclusivamente através da aplicação da Trade Republic. Estes documentos constituem registos autênticos e válidos"
+    },
+    {
+      "page": 3,
+      "x": 73.7,
+      "y": 583.8,
+      "w": 441.2,
+      "str": "emitidos pela Trade Republic e podem ser apresentados a autoridades públicas, instituições financeiras ou outras entidades como documentação oficial. A Trade Republic não"
+    },
+    {
+      "page": 3,
+      "x": 73.7,
+      "y": 589.7,
+      "w": 355.5,
+      "str": "emite versões equivalentes destes documentos através de qualquer outro canal, seja por via eletrónica, em formato impresso ou por correio."
+    }
+  ]
+}
