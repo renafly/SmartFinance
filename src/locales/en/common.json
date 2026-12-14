@@ -1,4 +1,35 @@
 {
+  "notificationInbox": {
+    "title": "Automatic tracking",
+    "subtitle": "Card payments from your bank's notifications, waiting for you to confirm.",
+    "androidOnly": "Automatic tracking is only available in the Android app.",
+    "disclosureTitle": "Before you turn this on",
+    "disclosure": {
+      "read": "Kintally will read notifications only from the bank apps you pick below. Other apps are ignored.",
+      "kept": "The amount, merchant and date stay on this phone until you confirm them.",
+      "sent": "Only the transactions you confirm are saved to your household.",
+      "stop": "You can turn this off at any time here or in Android's notification access settings."
+    },
+    "allow": "Allow",
+    "setupTitle": "Setup",
+    "accessGranted": "Notification access granted",
+    "accessMissing": "Notification access not granted",
+    "openAccess": "Open notification access",
+    "banks": "Bank apps",
+    "noBanks": "No banks are supported yet. Support is added bank by bank from real notifications.",
+    "turnOff": "Turn off automatic tracking",
+    "accountsTitle": "Accounts",
+    "accountsHint": "Choose the account each bank app's payments belong to.",
+    "accountPlaceholder": "Choose an account",
+    "needsAccount": "{{count}} waiting for an account",
+    "empty": "Nothing to review.",
+    "confirm": "Confirm {{count}}",
+    "dismiss": "Dismiss selected and blocked",
+    "imported": "{{count}} transactions added",
+    "undone": "Import undone",
+    "undo": "Undo",
+    "currencyMismatch": "In another currency than the account. Add it manually."
+  },
   "cookieConsent": {
     "bannerLabel": "Cookie and storage preferences",
     "title": "Your privacy choices",
