@@ -1706,6 +1706,14 @@ export default function TransactionsScreen() {
     <Page
       title={t("transactions.title")}
       subtitle={t("transactions.subtitle")}
+      actions={
+        <Button
+          variant="secondary"
+          icon="document-text-outline"
+          label={t("statementImport.open")}
+          onPress={() => router.push("/import-statement")}
+        />
+      }
       scrollViewProps={{
         onScroll: handleTransactionsScroll,
         scrollEventThrottle: 16,

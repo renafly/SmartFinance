@@ -2457,5 +2457,72 @@
   "monthSwitcher": {
     "previous": "Previous month",
     "next": "Next month"
+  },
+  "statementImport": {
+    "open": "Import statement",
+    "title": "Import statement",
+    "subtitle": "Bring in transactions from a bank statement PDF",
+    "account": "Account",
+    "accountPlaceholder": "Choose the account this statement belongs to",
+    "chooseFile": "Choose PDF",
+    "supported": "Supported: Trade Republic",
+    "analyzing": "Reading the statement…",
+    "overview": "{{bank}} · {{start}} – {{end}}",
+    "opening": "Opening balance",
+    "closing": "Closing balance",
+    "selectedCount": "{{selected}} of {{total}} selected",
+    "income": "Income",
+    "expenses": "Expenses",
+    "investments": "Investments",
+    "net": "Expected movement",
+    "status": {
+      "ready": "Ready to import",
+      "exact_duplicate": "Already imported",
+      "probable_duplicate": "Possible duplicate",
+      "reposition": "Covered by replenishment",
+      "own_transfer": "Your own transfer",
+      "invalid": "Cannot import"
+    },
+    "kind": {
+      "income": "Income",
+      "expense": "Expense",
+      "transferTo": "Transfer to {{account}}",
+      "transferFrom": "Transfer from {{account}}",
+      "anInvestmentAccount": "your investment account"
+    },
+    "coveredByRun": "Covered by replenishment “{{title}}”",
+    "coveredOn": "Covered by replenishment on {{date}}",
+    "matched": "Matches “{{title}}” · {{date}} · {{amount}}",
+    "rowLabel": "{{title}}, {{amount}}, {{status}}",
+    "investmentAccount": "Investment account",
+    "investmentPlaceholder": "Choose where ETF transfers go",
+    "investmentHint": "ETF purchases and sales are saved as transfers between this statement's account and the investment account.",
+    "confirm": "Import {{count}} transactions",
+    "imported": "{{count}} transactions imported",
+    "undo": "Undo import",
+    "undone": "Import undone",
+    "viewTransactions": "View transactions",
+    "importAnother": "Import another file",
+    "reasons": {
+      "nothing_selected": "Select at least one transaction",
+      "locked_row_selected": "Some selected rows can't be imported",
+      "investment_account_required": "Choose an investment account, or untick the ETF rows",
+      "investment_account_same_as_statement": "The investment account must differ from the statement's account"
+    },
+    "errors": {
+      "unsupported_format": "This statement format isn't supported yet.",
+      "pdf_unreadable": "This PDF can't be read. It may be password-protected or damaged.",
+      "file_too_large": "The file is larger than 10 MB.",
+      "balance_mismatch": "The statement's balances don't add up, so nothing was imported. Try downloading the statement again.",
+      "no_transactions": "This statement has no transactions.",
+      "malformed": "This statement couldn't be read reliably, so nothing was imported.",
+      "network_error": "Couldn't reach the server. Check your connection and try again.",
+      "already_imported": "Some of these transactions were already imported. Analyze the file again.",
+      "invalid_row": "One of the rows couldn't be saved. Analyze the file again.",
+      "invalid_rows": "Nothing to import. Analyze the file again.",
+      "invalid_investment_account": "Choose a different investment account.",
+      "import_batch_modified": "This import can't be undone because some of its transactions were changed afterwards.",
+      "generic": "Something went wrong. Try again."
+    }
   }
 }

@@ -217,6 +217,14 @@ export function ProtectedDrawerLayout() {
           drawerItemStyle: { display: "none" },
         }}
       />
+      {/* Reached from the Transactions screen's "Import statement" action. */}
+      <Drawer.Screen
+        name="import-statement"
+        options={{
+          title: t("statementImport.title"),
+          drawerItemStyle: { display: "none" },
+        }}
+      />
       <Drawer.Screen
         name="diagnostics"
         options={{ title: t("drawer.diagnostics") }}

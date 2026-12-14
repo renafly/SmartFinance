@@ -2457,5 +2457,72 @@
   "monthSwitcher": {
     "previous": "Mês anterior",
     "next": "Mês seguinte"
+  },
+  "statementImport": {
+    "open": "Importar extrato",
+    "title": "Importar extrato",
+    "subtitle": "Traz movimentos de um extrato bancário em PDF",
+    "account": "Conta",
+    "accountPlaceholder": "Escolhe a conta a que este extrato pertence",
+    "chooseFile": "Escolher PDF",
+    "supported": "Suportado: Trade Republic",
+    "analyzing": "A ler o extrato…",
+    "overview": "{{bank}} · {{start}} – {{end}}",
+    "opening": "Saldo inicial",
+    "closing": "Saldo final",
+    "selectedCount": "{{selected}} de {{total}} selecionados",
+    "income": "Receitas",
+    "expenses": "Despesas",
+    "investments": "Investimentos",
+    "net": "Movimento esperado",
+    "status": {
+      "ready": "Pronto a importar",
+      "exact_duplicate": "Já importado",
+      "probable_duplicate": "Possível duplicado",
+      "reposition": "Coberto por reposição",
+      "own_transfer": "Transferência tua",
+      "invalid": "Não é possível importar"
+    },
+    "kind": {
+      "income": "Receita",
+      "expense": "Despesa",
+      "transferTo": "Transferência para {{account}}",
+      "transferFrom": "Transferência de {{account}}",
+      "anInvestmentAccount": "a tua conta de investimento"
+    },
+    "coveredByRun": "Coberto pela reposição “{{title}}”",
+    "coveredOn": "Coberto pela reposição de {{date}}",
+    "matched": "Corresponde a “{{title}}” · {{date}} · {{amount}}",
+    "rowLabel": "{{title}}, {{amount}}, {{status}}",
+    "investmentAccount": "Conta de investimento",
+    "investmentPlaceholder": "Escolhe para onde vão as transferências de ETF",
+    "investmentHint": "As compras e vendas de ETF são guardadas como transferências entre a conta deste extrato e a conta de investimento.",
+    "confirm": "Importar {{count}} movimentos",
+    "imported": "{{count}} movimentos importados",
+    "undo": "Anular importação",
+    "undone": "Importação anulada",
+    "viewTransactions": "Ver movimentos",
+    "importAnother": "Importar outro ficheiro",
+    "reasons": {
+      "nothing_selected": "Seleciona pelo menos um movimento",
+      "locked_row_selected": "Algumas linhas selecionadas não podem ser importadas",
+      "investment_account_required": "Escolhe uma conta de investimento ou desmarca as linhas de ETF",
+      "investment_account_same_as_statement": "A conta de investimento tem de ser diferente da conta do extrato"
+    },
+    "errors": {
+      "unsupported_format": "Este formato de extrato ainda não é suportado.",
+      "pdf_unreadable": "Não foi possível ler este PDF. Pode estar protegido por palavra-passe ou danificado.",
+      "file_too_large": "O ficheiro tem mais de 10 MB.",
+      "balance_mismatch": "Os saldos do extrato não batem certo, por isso nada foi importado. Tenta descarregar o extrato novamente.",
+      "no_transactions": "Este extrato não tem movimentos.",
+      "malformed": "Não foi possível ler este extrato com segurança, por isso nada foi importado.",
+      "network_error": "Não foi possível contactar o servidor. Verifica a ligação e tenta novamente.",
+      "already_imported": "Alguns destes movimentos já foram importados. Analisa o ficheiro novamente.",
+      "invalid_row": "Uma das linhas não pôde ser guardada. Analisa o ficheiro novamente.",
+      "invalid_rows": "Nada para importar. Analisa o ficheiro novamente.",
+      "invalid_investment_account": "Escolhe outra conta de investimento.",
+      "import_batch_modified": "Esta importação não pode ser anulada porque alguns movimentos foram alterados depois.",
+      "generic": "Algo correu mal. Tenta novamente."
+    }
   }
 }
