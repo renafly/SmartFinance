@@ -1,0 +1,80 @@
+import { TransactionImportRepository } from './transaction-import.repository';
+import type { ImportTransactionCandidate } from '@/features/transaction-import';
+
+function createQuery(result: { data?: unknown; error?: unknown }) {
+  const query: Record<string, jest.Mock> = {};
+  ['select', 'eq', 'gte', 'lte', 'order', 'limit', 'or', 'is', 'in', 'insert', 'update', 'delete', 'single'].forEach((method) => {
+    query[method] = jest.fn(() => query);
+  });
+  query.then = jest.fn((resolve: (value: unknown) => unknown) => Promise.resolve(resolve({ data: result.data ?? null, error: result.error ?? null })));
+  return query;
+}
+
+function createClient(options: { rpcResult?: { data?: unknown; error?: unknown }; tableResult?: { data?: unknown; error?: unknown } } = {}) {
+  const query = createQuery(options.tableResult ?? {});
+  const client = {
+    from: jest.fn(() => query),
+    rpc: jest.fn(async () => ({ data: options.rpcResult?.data ?? null, error: options.rpcResult?.error ?? null })),
+  };
+  return { client, query, repo: new TransactionImportRepository(client as never) };
+}
+
+const candidate: ImportTransactionCandidate = {
+  sourceRow: 2, title: 'LIDL AGRADECE', amount: 5.07, type: 'expense', transactionDate: '2026-12-06', notes: null,
+  categoryName: 'Groceries', categoryId: 'cat-1', investment: false, sourceFingerprint: 'tr|2026-12-06|5.07|expense|lidl agradece|18331.16',
+};
+
+describe('TransactionImportRepository', () => {
+  it('imports through the import_statement_batch RPC', async () => {
+    const { client, repo } = createClient({ rpcResult: { data: 1 } });
+    await expect(repo.importRows('batch-1', [candidate], 'inv-1')).resolves.toEqual({ data: 1, error: null });
+    expect(client.rpc).toHaveBeenCalledWith('import_statement_batch', {
+      p_batch_id: 'batch-1',
+      p_rows: [{ source_row: 2, fingerprint: candidate.sourceFingerprint, title: 'LIDL AGRADECE', notes: null, amount: 5.07, type: 'expense', transaction_date: '2026-12-06', category_id: 'cat-1', investment: false }],
+      p_investment_account_id: 'inv-1',
+    });
+    expect(client.from).not.toHaveBeenCalled();
+  });
+
+  it('returns the RPC error when the import fails', async () => {
+    const error = { message: 'already_imported' };
+    const { repo } = createClient({ rpcResult: { error } });
+    await expect(repo.importRows('batch-1', [candidate], null)).resolves.toEqual({ data: null, error });
+  });
+
+  it('undoes an import through the rollback_import_batch RPC', async () => {
+    const { client, repo } = createClient({ rpcResult: { data: 3 } });
+    await expect(repo.rollbackBatch('batch-1')).resolves.toEqual({ data: 3, error: null });
+    expect(client.rpc).toHaveBeenCalledWith('rollback_import_batch', { p_batch_id: 'batch-1' });
+  });
+
+  it('includes transfer legs and replenished expenses in duplicate candidates', async () => {
+    const { query, repo } = createClient({ tableResult: { data: [
+      { id: 't1', account_id: 'cgd', original_account_id: 'tr', title: 'Pet food', amount: '112.47', type: 'expense', transaction_date: '2026-12-08T00:00:00+00:00', import_fingerprint: null },
+    ] } });
+    const result = await repo.listDuplicateCandidates('hh-1', 'tr', '2026-11-28', '2026-12-16');
+    expect(query.or).toHaveBeenCalledWith('account_id.eq.tr,original_account_id.eq.tr');
+    expect(query.is).not.toHaveBeenCalled();
+    expect(query.eq).not.toHaveBeenCalledWith('account_id', 'tr');
+    expect(result.data).toEqual([{ id: 't1', accountId: 'cgd', originalAccountId: 'tr', title: 'Pet food', amount: 112.47, type: 'expense', transactionDate: '2026-12-08T00:00:00+00:00', importFingerprint: null }]);
+  });
+
+  it('lists confirmed replenishment runs that covered the account', async () => {
+    const { client, query, repo } = createClient({ tableResult: { data: [
+      { id: 'run-1', title: 'Dezembro', confirmed_at: '2026-12-10T10:00:00Z',
+        sources: [{ pot_id: null, resolved_account_id: 'cgd', amount: '284.98' }],
+        transactions: [{ account_id: 'tr', amount: '284.98', new_sources: [{ source_type: 'account', account_id: 'cgd', pot_id: null, amount: 284.98 }] }] },
+      { id: 'run-2', title: null, confirmed_at: '2026-12-11T10:00:00Z', sources: [], transactions: [] },
+    ] } });
+    const result = await repo.listRepositionRuns('hh-1', 'tr', '2026-11-24', '2026-12-20');
+    expect(client.from).toHaveBeenCalledWith('replenishment_runs');
+    expect(query.eq).toHaveBeenCalledWith('household_id', 'hh-1');
+    expect(query.eq).toHaveBeenCalledWith('status', 'confirmed');
+    expect(query.eq).toHaveBeenCalledWith('transactions.account_id', 'tr');
+    expect(query.gte).toHaveBeenCalledWith('confirmed_at', '2026-11-24');
+    expect(query.lte).toHaveBeenCalledWith('confirmed_at', '2026-12-20');
+    expect(result.data).toEqual([{ runId: 'run-1', runTitle: 'Dezembro', confirmedAt: '2026-12-10T10:00:00Z',
+      sources: [{ pot_id: null, resolved_account_id: 'cgd', amount: 284.98 }],
+      transactions: [{ account_id: 'tr', amount: 284.98, new_sources: [{ source_type: 'account', account_id: 'cgd', pot_id: null, amount: 284.98 }] }] }]);
+  });
+});
