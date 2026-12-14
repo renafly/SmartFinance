@@ -14,6 +14,8 @@ export type ImportBatchRow = {
 
 type Client = SupabaseClient<Database>;
 
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
 /** `to` arguments are inclusive calendar days (YYYY-MM-DD); timestamps later that day must still match. */
 function nextDay(date: string): string {
   const value = new Date(`${date.slice(0, 10)}T00:00:00Z`);
@@ -34,6 +36,8 @@ export class TransactionImportRepository {
 
   /** Transactions a statement row could duplicate: on the account (transfer legs included) or moved off it by a replenishment. */
   async listDuplicateCandidates(householdId: string, accountId: string, from: string, to: string): Promise<RepoResult<ExistingTransactionMatch[]>> {
+    // The id is interpolated into a PostgREST filter string, so only a UUID may get there.
+    if (!UUID.test(accountId)) return { data: null, error: new Error('invalid_account_id') };
     const { data, error } = await table(this.client, 'transactions').select('id, account_id, original_account_id, title, amount, type, transaction_date, import_fingerprint').eq('household_id', householdId).or(`account_id.eq.${accountId},original_account_id.eq.${accountId}`).gte('transaction_date', from).lt('transaction_date', nextDay(to)).order('transaction_date', { ascending: false }).limit(2000);
     if (error) return { data: null, error };
     return { data: ((data ?? []) as any[]).map((row) => ({ id: row.id, accountId: row.account_id, originalAccountId: row.original_account_id, title: row.title, amount: Number(row.amount), type: row.type, transactionDate: row.transaction_date, importFingerprint: row.import_fingerprint })), error: null };

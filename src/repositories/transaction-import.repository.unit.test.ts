@@ -19,6 +19,8 @@ function createClient(options: { rpcResult?: { data?: unknown; error?: unknown }
   return { client, query, repo: new TransactionImportRepository(client as never) };
 }
 
+const TR = '3f2b8c1e-5d4a-4e7b-9c6d-2a1f0e9b8c7d';
+
 const candidate: ImportTransactionCandidate = {
   sourceRow: 2, title: 'LIDL AGRADECE', amount: 5.07, type: 'expense', transactionDate: '2026-12-06', notes: null,
   categoryName: 'Groceries', categoryId: 'cat-1', investment: false, sourceFingerprint: 'tr|2026-12-06|5.07|expense|lidl agradece|18331.16',
@@ -50,17 +52,24 @@ describe('TransactionImportRepository', () => {
 
   it('includes transfer legs and replenished expenses in duplicate candidates', async () => {
     const { query, repo } = createClient({ tableResult: { data: [
-      { id: 't1', account_id: 'cgd', original_account_id: 'tr', title: 'Pet food', amount: '112.47', type: 'expense', transaction_date: '2026-12-08T00:00:00+00:00', import_fingerprint: null },
+      { id: 't1', account_id: 'cgd', original_account_id: TR, title: 'Pet food', amount: '112.47', type: 'expense', transaction_date: '2026-12-08T00:00:00+00:00', import_fingerprint: null },
     ] } });
-    const result = await repo.listDuplicateCandidates('hh-1', 'tr', '2026-11-28', '2026-12-16');
-    expect(query.or).toHaveBeenCalledWith('account_id.eq.tr,original_account_id.eq.tr');
+    const result = await repo.listDuplicateCandidates('hh-1', TR, '2026-11-28', '2026-12-16');
+    expect(query.or).toHaveBeenCalledWith(`account_id.eq.${TR},original_account_id.eq.${TR}`);
     expect(query.is).not.toHaveBeenCalled();
     // `to` is an inclusive calendar day: a manual entry late on that day must still be found.
     expect(query.gte).toHaveBeenCalledWith('transaction_date', '2026-11-28');
     expect(query.lt).toHaveBeenCalledWith('transaction_date', '2026-12-17');
     expect(query.lte).not.toHaveBeenCalled();
-    expect(query.eq).not.toHaveBeenCalledWith('account_id', 'tr');
-    expect(result.data).toEqual([{ id: 't1', accountId: 'cgd', originalAccountId: 'tr', title: 'Pet food', amount: 112.47, type: 'expense', transactionDate: '2026-12-08T00:00:00+00:00', importFingerprint: null }]);
+    expect(query.eq).not.toHaveBeenCalledWith('account_id', TR);
+    expect(result.data).toEqual([{ id: 't1', accountId: 'cgd', originalAccountId: TR, title: 'Pet food', amount: 112.47, type: 'expense', transactionDate: '2026-12-08T00:00:00+00:00', importFingerprint: null }]);
+  });
+
+  it('refuses an account id that is not a UUID before building the filter', async () => {
+    const { client, repo } = createClient({ tableResult: { data: [] } });
+    const result = await repo.listDuplicateCandidates('hh-1', 'tr,household_id.neq.x', '2026-11-28', '2026-12-16');
+    expect(result.error).toEqual(expect.objectContaining({ message: 'invalid_account_id' }));
+    expect(client.from).not.toHaveBeenCalled();
   });
 
   it('lists confirmed replenishment runs that covered the account', async () => {
