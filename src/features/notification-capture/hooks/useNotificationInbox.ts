@@ -41,13 +41,15 @@ export function useNotificationInbox({ householdId, userId, accounts }: { househ
   }, [scope]);
 
   const sync = useCallback(() => {
+    // Until auth has loaded, the scope is incomplete: draining now would file items under the wrong key and lose them.
+    if (!householdId || !userId) return;
     setState(loadCaptureState(scope));
     if (!NotificationCapture) return;
     const { pending, handled } = pendingFromCaptured(NotificationCapture.readCaptured(), notificationParsers);
     if (pending.length > 0) mutate((current) => mergePending(current, pending));
     if (handled.length > 0) NotificationCapture.removeCaptured(handled.map(captureId));
     setStatus(NotificationCapture.getStatus());
-  }, [mutate, scope]);
+  }, [householdId, mutate, scope, userId]);
 
   useEffect(sync, [sync]);
 
