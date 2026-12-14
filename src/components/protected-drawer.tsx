@@ -218,6 +218,14 @@ export function ProtectedDrawerLayout() {
         }}
       />
       {/* Reached from the Transactions screen's "Import statement" action. */}
+      {/* Reached from Settings → Automatic tracking (Android, feature flag). */}
+      <Drawer.Screen
+        name="notification-inbox"
+        options={{
+          title: t("notificationInbox.title"),
+          drawerItemStyle: { display: "none" },
+        }}
+      />
       <Drawer.Screen
         name="import-statement"
         options={{

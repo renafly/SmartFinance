@@ -1,0 +1,125 @@
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useCallback, useEffect, useMemo, useState } from 'react';
+
+import { invalidateHouseholdData } from '@/lib/query-invalidation';
+import { transactionImportRepository } from '@/repositories/transaction-import.repository';
+
+import { NotificationCapture, type CaptureStatus } from '../../../../modules/kintally-notification-capture/src';
+import { buildInboxGroups, captureId, pendingFromCaptured } from '../candidates';
+import { notificationParsers } from '../registry';
+import { emptyCaptureState, loadCaptureState, mergePending, removePending, saveCaptureState, type CaptureState } from '../store';
+import type { PendingCapture } from '../types';
+
+type AccountLike = { id: string; currency: string };
+
+function unwrap<T>(result: { data: T | null; error: unknown }): T {
+  if (result.error) throw result.error;
+  return result.data as T;
+}
+
+function shiftDays(date: string, days: number): string {
+  const value = new Date(`${date}T00:00:00Z`);
+  value.setUTCDate(value.getUTCDate() + days);
+  return value.toISOString().slice(0, 10);
+}
+
+/**
+ * Device-side inbox: drains the native capture log through the parsers into a pending list (on this phone only),
+ * classifies pending items against existing transactions, and confirms them through the statement-import RPC.
+ */
+export function useNotificationInbox({ householdId, userId, accounts }: { householdId: string; userId: string; accounts: AccountLike[] }) {
+  const queryClient = useQueryClient();
+  const scope = `${userId}:${householdId}`;
+  const [state, setState] = useState<CaptureState>(() => loadCaptureState(scope));
+  const [status, setStatus] = useState<CaptureStatus | null>(null);
+
+  // Always read-modify-write the stored copy, and persist before touching the native log.
+  const mutate = useCallback((change: (current: CaptureState) => CaptureState) => {
+    const next = change(loadCaptureState(scope));
+    saveCaptureState(scope, next);
+    setState(next);
+  }, [scope]);
+
+  const sync = useCallback(() => {
+    setState(loadCaptureState(scope));
+    if (!NotificationCapture) return;
+    const { pending, handled } = pendingFromCaptured(NotificationCapture.readCaptured(), notificationParsers);
+    if (pending.length > 0) mutate((current) => mergePending(current, pending));
+    if (handled.length > 0) NotificationCapture.removeCaptured(handled.map(captureId));
+    setStatus(NotificationCapture.getStatus());
+  }, [mutate, scope]);
+
+  useEffect(sync, [sync]);
+
+  const currencyByAccount = useMemo(() => Object.fromEntries(accounts.map((account) => [account.id, account.currency])), [accounts]);
+  const mapped = useMemo(() => buildInboxGroups({ pending: state.pending, accountByPackage: state.accounts, currencyByAccount, existingByAccount: {} }), [state, currencyByAccount]);
+
+  // One duplicate-candidate window per account, covering its pending dates ±3 days (same rule as statements).
+  const windows = mapped.groups.map((group) => ({
+    accountId: group.accountId,
+    from: shiftDays(group.items[0].date, -3),
+    to: shiftDays(group.items[group.items.length - 1].date, 3),
+  }));
+  const existingQuery = useQuery({
+    queryKey: ['notification-inbox', 'existing', householdId, windows],
+    enabled: !!householdId && windows.length > 0,
+    queryFn: async () => Object.fromEntries(await Promise.all(windows.map(async (w) =>
+      [w.accountId, unwrap(await transactionImportRepository.listDuplicateCandidates(householdId, w.accountId, w.from, w.to))] as const,
+    ))),
+  });
+
+  const inbox = useMemo(
+    () => (existingQuery.data
+      ? buildInboxGroups({ pending: state.pending, accountByPackage: state.accounts, currencyByAccount, existingByAccount: existingQuery.data })
+      : { groups: [], unmapped: mapped.unmapped }),
+    [existingQuery.data, state, currencyByAccount, mapped.unmapped],
+  );
+
+  const confirmMutation = useMutation({
+    mutationFn: async ({ accountId, ids }: { accountId: string; ids: string[] }) => {
+      const group = inbox.groups.find((candidate) => candidate.accountId === accountId);
+      if (!group) throw new Error('nothing_to_import');
+      const chosen = new Set(ids);
+      const picked = group.rows.flatMap((row, index) => (chosen.has(group.items[index].id) && row.status !== 'exact_duplicate' && row.status !== 'invalid' && row.status !== 'reposition' && row.candidate ? [{ row, item: group.items[index] }] : []));
+      if (picked.length === 0) throw new Error('nothing_selected');
+      const today = new Date().toISOString().slice(0, 10);
+      const batch = unwrap(await transactionImportRepository.createBatch({
+        householdId,
+        accountId,
+        createdBy: userId,
+        fileName: `Notifications ${today}`,
+        totalRows: group.rows.length,
+        mapping: { source: 'android_notification', parsers: [...new Set(picked.map(({ item }) => item.parserId))] },
+      }));
+      const imported = unwrap(await transactionImportRepository.importRows(batch.id, picked.map(({ row }) => row.candidate!), null));
+      const items = picked.map(({ item }) => item);
+      mutate((current) => removePending(current, items.map((item) => item.id)));
+      return { batchId: batch.id, imported, items };
+    },
+    onSuccess: () => invalidateHouseholdData(queryClient),
+  });
+
+  const undoMutation = useMutation({
+    mutationFn: async ({ batchId, items }: { batchId: string; items: PendingCapture[] }) => {
+      unwrap(await transactionImportRepository.rollbackBatch(batchId));
+      mutate((current) => mergePending(current, items));
+    },
+    onSuccess: () => invalidateHouseholdData(queryClient),
+  });
+
+  return {
+    state,
+    status,
+    inbox,
+    isLoading: existingQuery.isLoading,
+    sync,
+    consent: () => mutate((current) => ({ ...current, consentAt: Date.now() })),
+    turnOff: () => mutate(() => emptyCaptureState()),
+    mapAccount: (packageName: string, accountId: string) => mutate((current) => ({ ...current, accounts: { ...current.accounts, [packageName]: accountId } })),
+    dismiss: (ids: string[]) => mutate((current) => removePending(current, ids)),
+    confirm: confirmMutation.mutateAsync,
+    isConfirming: confirmMutation.isPending,
+    undo: undoMutation.mutateAsync,
+    isUndoing: undoMutation.isPending,
+  };
+}
