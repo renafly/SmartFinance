@@ -2,6 +2,7 @@
 // parsing a statement happens on the client (src/features/transaction-import/statements).
 // The file is only held in memory for this request and is never stored or logged.
 import { getDocumentProxy } from "npm:unpdf@3.1.0";
+import { createClient } from "npm:@supabase/supabase-js@2.108.2";
 
 const MAX_BYTES = 10 * 1024 * 1024;
 
@@ -92,6 +93,17 @@ Deno.serve(async (req) => {
   const cors = getCorsHeaders(req);
   if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
   if (req.method !== "POST") return json(405, { error: "method_not_allowed" }, cors);
+
+  // verify_jwt is off (config.toml) so CORS preflights reach this function; authenticate here instead.
+  const supabaseUrl = Deno.env.get("SUPABASE_URL");
+  const supabaseAnonKey = Deno.env.get("SUPABASE_ANON_KEY");
+  if (!supabaseUrl || !supabaseAnonKey) return json(500, { error: "not_configured" }, cors);
+  const authHeader = req.headers.get("Authorization");
+  if (!authHeader?.startsWith("Bearer ")) return json(401, { error: "unauthorized" }, cors);
+  const { data: userData, error: userError } = await createClient(supabaseUrl, supabaseAnonKey, {
+    global: { headers: { Authorization: authHeader } },
+  }).auth.getUser();
+  if (userError || !userData.user) return json(401, { error: "unauthorized" }, cors);
 
   const contentType = req.headers.get("Content-Type")?.split(";")[0].trim().toLowerCase();
   if (contentType !== "application/pdf") return json(400, { error: "unsupported_media_type" }, cors);

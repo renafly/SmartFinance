@@ -388,6 +388,9 @@ verify_jwt = false
 [functions.purge-read-notifications]
 verify_jwt = false
 
+[functions.extract-pdf-text]
+verify_jwt = false
+
 # [edge_runtime.secrets]
 # secret_key = "env(SECRET_VALUE)"
 
