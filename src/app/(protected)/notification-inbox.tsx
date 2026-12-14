@@ -5,7 +5,7 @@ import { useTranslation } from 'react-i18next';
 
 import { GroupedAccountSelect } from '@/components/grouped-account-select';
 import { Button, Card, Page, Section } from '@/components/migrated-page';
-import { useAccountsWithBalances } from '@/features/accounts/hooks/useAccounts';
+import { useAccounts } from '@/features/accounts/hooks/useAccounts';
 import { useHouseholdMemberDetails } from '@/features/households/hooks';
 import { CaptureSetupCard } from '@/features/notification-capture/components/CaptureSetupCard';
 import { useNotificationInbox } from '@/features/notification-capture/hooks/useNotificationInbox';
@@ -41,11 +41,11 @@ function Inbox() {
   const { t } = useTranslation('common');
   const { colors } = useTheme();
   const { householdId, profile } = useAuth();
-  const allAccounts = (useAccountsWithBalances().data ?? []) as any[];
+  const allAccounts = useAccounts().data ?? [];
   const members = (useHouseholdMemberDetails().data ?? []).filter((member) => member.status === 'accepted');
   // Personal accounts of other members are never offered (ownership is enforced in app flows).
   const accounts = useMemo(
-    () => allAccounts.filter((account) => !account.is_archived && (!account.owner_profile_id || account.owner_profile_id === profile?.id)),
+    () => allAccounts.filter((account) => !account.owner_profile_id || account.owner_profile_id === profile?.id),
     [allAccounts, profile?.id],
   );
   const inbox = useNotificationInbox({ householdId: householdId ?? '', userId: profile?.id ?? '', accounts });
