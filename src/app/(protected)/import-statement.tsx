@@ -172,7 +172,16 @@ export default function ImportStatementScreen() {
             </Text>
           </Card>
 
-          {hasSelectedInvestment ? (
+          {hasSelectedInvestment && investmentAccounts.length === 0 ? (
+            <Card>
+              <Text style={mutedStyle}>{t('statementImport.noInvestmentAccounts')}</Text>
+              <View style={styles.actions}>
+                <Button variant="secondary" label={t('drawer.accounts')} onPress={() => router.push('/accounts')} />
+              </View>
+            </Card>
+          ) : null}
+
+          {hasSelectedInvestment && investmentAccounts.length > 0 ? (
             <Card>
               <GroupedAccountSelect
                 label={t('statementImport.investmentAccount')}

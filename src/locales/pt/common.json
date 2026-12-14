@@ -2497,6 +2497,7 @@
     "investmentAccount": "Conta de investimento",
     "investmentPlaceholder": "Escolhe para onde vão as transferências de ETF",
     "investmentHint": "As compras e vendas de ETF são guardadas como transferências entre a conta deste extrato e a conta de investimento.",
+    "noInvestmentAccounts": "Ainda não tens uma conta de investimento. Cria uma em Contas, ou desmarca as linhas de ETF.",
     "confirm": "Importar {{count}} movimentos",
     "imported": "{{count}} movimentos importados",
     "undo": "Anular importação",

@@ -2497,6 +2497,7 @@
     "investmentAccount": "Investment account",
     "investmentPlaceholder": "Choose where ETF transfers go",
     "investmentHint": "ETF purchases and sales are saved as transfers between this statement's account and the investment account.",
+    "noInvestmentAccounts": "You don't have an investment account yet. Create one in Accounts, or untick the ETF rows.",
     "confirm": "Import {{count}} transactions",
     "imported": "{{count}} transactions imported",
     "undo": "Undo import",
