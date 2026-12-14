@@ -21,11 +21,7 @@ class KintallyNotificationCaptureModule : Module() {
     Function("isAccessGranted") { isAccessGranted() }
 
     Function("openAccessSettings") {
-      context.packageManager.setComponentEnabledSetting(
-        ComponentName(context, CaptureListenerService::class.java),
-        PackageManager.COMPONENT_ENABLED_STATE_ENABLED,
-        PackageManager.DONT_KILL_APP,
-      )
+      setListenerEnabled(true)
       context.startActivity(Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
     }
 
@@ -33,6 +29,8 @@ class KintallyNotificationCaptureModule : Module() {
 
     Function("setAllowedPackages") { packages: List<String> ->
       store.allowedPackages = packages.toSet()
+      // Nothing allowlisted (e.g. "Turn off"): stop the listener so it no longer even records which apps notify.
+      if (packages.isEmpty()) setListenerEnabled(false)
     }
 
     Function("getSeenPackages") { store.seenPackages }
@@ -52,6 +50,14 @@ class KintallyNotificationCaptureModule : Module() {
     Function("clearCaptured") { store.clear() }
 
     Function("removeCaptured") { ids: List<String> -> store.remove(ids.toSet()) }
+  }
+
+  private fun setListenerEnabled(enabled: Boolean) {
+    context.packageManager.setComponentEnabledSetting(
+      ComponentName(context, CaptureListenerService::class.java),
+      if (enabled) PackageManager.COMPONENT_ENABLED_STATE_ENABLED else PackageManager.COMPONENT_ENABLED_STATE_DISABLED,
+      PackageManager.DONT_KILL_APP,
+    )
   }
 
   private fun isAccessGranted(): Boolean {
