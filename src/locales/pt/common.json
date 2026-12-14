@@ -117,6 +117,22 @@
     "openMenu": "Abrir menu"
   },
   "diagnostics": {
+    "capture": {
+      "title": "Captura de notificações bancárias",
+      "subtitle": "Só Android. Recolhe notificações das apps bancárias que escolher, apenas neste telemóvel, para criar leitores a partir de exemplos reais.",
+      "accessGranted": "Acesso às notificações concedido",
+      "accessMissing": "Acesso às notificações não concedido",
+      "lastEvent": "Última captura: {{value}}",
+      "never": "nunca",
+      "openSettings": "Abrir acesso às notificações",
+      "refresh": "Atualizar",
+      "apps": "Apps bancárias",
+      "appsHint": "Apps que publicaram uma notificação recentemente. Toque nas suas apps bancárias para as capturar; o conteúdo das outras apps nunca é lido.",
+      "captured": "Capturadas ({{count}})",
+      "empty": "Ainda não há capturas.",
+      "share": "Partilhar exemplos",
+      "clear": "Limpar capturas"
+    },
     "markAsSeen": "Marcar como visto",
     "title": "Diagnóstico de lançamento",
     "subtitle": "Verifique a configuração de produção antes de publicar ou partilhar links.",

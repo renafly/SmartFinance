@@ -14,6 +14,8 @@ import { useToast } from "@/providers/ToastProvider";
 import { notificationsService } from "@/features/notifications/services/notifications.service";
 import { registerWebPushDevice } from "@/features/notifications/web-push";
 import { useWhatsNew } from "@/features/releases";
+import { CaptureDebugSection } from "@/features/notification-capture/components/CaptureDebugSection";
+import { NotificationCapture } from "../../../modules/kintally-notification-capture/src";
 import { supabase } from "@/shared/lib/supabase/client";
 import { useTheme } from "@/theme/ThemeProvider";
 import { radius } from "@/theme/radius";
@@ -598,6 +600,8 @@ export default function DiagnosticsScreen() {
           </Pressable>
         </Section>
       </Card>
+
+      <CaptureDebugSection capture={NotificationCapture} />
     </Page>
   );
 }

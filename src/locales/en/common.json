@@ -117,6 +117,22 @@
     "openMenu": "Open menu"
   },
   "diagnostics": {
+    "capture": {
+      "title": "Bank notification capture",
+      "subtitle": "Android only. Collects notifications from the bank apps you pick, on this phone only, so parsers can be built from real samples.",
+      "accessGranted": "Notification access granted",
+      "accessMissing": "Notification access not granted",
+      "lastEvent": "Last capture: {{value}}",
+      "never": "never",
+      "openSettings": "Open notification access",
+      "refresh": "Refresh",
+      "apps": "Bank apps",
+      "appsHint": "Apps that posted a notification recently. Tap your bank apps to capture them; other apps' content is never read.",
+      "captured": "Captured ({{count}})",
+      "empty": "Nothing captured yet.",
+      "share": "Share samples",
+      "clear": "Clear captured"
+    },
     "markAsSeen": "Mark as seen",
     "title": "Release diagnostics",
     "subtitle": "Check the production setup before deploying or sharing links.",
