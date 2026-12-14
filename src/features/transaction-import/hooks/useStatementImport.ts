@@ -37,6 +37,7 @@ export function useStatementImport({ householdId, userId }: { householdId: strin
   const [error, setError] = useState<string | null>(null);
   const [isAnalyzing, setIsAnalyzing] = useState(false);
   // Kept across failed confirms so a retry reuses the same batch (the RPC is idempotent per batch).
+  // shortcut: a batch left in 'preview' by a confirm that fails and is never retried is not cleaned up (it holds no transactions); add a cleanup job if import history shows clutter.
   const batchIdRef = useRef<string | null>(null);
 
   const analyze = useCallback(

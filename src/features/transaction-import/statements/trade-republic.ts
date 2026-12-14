@@ -32,6 +32,7 @@ function joinText(items: PdfTextItem[]): string {
 }
 
 /** Every euro amount in the items, with its estimated horizontal extent (an item may hold several). */
+// shortcut: positions inside a merged item assume equal character widths; fine for TR's PDFs (guarded by the 2pt margin and the balance check), revisit if a parser needs exact glyph positions.
 function amountsIn(items: PdfTextItem[]): Amount[] {
   return [...items].sort(byPosition).flatMap((item) =>
     [...item.str.matchAll(AMOUNT)].map((match) => {
