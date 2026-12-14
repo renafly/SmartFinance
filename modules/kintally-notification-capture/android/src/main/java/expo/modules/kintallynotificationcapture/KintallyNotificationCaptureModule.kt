@@ -50,6 +50,8 @@ class KintallyNotificationCaptureModule : Module() {
     Function("readCaptured") { store.read() }
 
     Function("clearCaptured") { store.clear() }
+
+    Function("removeCaptured") { ids: List<String> -> store.remove(ids.toSet()) }
   }
 
   private fun isAccessGranted(): Boolean {

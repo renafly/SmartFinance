@@ -39,11 +39,21 @@ class CaptureStore(context: Context) {
       .put("text", text ?: "")
       .put("postedAt", postedAt)
       .put("key", key)
-    val lines = CaptureFilter.trimToLast(readLines() + entry.toString(), MAX_ENTRIES)
-    val tmp = File(file.parentFile, "${file.name}.tmp")
-    tmp.writeText(lines.joinToString("\n", postfix = "\n"))
-    tmp.renameTo(file)
+    write(CaptureFilter.trimToLast(readLines() + entry.toString(), MAX_ENTRIES))
     lastEventAt = postedAt
+  }
+
+  /** Removes entries by `key|postedAt` once the app has parsed them, so raw bank text does not linger. */
+  fun remove(ids: Set<String>) = synchronized(LOCK) {
+    write(readLines().filterNot { line ->
+      runCatching { JSONObject(line).let { "${it.getString("key")}|${it.getLong("postedAt")}" } in ids }.getOrDefault(false)
+    })
+  }
+
+  private fun write(lines: List<String>) {
+    val tmp = File(file.parentFile, "${file.name}.tmp")
+    tmp.writeText(if (lines.isEmpty()) "" else lines.joinToString("\n", postfix = "\n"))
+    tmp.renameTo(file)
   }
 
   fun read(): List<Map<String, Any>> = synchronized(LOCK) {

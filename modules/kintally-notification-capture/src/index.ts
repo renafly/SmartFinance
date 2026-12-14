@@ -26,6 +26,8 @@ export declare class NotificationCaptureModule extends NativeModule {
   getStatus(): CaptureStatus;
   readCaptured(): CapturedNotification[];
   clearCaptured(): void;
+  /** Removes entries by `${key}|${postedAt}`. */
+  removeCaptured(ids: string[]): void;
 }
 
 /** Android only; `null` on web and iOS. */
