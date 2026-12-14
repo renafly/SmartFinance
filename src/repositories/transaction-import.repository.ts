@@ -13,6 +13,13 @@ export type ImportBatchRow = {
 };
 
 type Client = SupabaseClient<Database>;
+
+/** `to` arguments are inclusive calendar days (YYYY-MM-DD); timestamps later that day must still match. */
+function nextDay(date: string): string {
+  const value = new Date(`${date.slice(0, 10)}T00:00:00Z`);
+  value.setUTCDate(value.getUTCDate() + 1);
+  return value.toISOString().slice(0, 10);
+}
 const table = (client: Client, name: string) => (client as unknown as { from: (tableName: string) => any }).from(name);
 // The statement-import RPCs are not in the generated Database types yet.
 const rpc = (client: Client, fn: string, args: object) => (client as unknown as { rpc: (f: string, a: object) => any }).rpc(fn, args);
@@ -27,7 +34,7 @@ export class TransactionImportRepository {
 
   /** Transactions a statement row could duplicate: on the account (transfer legs included) or moved off it by a replenishment. */
   async listDuplicateCandidates(householdId: string, accountId: string, from: string, to: string): Promise<RepoResult<ExistingTransactionMatch[]>> {
-    const { data, error } = await table(this.client, 'transactions').select('id, account_id, original_account_id, title, amount, type, transaction_date, import_fingerprint').eq('household_id', householdId).or(`account_id.eq.${accountId},original_account_id.eq.${accountId}`).gte('transaction_date', from).lte('transaction_date', to).order('transaction_date', { ascending: false }).limit(2000);
+    const { data, error } = await table(this.client, 'transactions').select('id, account_id, original_account_id, title, amount, type, transaction_date, import_fingerprint').eq('household_id', householdId).or(`account_id.eq.${accountId},original_account_id.eq.${accountId}`).gte('transaction_date', from).lt('transaction_date', nextDay(to)).order('transaction_date', { ascending: false }).limit(2000);
     if (error) return { data: null, error };
     return { data: ((data ?? []) as any[]).map((row) => ({ id: row.id, accountId: row.account_id, originalAccountId: row.original_account_id, title: row.title, amount: Number(row.amount), type: row.type, transactionDate: row.transaction_date, importFingerprint: row.import_fingerprint })), error: null };
   }
@@ -36,7 +43,7 @@ export class TransactionImportRepository {
   async listRepositionRuns(householdId: string, accountId: string, from: string, to: string): Promise<RepoResult<RepositionRunInput[]>> {
     const { data, error } = await table(this.client, 'replenishment_runs')
       .select('id, title, confirmed_at, sources:replenishment_run_sources(pot_id, resolved_account_id, amount), transactions:replenishment_run_transactions(account_id, amount, new_sources)')
-      .eq('household_id', householdId).eq('status', 'confirmed').gte('confirmed_at', from).lte('confirmed_at', to)
+      .eq('household_id', householdId).eq('status', 'confirmed').gte('confirmed_at', from).lt('confirmed_at', nextDay(to))
       .eq('transactions.account_id', accountId);
     if (error) return { data: null, error };
     const runs = ((data ?? []) as any[]).filter((run) => (run.transactions ?? []).length > 0).map((run): RepositionRunInput => ({

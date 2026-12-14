@@ -3,7 +3,7 @@ import type { ImportTransactionCandidate } from '@/features/transaction-import';
 
 function createQuery(result: { data?: unknown; error?: unknown }) {
   const query: Record<string, jest.Mock> = {};
-  ['select', 'eq', 'gte', 'lte', 'order', 'limit', 'or', 'is', 'in', 'insert', 'update', 'delete', 'single'].forEach((method) => {
+  ['select', 'eq', 'gte', 'lte', 'lt', 'order', 'limit', 'or', 'is', 'in', 'insert', 'update', 'delete', 'single'].forEach((method) => {
     query[method] = jest.fn(() => query);
   });
   query.then = jest.fn((resolve: (value: unknown) => unknown) => Promise.resolve(resolve({ data: result.data ?? null, error: result.error ?? null })));
@@ -55,6 +55,10 @@ describe('TransactionImportRepository', () => {
     const result = await repo.listDuplicateCandidates('hh-1', 'tr', '2026-11-28', '2026-12-16');
     expect(query.or).toHaveBeenCalledWith('account_id.eq.tr,original_account_id.eq.tr');
     expect(query.is).not.toHaveBeenCalled();
+    // `to` is an inclusive calendar day: a manual entry late on that day must still be found.
+    expect(query.gte).toHaveBeenCalledWith('transaction_date', '2026-11-28');
+    expect(query.lt).toHaveBeenCalledWith('transaction_date', '2026-12-17');
+    expect(query.lte).not.toHaveBeenCalled();
     expect(query.eq).not.toHaveBeenCalledWith('account_id', 'tr');
     expect(result.data).toEqual([{ id: 't1', accountId: 'cgd', originalAccountId: 'tr', title: 'Pet food', amount: 112.47, type: 'expense', transactionDate: '2026-12-08T00:00:00+00:00', importFingerprint: null }]);
   });
@@ -72,7 +76,8 @@ describe('TransactionImportRepository', () => {
     expect(query.eq).toHaveBeenCalledWith('status', 'confirmed');
     expect(query.eq).toHaveBeenCalledWith('transactions.account_id', 'tr');
     expect(query.gte).toHaveBeenCalledWith('confirmed_at', '2026-11-24');
-    expect(query.lte).toHaveBeenCalledWith('confirmed_at', '2026-12-20');
+    expect(query.lt).toHaveBeenCalledWith('confirmed_at', '2026-12-21');
+    expect(query.lte).not.toHaveBeenCalled();
     expect(result.data).toEqual([{ runId: 'run-1', runTitle: 'Dezembro', confirmedAt: '2026-12-10T10:00:00Z',
       sources: [{ pot_id: null, resolved_account_id: 'cgd', amount: 284.98 }],
       transactions: [{ account_id: 'tr', amount: 284.98, new_sources: [{ source_type: 'account', account_id: 'cgd', pot_id: null, amount: 284.98 }] }] }]);
