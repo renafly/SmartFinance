@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { renderHook } from '@testing-library/react-native';
+import { renderHook, waitFor } from '@testing-library/react-native';
 import type { ReactNode } from 'react';
 
 import { useNotificationInbox } from './useNotificationInbox';
@@ -30,7 +30,26 @@ jest.mock('../registry', () => ({
   }],
 }));
 jest.mock('@/repositories/transaction-import.repository', () => ({
-  transactionImportRepository: { listDuplicateCandidates: jest.fn(async () => ({ data: [], error: null })) },
+  transactionImportRepository: {
+    listDuplicateCandidates: jest.fn(async () => ({ data: [], error: null })),
+    listRepositionRuns: jest.fn(async () => ({ data: [], error: null })),
+  },
+}));
+jest.mock('@/repositories/transaction-automation.repository', () => ({
+  transactionAutomationRepository: { listActiveRules: jest.fn(async () => ({ data: [], error: null })) },
+}));
+jest.mock('@/repositories', () => ({
+  repositories: {
+    transactions: {
+      listCategorySuggestionHistory: jest.fn(async (_h: string, type: string) => ({
+        data: type === 'expense'
+          ? [1, 2].map((n) => ({ title: 'LIDL', account_id: 'acc', category_id: 'groceries', category: { name: 'Groceries' }, transaction_date: `2026-12-0${n}`, created_at: `2026-12-0${n}`, type: 'expense' }))
+          : [],
+        error: null,
+      })),
+    },
+    categories: { listForHousehold: jest.fn(async () => ({ data: [{ id: 'groceries', name: 'Groceries' }], error: null })) },
+  },
 }));
 jest.mock('@/lib/query-invalidation', () => ({ invalidateHouseholdData: jest.fn() }));
 
@@ -55,5 +74,12 @@ describe('useNotificationInbox', () => {
     expect(result.current.state.pending).toHaveLength(1);
     expect(JSON.parse(mockStorage.get('kintally.notificationCapture.u1:h1')!).pending).toHaveLength(1);
     expect(mockCapture.removeCaptured).toHaveBeenCalledWith([`k1|${result.current.state.pending[0].postedAt}`]);
+  });
+
+  it('pre-fills the category from a previous matching transaction', async () => {
+    mockStorage.set('kintally.notificationCapture.u1:h1', JSON.stringify({ consentAt: 1, accounts: { 'pt.bank': 'acc' }, pending: [] }));
+    const { result } = await renderHook(() => useNotificationInbox({ householdId: 'h1', userId: 'u1', accounts: [{ id: 'acc', currency: 'EUR' }] }), { wrapper });
+    await waitFor(() => expect(result.current.inbox.groups).toHaveLength(1));
+    expect(result.current.inbox.groups[0].rows[0].candidate).toMatchObject({ title: 'LIDL', categoryId: 'groceries', categoryName: 'Groceries' });
   });
 });

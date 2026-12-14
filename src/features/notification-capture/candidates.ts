@@ -1,5 +1,10 @@
 import { classifyImportCandidates, normalizeImportText } from '@/features/transaction-import/preview';
+import type { StatementCategoryHistory } from '@/features/transaction-import/statements/preview';
+import type { ExpectedReposition } from '@/features/transaction-import/statements/repositions';
 import type { ExistingTransactionMatch, ImportPreviewRow, ImportTransactionCandidate } from '@/features/transaction-import/types';
+import { matchTransactionRule } from '@/features/transactions/automation/rules';
+import type { TransactionRule } from '@/features/transactions/automation/types';
+import { rankCategorySuggestion } from '@/features/transactions/category-suggestions/scoring';
 
 import type { CapturedNotification, NotificationParser, PendingCapture } from './types';
 
@@ -58,7 +63,21 @@ export function buildInboxGroups(input: {
   accountByPackage: Record<string, string>;
   currencyByAccount: Record<string, string>;
   existingByAccount: Record<string, ExistingTransactionMatch[]>;
+  /** Active categories only (id → name); suggestions pointing elsewhere are dropped. */
+  categoryNames?: Record<string, string>;
+  categoryHistory?: StatementCategoryHistory;
+  rules?: TransactionRule[];
+  repositionsByAccount?: Record<string, ExpectedReposition[]>;
 }): { groups: InboxGroup[]; unmapped: PendingCapture[] } {
+  const names = input.categoryNames ?? {};
+  // A user's own rule wins; otherwise only a high-confidence match from history (same rule as statement import).
+  const categoryFor = (candidate: ImportTransactionCandidate, accountId: string): string | null => {
+    const ruleCategory = matchTransactionRule({ title: candidate.title, accountId, type: candidate.type }, input.rules ?? [])?.categoryId;
+    if (ruleCategory && names[ruleCategory]) return ruleCategory;
+    const history = (input.categoryHistory ?? []).filter((row) => !row.transactionType || row.transactionType === candidate.type);
+    const suggestion = rankCategorySuggestion(candidate.title, history, accountId);
+    return suggestion?.confidence === 'high' && names[suggestion.categoryId] ? suggestion.categoryId : null;
+  };
   const byAccount = new Map<string, PendingCapture[]>();
   const unmapped: PendingCapture[] = [];
   for (const item of [...input.pending].sort((a, b) => a.postedAt - b.postedAt)) {
@@ -67,8 +86,14 @@ export function buildInboxGroups(input: {
     else byAccount.set(accountId, [...(byAccount.get(accountId) ?? []), item]);
   }
   const groups = [...byAccount].map(([accountId, items]) => {
-    const candidates = items.map((item, index) => toImportCandidate(item, accountId, index + 2));
-    const classified = classifyImportCandidates(candidates, accountId, input.existingByAccount[accountId] ?? []);
+    const candidates = items.map((item, index) => {
+      const candidate = toImportCandidate(item, accountId, index + 2);
+      const categoryId = categoryFor(candidate, accountId);
+      return { ...candidate, categoryId, categoryName: categoryId ? names[categoryId] : null };
+    });
+    const classified = classifyImportCandidates(candidates, accountId, input.existingByAccount[accountId] ?? [], {
+      expectedRepositions: input.repositionsByAccount?.[accountId] ?? [],
+    });
     const rows = classified.map((row, index): ImportPreviewRow =>
       items[index].currency.toUpperCase() === input.currencyByAccount[accountId].toUpperCase()
         ? row

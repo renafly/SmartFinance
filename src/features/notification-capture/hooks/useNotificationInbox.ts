@@ -1,7 +1,11 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 
+import type { StatementCategoryHistory } from '@/features/transaction-import/statements/preview';
+import { expectedRepositionTransfers } from '@/features/transaction-import/statements/repositions';
 import { invalidateHouseholdData } from '@/lib/query-invalidation';
+import { repositories } from '@/repositories';
+import { transactionAutomationRepository } from '@/repositories/transaction-automation.repository';
 import { transactionImportRepository } from '@/repositories/transaction-import.repository';
 
 import { NotificationCapture, type CaptureStatus } from '../../../../modules/kintally-notification-capture/src';
@@ -65,16 +69,55 @@ export function useNotificationInbox({ householdId, userId, accounts }: { househ
   const existingQuery = useQuery({
     queryKey: ['notification-inbox', 'existing', householdId, windows],
     enabled: !!householdId && windows.length > 0,
-    queryFn: async () => Object.fromEntries(await Promise.all(windows.map(async (w) =>
-      [w.accountId, unwrap(await transactionImportRepository.listDuplicateCandidates(householdId, w.accountId, w.from, w.to))] as const,
-    ))),
+    queryFn: async () => {
+      const perAccount = await Promise.all(windows.map(async (w) => {
+        const [existing, runs] = await Promise.all([
+          transactionImportRepository.listDuplicateCandidates(householdId, w.accountId, w.from, w.to).then(unwrap),
+          transactionImportRepository.listRepositionRuns(householdId, w.accountId, shiftDays(w.from, -4), shiftDays(w.to, 4)).then(unwrap),
+        ]);
+        return { accountId: w.accountId, existing, repositions: expectedRepositionTransfers(runs, w.accountId) };
+      }));
+      return {
+        existingByAccount: Object.fromEntries(perAccount.map((a) => [a.accountId, a.existing])),
+        repositionsByAccount: Object.fromEntries(perAccount.map((a) => [a.accountId, a.repositions])),
+      };
+    },
+  });
+
+  // Same inputs as the statement import: the household's categorised history, active categories and rules.
+  const suggestionsQuery = useQuery({
+    queryKey: ['notification-inbox', 'suggestions', householdId],
+    enabled: !!householdId && windows.length > 0,
+    queryFn: async () => {
+      const [incomeHistory, expenseHistory, categories, rules] = await Promise.all([
+        repositories.transactions.listCategorySuggestionHistory(householdId, 'income', 500).then(unwrap),
+        repositories.transactions.listCategorySuggestionHistory(householdId, 'expense', 500).then(unwrap),
+        repositories.categories.listForHousehold(householdId).then(unwrap),
+        transactionAutomationRepository.listActiveRules(householdId).then(unwrap),
+      ]);
+      const categoryNames: Record<string, string> = Object.fromEntries(categories.map((category) => [category.id, category.name]));
+      const categoryHistory: StatementCategoryHistory = [...incomeHistory, ...expenseHistory].flatMap((row) =>
+        row.category_id && row.category
+          ? [{
+              title: row.title,
+              accountId: row.account_id,
+              categoryId: row.category_id,
+              categoryName: row.category.name,
+              transactionDate: row.transaction_date,
+              createdAt: row.created_at,
+              transactionType: row.type === 'income' ? ('income' as const) : ('expense' as const),
+            }]
+          : [],
+      );
+      return { categoryNames, categoryHistory, rules };
+    },
   });
 
   const inbox = useMemo(
-    () => (existingQuery.data
-      ? buildInboxGroups({ pending: state.pending, accountByPackage: state.accounts, currencyByAccount, existingByAccount: existingQuery.data })
+    () => (existingQuery.data && suggestionsQuery.data
+      ? buildInboxGroups({ pending: state.pending, accountByPackage: state.accounts, currencyByAccount, ...existingQuery.data, ...suggestionsQuery.data })
       : { groups: [], unmapped: mapped.unmapped }),
-    [existingQuery.data, state, currencyByAccount, mapped.unmapped],
+    [existingQuery.data, suggestionsQuery.data, state, currencyByAccount, mapped.unmapped],
   );
 
   const confirmMutation = useMutation({
@@ -113,7 +156,7 @@ export function useNotificationInbox({ householdId, userId, accounts }: { househ
     state,
     status,
     inbox,
-    isLoading: existingQuery.isLoading,
+    isLoading: existingQuery.isLoading || suggestionsQuery.isLoading,
     sync,
     consent: () => mutate((current) => ({ ...current, consentAt: Date.now() })),
     turnOff: () => mutate(() => emptyCaptureState()),
