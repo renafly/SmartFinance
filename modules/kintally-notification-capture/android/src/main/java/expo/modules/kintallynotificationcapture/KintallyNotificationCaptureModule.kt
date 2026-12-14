@@ -1,0 +1,54 @@
+package expo.modules.kintallynotificationcapture
+
+import android.content.ComponentName
+import android.content.Context
+import android.content.Intent
+import android.provider.Settings
+import expo.modules.kotlin.modules.Module
+import expo.modules.kotlin.modules.ModuleDefinition
+
+class KintallyNotificationCaptureModule : Module() {
+  private val context: Context
+    get() = requireNotNull(appContext.reactContext) { "React context is not available" }
+
+  private val store: CaptureStore
+    get() = CaptureStore(context)
+
+  override fun definition() = ModuleDefinition {
+    Name("KintallyNotificationCapture")
+
+    Function("isAccessGranted") { isAccessGranted() }
+
+    Function("openAccessSettings") {
+      context.startActivity(Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+    }
+
+    Function("getAllowedPackages") { store.allowedPackages.sorted() }
+
+    Function("setAllowedPackages") { packages: List<String> ->
+      store.allowedPackages = packages.toSet()
+    }
+
+    Function("getSeenPackages") { store.seenPackages }
+
+    Function("getStatus") {
+      val s = store
+      mapOf(
+        "accessGranted" to isAccessGranted(),
+        "connectedAt" to s.connectedAt?.toDouble(),
+        "lastEventAt" to s.lastEventAt?.toDouble(),
+        "captured" to s.read().size,
+      )
+    }
+
+    Function("readCaptured") { store.read() }
+
+    Function("clearCaptured") { store.clear() }
+  }
+
+  private fun isAccessGranted(): Boolean {
+    val enabled = Settings.Secure.getString(context.contentResolver, "enabled_notification_listeners") ?: return false
+    val me = ComponentName(context, CaptureListenerService::class.java).flattenToString()
+    return enabled.split(':').contains(me)
+  }
+}

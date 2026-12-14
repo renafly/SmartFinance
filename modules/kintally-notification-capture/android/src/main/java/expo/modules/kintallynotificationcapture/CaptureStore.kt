@@ -1,0 +1,80 @@
+package expo.modules.kintallynotificationcapture
+
+import android.content.Context
+import org.json.JSONObject
+import java.io.File
+
+/** App-private storage. The log lives in noBackupFilesDir, so it is never included in Auto Backup. */
+class CaptureStore(context: Context) {
+  private val prefs = context.getSharedPreferences("kintally_notification_capture", Context.MODE_PRIVATE)
+  private val file = File(context.noBackupFilesDir, "notification-capture.jsonl")
+
+  var allowedPackages: Set<String>
+    get() = prefs.getStringSet(KEY_ALLOWED, null)?.toSet() ?: emptySet()
+    set(value) = prefs.edit().putStringSet(KEY_ALLOWED, value).apply()
+
+  /** Most recent first. */
+  val seenPackages: List<String>
+    get() = prefs.getString(KEY_SEEN, "").orEmpty().split('\n').filter { it.isNotEmpty() }
+
+  var connectedAt: Long?
+    get() = prefs.getLong(KEY_CONNECTED_AT, 0L).takeIf { it > 0 }
+    set(value) = prefs.edit().putLong(KEY_CONNECTED_AT, value ?: 0L).apply()
+
+  var lastEventAt: Long?
+    get() = prefs.getLong(KEY_LAST_EVENT_AT, 0L).takeIf { it > 0 }
+    set(value) = prefs.edit().putLong(KEY_LAST_EVENT_AT, value ?: 0L).apply()
+
+  fun recordSeen(pkg: String) {
+    val seen = seenPackages
+    if (seen.firstOrNull() == pkg) return
+    val next = (listOf(pkg) + (seen - pkg)).take(MAX_SEEN)
+    prefs.edit().putString(KEY_SEEN, next.joinToString("\n")).apply()
+  }
+
+  fun append(packageName: String, title: String?, text: String?, postedAt: Long, key: String) = synchronized(LOCK) {
+    val entry = JSONObject()
+      .put("packageName", packageName)
+      .put("title", title ?: "")
+      .put("text", text ?: "")
+      .put("postedAt", postedAt)
+      .put("key", key)
+    val lines = CaptureFilter.trimToLast(readLines() + entry.toString(), MAX_ENTRIES)
+    val tmp = File(file.parentFile, "${file.name}.tmp")
+    tmp.writeText(lines.joinToString("\n", postfix = "\n"))
+    tmp.renameTo(file)
+    lastEventAt = postedAt
+  }
+
+  fun read(): List<Map<String, Any>> = synchronized(LOCK) {
+    readLines().mapNotNull { line ->
+      runCatching {
+        val o = JSONObject(line)
+        mapOf(
+          "packageName" to o.getString("packageName"),
+          "title" to o.optString("title"),
+          "text" to o.optString("text"),
+          "postedAt" to o.getLong("postedAt").toDouble(),
+          "key" to o.optString("key"),
+        )
+      }.getOrNull()
+    }
+  }
+
+  fun clear() = synchronized(LOCK) {
+    file.delete()
+    prefs.edit().remove(KEY_SEEN).apply()
+  }
+
+  private fun readLines(): List<String> = if (file.exists()) file.readLines().filter { it.isNotBlank() } else emptyList()
+
+  companion object {
+    private val LOCK = Any()
+    private const val KEY_ALLOWED = "allowedPackages"
+    private const val KEY_SEEN = "seenPackages"
+    private const val KEY_CONNECTED_AT = "connectedAt"
+    private const val KEY_LAST_EVENT_AT = "lastEventAt"
+    const val MAX_ENTRIES = 500
+    const val MAX_SEEN = 50
+  }
+}
