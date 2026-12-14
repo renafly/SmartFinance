@@ -1,10 +1,10 @@
 import { loadCaptureState, mergePending, removePending, saveCaptureState } from './store';
 import type { PendingCapture } from './types';
 
-const memory = new Map<string, string>();
+const mockMemory = new Map<string, string>();
 jest.mock('@/shared/lib/persistent-storage', () => ({
-  getPersistentString: (key: string) => memory.get(key) ?? null,
-  setPersistentString: (key: string, value: string) => memory.set(key, value),
+  getPersistentString: (key: string) => mockMemory.get(key) ?? null,
+  setPersistentString: (key: string, value: string) => mockMemory.set(key, value),
 }));
 
 const DAY = 86_400_000;
@@ -13,7 +13,7 @@ const item = (id: string, postedAt = NOW): PendingCapture => ({
   id, packageName: 'pt.bank', parserId: 'fake', date: '2026-12-14', postedAt, direction: 'out', amount: 1, currency: 'EUR', title: 'X',
 });
 
-beforeEach(() => memory.clear());
+beforeEach(() => mockMemory.clear());
 
 describe('capture store', () => {
   it('starts empty and round-trips per profile and household', () => {
@@ -29,7 +29,7 @@ describe('capture store', () => {
   });
 
   it('survives corrupt storage', () => {
-    memory.set('kintally.notificationCapture.s', '{nope');
+    mockMemory.set('kintally.notificationCapture.s', '{nope');
     expect(loadCaptureState('s', NOW).pending).toEqual([]);
   });
 
