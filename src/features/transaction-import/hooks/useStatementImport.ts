@@ -38,7 +38,9 @@ export function useStatementImport({ householdId, userId }: { householdId: strin
   const [isAnalyzing, setIsAnalyzing] = useState(false);
   // Kept across failed confirms so a retry reuses the same batch (the RPC is idempotent per batch).
   // shortcut: a batch left in 'preview' by a confirm that fails and is never retried is not cleaned up (it holds no transactions); add a cleanup job if import history shows clutter.
-  const batchIdRef = useRef<string | null>(null);
+  // Bound to the exact selection: a changed selection gets a new batch, so a completed batch's old count
+  // can never be returned for rows it didn't import (the RPC then refuses overlaps as already_imported).
+  const batchIdRef = useRef<{ id: string; selectionKey: string } | null>(null);
 
   const analyze = useCallback(
     async ({ file, fileName, accountId }: { file: Blob; fileName: string; accountId: string }) => {
@@ -92,7 +94,8 @@ export function useStatementImport({ householdId, userId }: { householdId: strin
       const { preview, statement, accountId, fileName } = analysis;
       const check = validateImportSelection({ rows: preview.rows, selectedRows, investmentAccountId, statementAccountId: accountId });
       if (!check.ok) throw new Error(check.reason);
-      if (!batchIdRef.current) {
+      const selectionKey = `${[...selectedRows].sort((a, b) => a - b).join(',')}|${investmentAccountId ?? ''}`;
+      if (batchIdRef.current?.selectionKey !== selectionKey) {
         const batch = unwrap(await transactionImportRepository.createBatch({
           householdId,
           accountId,
@@ -101,9 +104,9 @@ export function useStatementImport({ householdId, userId }: { householdId: strin
           totalRows: preview.rows.length,
           mapping: { parser: statement.parserId, parserVersion: statement.parserVersion },
         }));
-        batchIdRef.current = batch.id;
+        batchIdRef.current = { id: batch.id, selectionKey };
       }
-      const batchId = batchIdRef.current;
+      const batchId = batchIdRef.current.id;
       const rows = preview.rows.flatMap((row) => (row.candidate && selectedRows.has(row.sourceRow) ? [row.candidate] : []));
       const imported = unwrap(await transactionImportRepository.importRows(batchId, rows, investmentAccountId));
       batchIdRef.current = null;
