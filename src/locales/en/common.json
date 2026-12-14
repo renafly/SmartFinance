@@ -131,6 +131,7 @@
       "captured": "Captured ({{count}})",
       "empty": "Nothing captured yet.",
       "share": "Share samples",
+      "shareHint": "Samples hold the full notification text. Remove names, IBANs and card digits before sending them.",
       "clear": "Clear captured"
     },
     "markAsSeen": "Mark as seen",

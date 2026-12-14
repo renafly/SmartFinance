@@ -1,8 +1,10 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
   <application>
-    <!-- Bound by the system only after the user grants "Notification access" in Settings. -->
+    <!-- Disabled until an admin opts in from Diagnostics, so the listener is not offered to every user.
+         Bound by the system only after "Notification access" is granted in Settings. -->
     <service
       android:name="expo.modules.kintallynotificationcapture.CaptureListenerService"
+      android:enabled="false"
       android:label="Kintally"
       android:exported="false"
       android:permission="android.permission.BIND_NOTIFICATION_LISTENER_SERVICE">

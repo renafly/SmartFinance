@@ -131,6 +131,7 @@
       "captured": "Capturadas ({{count}})",
       "empty": "Ainda não há capturas.",
       "share": "Partilhar exemplos",
+      "shareHint": "Os exemplos têm o texto completo das notificações. Retire nomes, IBAN e dígitos de cartão antes de os enviar.",
       "clear": "Limpar capturas"
     },
     "markAsSeen": "Marcar como visto",

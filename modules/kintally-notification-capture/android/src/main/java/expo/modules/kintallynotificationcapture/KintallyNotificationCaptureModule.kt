@@ -3,6 +3,7 @@ package expo.modules.kintallynotificationcapture
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
+import android.content.pm.PackageManager
 import android.provider.Settings
 import expo.modules.kotlin.modules.Module
 import expo.modules.kotlin.modules.ModuleDefinition
@@ -20,6 +21,11 @@ class KintallyNotificationCaptureModule : Module() {
     Function("isAccessGranted") { isAccessGranted() }
 
     Function("openAccessSettings") {
+      context.packageManager.setComponentEnabledSetting(
+        ComponentName(context, CaptureListenerService::class.java),
+        PackageManager.COMPONENT_ENABLED_STATE_ENABLED,
+        PackageManager.DONT_KILL_APP,
+      )
       context.startActivity(Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
     }
 

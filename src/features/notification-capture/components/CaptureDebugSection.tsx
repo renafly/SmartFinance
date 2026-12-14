@@ -76,6 +76,7 @@ export function CaptureDebugSection({ capture }: { capture: NotificationCaptureM
             </View>
           ))
         )}
+        <Text style={[styles.meta, { color: colors.textSecondary }]}>{t('diagnostics.capture.shareHint')}</Text>
         <View style={styles.row}>
           <Button
             label={t('diagnostics.capture.share')}
