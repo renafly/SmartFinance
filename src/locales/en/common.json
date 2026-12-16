@@ -161,6 +161,9 @@
       "appsHint": "Apps that posted a notification recently. Tap your bank apps to capture them; other apps' content is never read.",
       "captured": "Captured ({{count}})",
       "empty": "Nothing captured yet.",
+      "unknown": "Not recognised ({{count}})",
+      "showAll": "Show all ({{count}})",
+      "showUnknown": "Show only unrecognised",
       "share": "Share samples",
       "shareHint": "Samples hold the full notification text. Remove names, IBANs and card digits before sending them.",
       "clear": "Clear captured"

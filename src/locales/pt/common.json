@@ -161,6 +161,9 @@
       "appsHint": "Apps que publicaram uma notificação recentemente. Toque nas suas apps bancárias para as capturar; o conteúdo das outras apps nunca é lido.",
       "captured": "Capturadas ({{count}})",
       "empty": "Ainda não há capturas.",
+      "unknown": "Por reconhecer ({{count}})",
+      "showAll": "Mostrar todas ({{count}})",
+      "showUnknown": "Mostrar só por reconhecer",
       "share": "Partilhar exemplos",
       "shareHint": "Os exemplos têm o texto completo das notificações. Retire nomes, IBAN e dígitos de cartão antes de os enviar.",
       "clear": "Limpar capturas"

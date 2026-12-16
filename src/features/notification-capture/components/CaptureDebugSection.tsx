@@ -8,6 +8,9 @@ import { spacing } from '@/theme/spacing';
 import { typography } from '@/theme/typography';
 
 import type { CaptureStatus, CapturedNotification, NotificationCaptureModule } from '../../../../modules/kintally-notification-capture/src';
+import { captureId } from '../candidates';
+import { notificationParsers } from '../registry';
+import { classifySample } from '../samples';
 
 type Snapshot = { status: CaptureStatus; allowed: string[]; seen: string[]; captured: CapturedNotification[] };
 
@@ -18,14 +21,20 @@ export function CaptureDebugSection({ capture }: { capture: NotificationCaptureM
   const { t } = useTranslation('common');
   const { colors } = useTheme();
   const [snapshot, setSnapshot] = useState<Snapshot | null>(null);
+  const [showAll, setShowAll] = useState(false);
 
   const refresh = useCallback(() => {
     if (!capture) return;
+    // Keep months of samples within the log's cap: drop what can never be a movement (marketing, market alerts).
+    const all = capture.readCaptured();
+    const noise = all.filter((entry) => classifySample(entry, notificationParsers) === 'noise');
+    if (noise.length > 0) capture.removeCaptured(noise.map(captureId));
+    const kept = all.filter((entry) => !noise.includes(entry));
     setSnapshot({
       status: capture.getStatus(),
       allowed: capture.getAllowedPackages(),
       seen: capture.getSeenPackages(),
-      captured: [...capture.readCaptured()].reverse(),
+      captured: kept.reverse(),
     });
   }, [capture]);
 
@@ -33,7 +42,9 @@ export function CaptureDebugSection({ capture }: { capture: NotificationCaptureM
 
   if (!capture || !snapshot) return null;
 
-  const { status, allowed, seen, captured } = snapshot;
+  const { status, allowed, seen } = snapshot;
+  // By default only what no parser understands: the samples worth sharing to build or fix one.
+  const captured = showAll ? snapshot.captured : snapshot.captured.filter((entry) => classifySample(entry, notificationParsers) === 'unknown');
   const packages = [...new Set([...allowed, ...seen])];
 
   const toggle = (pkg: string) => {
@@ -62,7 +73,16 @@ export function CaptureDebugSection({ capture }: { capture: NotificationCaptureM
           ))}
         </View>
 
-        <Text style={[styles.label, { color: colors.text }]}>{t('diagnostics.capture.captured', { count: captured.length })}</Text>
+        <Text style={[styles.label, { color: colors.text }]}>
+          {showAll ? t('diagnostics.capture.captured', { count: captured.length }) : t('diagnostics.capture.unknown', { count: captured.length })}
+        </Text>
+        <View style={styles.row}>
+          <Button
+            variant="ghost"
+            label={showAll ? t('diagnostics.capture.showUnknown') : t('diagnostics.capture.showAll', { count: snapshot.captured.length })}
+            onPress={() => setShowAll(!showAll)}
+          />
+        </View>
         {captured.length === 0 ? (
           <Text style={[styles.meta, { color: colors.textSecondary }]}>{t('diagnostics.capture.empty')}</Text>
         ) : (

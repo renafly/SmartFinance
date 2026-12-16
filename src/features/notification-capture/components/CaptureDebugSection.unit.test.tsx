@@ -1,4 +1,4 @@
-import { act, fireEvent, render } from '@testing-library/react-native';
+import { act, fireEvent, render, waitFor } from '@testing-library/react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import i18n from '@/config/i18n';
@@ -18,7 +18,12 @@ function fakeCapture(): jest.Mocked<NotificationCaptureModule> {
     setAllowedPackages: jest.fn(),
     getSeenPackages: jest.fn(() => ['pt.bank']),
     getStatus: jest.fn(() => ({ accessGranted: false, connectedAt: null, lastEventAt: null, captured: 1 })),
-    readCaptured: jest.fn(() => [{ packageName: 'pt.bank', title: 'Compra', text: '5,07 € LIDL', postedAt: 1, key: 'k' }]),
+    readCaptured: jest.fn(() => [
+      { packageName: 'pt.bank', title: 'Compra', text: '5,07 € LIDL', postedAt: 1, key: 'k' },
+      { packageName: 'com.xtb.xmobile2', title: 'US30 desce', text: 'O índice quebra os 48 000 pontos', postedAt: 2, key: 'noise' },
+      { packageName: 'de.traderepublic.app', title: 'Decathlon', text: '19,90 € gastos a Decathlon.', postedAt: 3, key: 'tr' },
+    ]),
+    removeCaptured: jest.fn(),
     clearCaptured: jest.fn(),
   } as unknown as jest.Mocked<NotificationCaptureModule>;
 }
@@ -47,7 +52,7 @@ describe('CaptureDebugSection', () => {
     const capture = fakeCapture();
     const view = await renderSection(capture);
 
-    fireEvent.press(view.getByText('Open notification access'));
+    await act(async () => fireEvent.press(view.getByText('Open notification access')));
     expect(capture.openAccessSettings).toHaveBeenCalled();
 
     await act(async () => fireEvent.press(view.getByText('pt.bank')));
@@ -57,5 +62,16 @@ describe('CaptureDebugSection', () => {
 
     await act(async () => fireEvent.press(view.getByText('Clear captured')));
     expect(capture.clearCaptured).toHaveBeenCalled();
+  });
+
+  it('drops noise from the log and shows only unrecognised notifications until asked for all', async () => {
+    const capture = fakeCapture();
+    const view = await renderSection(capture);
+    await waitFor(() => expect(capture.removeCaptured).toHaveBeenCalledWith(['noise|2']));
+    expect(view.getByText('5,07 € LIDL')).toBeTruthy();
+    expect(view.queryByText('19,90 € gastos a Decathlon.')).toBeNull();
+
+    await act(async () => fireEvent.press(view.getByText('Show all (2)')));
+    await waitFor(() => expect(view.getByText('19,90 € gastos a Decathlon.')).toBeTruthy());
   });
 });

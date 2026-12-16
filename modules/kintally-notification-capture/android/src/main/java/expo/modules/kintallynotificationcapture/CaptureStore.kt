@@ -84,7 +84,8 @@ class CaptureStore(context: Context) {
     private const val KEY_SEEN = "seenPackages"
     private const val KEY_CONNECTED_AT = "connectedAt"
     private const val KEY_LAST_EVENT_AT = "lastEventAt"
-    const val MAX_ENTRIES = 500
+    // About two months of bank notifications for parser sampling (~300 bytes each, under 1 MB).
+    const val MAX_ENTRIES = 2000
     const val MAX_SEEN = 50
   }
 }
