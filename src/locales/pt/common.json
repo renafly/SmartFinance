@@ -25,6 +25,8 @@
     "empty": "Nada para rever.",
     "confirm": "Confirmar {{count}}",
     "dismiss": "Descartar selecionadas e bloqueadas",
+    "promptTitle": "Ler as notificações do banco?",
+    "notNow": "Agora não",
     "reviewAlert": "Movimentos para rever: {{count}}",
     "category": "Categoria",
     "noCategory": "Sem categoria",
