@@ -1,16 +1,20 @@
 import { router } from 'expo-router';
 import { useEffect, useMemo, useState } from 'react';
-import { ActivityIndicator, AppState, Platform, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, AppState, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 
+import { CategoryPicker, type CategoryPickerCategory } from '@/components/category-picker';
 import { GroupedAccountSelect } from '@/components/grouped-account-select';
 import { Button, Card, Page, Section } from '@/components/migrated-page';
 import { useAccounts } from '@/features/accounts/hooks/useAccounts';
+import { useCategories } from '@/features/categories/hooks/useCategories';
 import { useHouseholdMemberDetails } from '@/features/households/hooks';
 import { CaptureSetupCard } from '@/features/notification-capture/components/CaptureSetupCard';
 import { useNotificationInbox } from '@/features/notification-capture/hooks/useNotificationInbox';
 import { accountKey } from '@/features/notification-capture/candidates';
 import { notificationParsers } from '@/features/notification-capture/registry';
+import type { PendingCapture } from '@/features/notification-capture/types';
+import { TagPicker } from '@/features/tags/components/tag-picker';
 import { ImportPreviewRowItem } from '@/features/transaction-import/components/ImportPreviewRowItem';
 import { importErrorCode } from '@/features/transaction-import/hooks/useStatementImport';
 import { useAuth } from '@/providers/AuthProvider';
@@ -50,7 +54,11 @@ function Inbox() {
   );
   const inbox = useNotificationInbox({ householdId: householdId ?? '', userId: profile?.id ?? '', accounts });
   const [picked, setPicked] = useState<Record<string, boolean>>({});
-  const [result, setResult] = useState<{ batchId: string; imported: number; ids: string[]; undone: boolean } | null>(null);
+  const [result, setResult] = useState<
+    { batchId: string; imported: number; ids: string[]; taggedTransactionIds: string[]; tagsFailed: boolean; undone: boolean } | null
+  >(null);
+  const expenseCategories = useCategories('expense').data ?? [];
+  const incomeCategories = useCategories('income').data ?? [];
   const [error, setError] = useState<string | null>(null);
 
   // Notification access is granted in Android Settings; re-read the log and status when the user comes back.
@@ -121,6 +129,9 @@ function Inbox() {
           <Text style={[styles.heading, { color: colors.text }]}>
             {result.undone ? t('notificationInbox.undone') : t('notificationInbox.imported', { count: result.imported })}
           </Text>
+          {result.tagsFailed && !result.undone ? (
+            <Text accessibilityRole="alert" style={[styles.small, { color: colors.destructive }]}>{t('notificationInbox.tagsNotApplied')}</Text>
+          ) : null}
           <View style={styles.row}>
             {!result.undone ? (
               <Button
@@ -128,7 +139,7 @@ function Inbox() {
                 label={t('notificationInbox.undo')}
                 disabled={inbox.isUndoing}
                 onPress={() => void run(async () => {
-                  await inbox.undo({ batchId: result.batchId, ids: result.ids });
+                  await inbox.undo({ batchId: result.batchId, ids: result.ids, taggedTransactionIds: result.taggedTransactionIds });
                   setResult({ ...result, undone: true });
                 })}
               />
@@ -165,6 +176,15 @@ function Inbox() {
                     onToggle={() => setPicked({ ...picked, [group.items[index].id]: !isSelected(index) })}
                     investmentAccountName={null}
                   />
+                  {!LOCKED.includes(row.status) ? (
+                    <RowReview
+                      item={group.items[index]}
+                      categoryId={row.candidate?.categoryId ?? null}
+                      categories={(group.items[index].direction === 'in' ? incomeCategories : expenseCategories) as CategoryPickerCategory[]}
+                      onCategory={(categoryId) => void run(async () => { await inbox.setCategory(group.items[index].id, categoryId); })}
+                      onTags={(tagIds) => void run(async () => { await inbox.setTags(group.items[index].id, tagIds); })}
+                    />
+                  ) : null}
                   {row.errors.includes('currency_mismatch') ? (
                     <Text style={[styles.small, muted]}>
                       {group.items[index].amount} {group.items[index].currency} · {t('notificationInbox.currencyMismatch')}
@@ -196,7 +216,41 @@ function Inbox() {
   );
 }
 
+/** Category (pre-filled with the suggestion) and, collapsed by default, tags for one row. Saved on the server row. */
+function RowReview({ item, categoryId, categories, onCategory, onTags }: {
+  item: PendingCapture;
+  categoryId: string | null;
+  categories: CategoryPickerCategory[];
+  onCategory: (categoryId: string | null) => void;
+  onTags: (tagIds: string[]) => void;
+}) {
+  const { t } = useTranslation('common');
+  const { colors } = useTheme();
+  const tagIds = item.tagIds ?? [];
+  const [showTags, setShowTags] = useState(tagIds.length > 0);
+  return (
+    <View style={styles.review}>
+      <CategoryPicker
+        label={t('notificationInbox.category')}
+        placeholder={t('notificationInbox.noCategory')}
+        clearLabel={t('notificationInbox.noCategory')}
+        categories={categories}
+        selectedId={categoryId}
+        onChange={onCategory}
+      />
+      {showTags ? (
+        <TagPicker selectedIds={tagIds} onChange={onTags} />
+      ) : (
+        <Pressable accessibilityRole="button" onPress={() => setShowTags(true)}>
+          <Text style={[styles.small, { color: colors.primary }]}>{t('notificationInbox.addTags')}</Text>
+        </Pressable>
+      )}
+    </View>
+  );
+}
+
 const styles = StyleSheet.create({
+  review: { gap: spacing(2), marginTop: spacing(2), marginBottom: spacing(3) },
   row: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing(2), marginTop: spacing(3) },
   small: { fontSize: typography.fontSize[13], marginTop: spacing(2) },
   heading: { fontSize: typography.fontSize[16], fontWeight: '600' },

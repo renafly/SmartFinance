@@ -203,7 +203,31 @@ export function useNotificationInbox({ householdId, userId, accounts }: { househ
       const imported = unwrap(await transactionImportRepository.importRows(batch.id, picked.map(({ row }) => row.candidate!), null));
       const importedIds = picked.map(({ item }) => item.id);
       unwrap(await notificationCaptureRepository.setCandidateStatus(importedIds, 'imported', batch.id));
-      return { batchId: batch.id, imported, ids: importedIds };
+      // The import RPC takes no tags, so they go on afterwards; a failure keeps the import and is reported.
+      const tagsBySourceRow = new Map(picked.flatMap(({ row, item }) => (item.tagIds?.length ? [[row.sourceRow, item.tagIds] as const] : [])));
+      let taggedTransactionIds: string[] = [];
+      let tagsFailed = false;
+      if (tagsBySourceRow.size > 0) {
+        try {
+          const created = unwrap(await notificationCaptureRepository.listBatchTransactions(batch.id));
+          const byTagSet = new Map<string, { tagIds: string[]; transactionIds: string[] }>();
+          for (const transaction of created) {
+            const tagIds = tagsBySourceRow.get(transaction.import_source_row);
+            if (!tagIds) continue;
+            const key = [...tagIds].sort().join(',');
+            const entry = byTagSet.get(key) ?? { tagIds, transactionIds: [] };
+            entry.transactionIds.push(transaction.id);
+            byTagSet.set(key, entry);
+          }
+          taggedTransactionIds = [...byTagSet.values()].flatMap((entry) => entry.transactionIds);
+          for (const entry of byTagSet.values()) {
+            unwrap(await transactionAutomationRepository.replaceTags(householdId, entry.transactionIds, entry.tagIds));
+          }
+        } catch {
+          tagsFailed = true;
+        }
+      }
+      return { batchId: batch.id, imported, ids: importedIds, taggedTransactionIds, tagsFailed };
     },
     onSuccess: async () => {
       await queryClient.invalidateQueries({ queryKey: pendingKey });
@@ -212,7 +236,9 @@ export function useNotificationInbox({ householdId, userId, accounts }: { househ
   });
 
   const undoMutation = useMutation({
-    mutationFn: async ({ batchId, ids }: { batchId: string; ids: string[] }) => {
+    mutationFn: async ({ batchId, ids, taggedTransactionIds = [] }: { batchId: string; ids: string[]; taggedTransactionIds?: string[] }) => {
+      // Rollback refuses a batch whose transactions carry tags (import_batch_modified), so remove ours first.
+      if (taggedTransactionIds.length > 0) unwrap(await transactionAutomationRepository.replaceTags(householdId, taggedTransactionIds, []));
       unwrap(await transactionImportRepository.rollbackBatch(batchId));
       unwrap(await notificationCaptureRepository.setCandidateStatus(ids, 'pending', null));
     },
@@ -220,6 +246,12 @@ export function useNotificationInbox({ householdId, userId, accounts }: { househ
       await queryClient.invalidateQueries({ queryKey: pendingKey });
       await invalidateHouseholdData(queryClient);
     },
+  });
+
+  const reviewMutation = useMutation({
+    mutationFn: async ({ id, patch }: { id: string; patch: Parameters<typeof notificationCaptureRepository.updateCandidate>[1] }) =>
+      unwrap(await notificationCaptureRepository.updateCandidate(id, patch)),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: pendingKey }),
   });
 
   const dismissMutation = useMutation({
@@ -242,6 +274,10 @@ export function useNotificationInbox({ householdId, userId, accounts }: { househ
     /** `key` is `accountKey(item)`: `<package>#<last4>` or `<package>` for the whole bank app. */
     mapAccount: (key: string, accountId: string) => mapAccountMutation.mutateAsync({ key, accountId }),
     dismiss: dismissMutation.mutateAsync,
+    /** `null` = an explicit "no category", which also beats a rule or history match. */
+    setCategory: (id: string, categoryId: string | null) =>
+      reviewMutation.mutateAsync({ id, patch: { category_id: categoryId, category_cleared: categoryId === null } }),
+    setTags: (id: string, tagIds: string[]) => reviewMutation.mutateAsync({ id, patch: { tag_ids: tagIds } }),
     confirm: confirmMutation.mutateAsync,
     isConfirming: confirmMutation.isPending,
     undo: undoMutation.mutateAsync,

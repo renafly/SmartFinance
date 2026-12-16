@@ -99,5 +99,7 @@ export function fromCandidateRow(row: CandidateRow): PendingCapture {
     ...(row.kind ? { kind: row.kind } : {}),
     ...(row.account_ref ? { accountRef: row.account_ref } : {}),
     accountId: row.account_id,
+    ...(row.category_id ? { categoryOverride: row.category_id } : row.category_cleared ? { categoryOverride: null } : {}),
+    ...(row.tag_ids?.length ? { tagIds: row.tag_ids } : {}),
   };
 }

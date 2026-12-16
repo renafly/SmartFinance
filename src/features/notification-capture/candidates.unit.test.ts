@@ -209,3 +209,28 @@ describe('accounts by bank and last account digits', () => {
     expect(items[0].accountRef).toBeUndefined();
   });
 });
+
+describe('category chosen on the row', () => {
+  const history = (title: string) => [1, 2].map((n) => ({
+    title, accountId: 'acc', categoryId: 'food', categoryName: 'Food', transactionDate: `2026-12-0${n}`, createdAt: `2026-12-0${n}`, transactionType: 'expense' as const,
+  }));
+  const rule = { id: 'r', is_active: true, priority: 1, created_at: '2026-01-01', match_type: 'contains', normalized_pattern: 'lidl', account_id: null, transaction_type: null, category_id: 'food', merchant_name: null } as unknown as TransactionRule;
+  const base = { accountByPackage: { 'pt.bank': 'acc' }, currencyByAccount: { acc: 'EUR' }, existingByAccount: {}, categoryNames: { food: 'Food', home: 'Home' } };
+  const categoryOf = (item: PendingCapture) => buildInboxGroups({ ...base, pending: [item], categoryHistory: history(item.title), rules: [rule] }).groups[0].rows[0].candidate;
+
+  it('beats both a matching rule and history', () => {
+    expect(categoryOf(pending({ title: 'LIDL', categoryOverride: 'home' }))).toMatchObject({ categoryId: 'home', categoryName: 'Home' });
+  });
+
+  it('sets a category on a withdrawal', () => {
+    expect(categoryOf(pending({ title: 'Levantamento', kind: 'withdrawal', genericTitle: true, categoryOverride: 'home' }))?.categoryId).toBe('home');
+  });
+
+  it('"no category" wins over a history match', () => {
+    expect(categoryOf(pending({ title: 'LIDL', categoryOverride: null }))?.categoryId).toBeNull();
+  });
+
+  it('falls back to the suggestion when the chosen category is gone', () => {
+    expect(categoryOf(pending({ title: 'LIDL', categoryOverride: 'archived' }))?.categoryId).toBe('food');
+  });
+});

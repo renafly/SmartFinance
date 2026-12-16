@@ -38,8 +38,14 @@ jest.mock('@/repositories/transaction-import.repository', () => ({
     rollbackBatch: jest.fn(async () => ({ data: null, error: null })),
   },
 }));
+const mockAutomation = {
+  listActiveRules: jest.fn(async () => ({ data: [], error: null })),
+  replaceTags: jest.fn(async () => ({ data: 1, error: null as unknown })),
+};
 jest.mock('@/repositories/transaction-automation.repository', () => ({
-  transactionAutomationRepository: { listActiveRules: jest.fn(async () => ({ data: [], error: null })) },
+  get transactionAutomationRepository() {
+    return mockAutomation;
+  },
 }));
 jest.mock('@/repositories', () => ({
   repositories: {
@@ -80,6 +86,11 @@ const mockRepo = {
     return { data: null, error: null };
   }),
   assignAccount: jest.fn(async () => ({ data: null, error: null })),
+  updateCandidate: jest.fn(async (id: string, patch: Record<string, unknown>) => {
+    Object.assign(mockRows.find((r) => r.id === id)!, patch);
+    return { data: null, error: null };
+  }),
+  listBatchTransactions: jest.fn(async () => ({ data: [{ id: 'tx-a', import_source_row: 2 }, { id: 'tx-b', import_source_row: 3 }], error: null })),
 };
 jest.mock('@/repositories/notification-capture.repository', () => ({
   get notificationCaptureRepository() {
@@ -159,5 +170,61 @@ describe('useNotificationInbox', () => {
     await waitFor(() => expect(mockUpsertMapping).toHaveBeenCalledWith('h1', 'pt.bank#9161', 'acc'));
     await waitFor(() => expect(JSON.parse(mockStorage.get('kintally.notificationCapture.u1:h1')!).accounts).toEqual({}));
     await waitFor(() => expect(result.current.accounts).toEqual({ 'pt.bank#9161': 'acc' }));
+  });
+
+  describe('category and tags on a row', () => {
+    const now = Date.now();
+    const twoCaptures = () => mockCapture.readCaptured.mockReturnValueOnce([
+      { packageName: 'pt.bank', title: 'Bank', text: 'out 5.07 EUR LIDL', postedAt: now - 1000, key: 'a' },
+      { packageName: 'pt.bank', title: 'Bank', text: 'out 2.00 EUR CAFE', postedAt: now, key: 'b' },
+    ]);
+    const render = async () => {
+      mockMappings.push({ package_name: 'pt.bank', account_ref: '', account_id: 'acc' });
+      const hook = await renderHook(() => useNotificationInbox({ householdId: 'h1', userId: 'u1', accounts: [{ id: 'acc', currency: 'EUR' }] }), { wrapper });
+      await waitFor(() => expect(hook.result.current.inbox.groups[0]?.rows).toHaveLength(2));
+      return hook;
+    };
+    const idOf = (current: ReturnType<typeof useNotificationInbox>, title: string) => current.pending.find((item) => item.title === title)!.id;
+
+    it('saves the chosen category on the row, and "no category" as an explicit choice', async () => {
+      twoCaptures();
+      const { result } = await render();
+      await act(async () => { await result.current.setCategory(idOf(result.current, 'CAFE'), 'groceries'); });
+      expect(mockRepo.updateCandidate).toHaveBeenCalledWith(idOf(result.current, 'CAFE'), { category_id: 'groceries', category_cleared: false });
+      await waitFor(() => expect(result.current.inbox.groups[0].rows[1].candidate?.categoryId).toBe('groceries'));
+      await act(async () => { await result.current.setCategory(idOf(result.current, 'LIDL'), null); });
+      expect(mockRepo.updateCandidate).toHaveBeenLastCalledWith(idOf(result.current, 'LIDL'), { category_id: null, category_cleared: true });
+      await waitFor(() => expect(result.current.inbox.groups[0].rows[0].candidate?.categoryId).toBeNull());
+    });
+
+    it('tags the imported transactions after the import, then removes the tags before undoing', async () => {
+      twoCaptures();
+      const { result } = await render();
+      await act(async () => { await result.current.setTags(idOf(result.current, 'LIDL'), ['t1']); });
+      expect(mockRepo.updateCandidate).toHaveBeenCalledWith(idOf(result.current, 'LIDL'), { tag_ids: ['t1'] });
+      await waitFor(() => expect(result.current.pending.find((item) => item.title === 'LIDL')?.tagIds).toEqual(['t1']));
+      let done!: Awaited<ReturnType<typeof result.current.confirm>>;
+      await act(async () => { done = await result.current.confirm({ accountId: 'acc', ids: result.current.pending.map((item) => item.id) }); });
+      // LIDL was posted first, so it is source row 2 → tx-a. CAFE has no tags: no call for it.
+      expect(mockAutomation.replaceTags).toHaveBeenCalledTimes(1);
+      expect(mockAutomation.replaceTags).toHaveBeenCalledWith('h1', ['tx-a'], ['t1']);
+      expect(done.tagsFailed).toBe(false);
+      await act(async () => { await result.current.undo(done); });
+      expect(mockAutomation.replaceTags).toHaveBeenLastCalledWith('h1', ['tx-a'], []);
+      const rollback = jest.requireMock('@/repositories/transaction-import.repository').transactionImportRepository.rollbackBatch as jest.Mock;
+      expect(mockAutomation.replaceTags.mock.invocationCallOrder[1]).toBeLessThan(rollback.mock.invocationCallOrder[0]);
+    });
+
+    it('keeps the import when tagging fails, and says so', async () => {
+      twoCaptures();
+      const { result } = await render();
+      await act(async () => { await result.current.setTags(idOf(result.current, 'LIDL'), ['t1']); });
+      await waitFor(() => expect(result.current.pending.some((item) => item.tagIds)).toBe(true));
+      mockAutomation.replaceTags.mockResolvedValueOnce({ data: null as unknown as number, error: new Error('rls') });
+      let done!: Awaited<ReturnType<typeof result.current.confirm>>;
+      await act(async () => { done = await result.current.confirm({ accountId: 'acc', ids: result.current.pending.map((item) => item.id) }); });
+      expect(done).toMatchObject({ batchId: 'batch-1', tagsFailed: true });
+      expect(mockRepo.setCandidateStatus).toHaveBeenCalledWith(expect.any(Array), 'imported', 'batch-1');
+    });
   });
 });

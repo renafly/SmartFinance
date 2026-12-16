@@ -56,6 +56,21 @@ export class NotificationCaptureRepository {
     return error ? { data: null, error } : { data: null, error: null };
   }
 
+  /** Review choices on one row; the captured fields themselves are locked by a trigger. */
+  async updateCandidate(
+    id: string,
+    patch: Partial<Pick<CandidateRow, 'category_id' | 'category_cleared' | 'tag_ids'>>,
+  ): Promise<RepoResult<null>> {
+    const { error } = await table(this.client, 'transaction_candidates').update(patch).eq('id', id);
+    return error ? { data: null, error } : { data: null, error: null };
+  }
+
+  /** The transactions an import batch created, with the source row each came from. */
+  async listBatchTransactions(batchId: string): Promise<RepoResult<{ id: string; import_source_row: number }[]>> {
+    const { data, error } = await this.client.from('transactions').select('id, import_source_row').eq('import_batch_id', batchId);
+    return error ? { data: null, error } : { data: (data ?? []) as { id: string; import_source_row: number }[], error: null };
+  }
+
   async setCandidateStatus(ids: string[], status: CandidateRow['status'], importBatchId: string | null = null): Promise<RepoResult<null>> {
     const { error } = await table(this.client, 'transaction_candidates').update({ status, import_batch_id: importBatchId }).in('id', ids);
     return error ? { data: null, error } : { data: null, error: null };

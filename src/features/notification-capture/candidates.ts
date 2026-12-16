@@ -118,6 +118,9 @@ export function buildInboxGroups(input: {
   const names = input.categoryNames ?? {};
   // A user's own rule wins; otherwise only a high-confidence match from history (same rule as statement import).
   const categoryFor = (candidate: ImportTransactionCandidate, accountId: string, item: PendingCapture): string | null => {
+    // The reviewer's own choice beats everything, withdrawals included; a category since archived falls back.
+    if (item.categoryOverride === null) return null;
+    if (item.categoryOverride && names[item.categoryOverride]) return item.categoryOverride;
     // A withdrawal's cash can go anywhere, and a made-up title ("Pagamento") says nothing about the merchant.
     if (item.kind === 'withdrawal' || item.genericTitle) return null;
     const ruleCategory = matchTransactionRule({ title: candidate.title, accountId, type: candidate.type }, input.rules ?? [])?.categoryId;

@@ -47,4 +47,8 @@ export type PendingCapture = ParsedMovement & {
   postedAt: number;
   /** Account stored on the transaction_candidates row; when absent, the mapping by bank + digits decides. */
   accountId?: string | null;
+  /** Category picked on the row: an id, `null` for an explicit "no category"; absent when not chosen. */
+  categoryOverride?: string | null;
+  /** Tags picked on the row, applied to the transaction after it is imported. */
+  tagIds?: string[];
 };

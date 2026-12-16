@@ -73,4 +73,12 @@ describe('fromCandidateRow', () => {
       direction: 'out', amount: 20, currency: 'EUR', title: 'Levantamento', genericTitle: true, kind: 'withdrawal', accountRef: '9161', accountId: 'acc',
     });
   });
+
+  it('carries the reviewer\'s category and tags; "no category" is null, no choice is absent', () => {
+    const row = { category_id: null, category_cleared: false, tag_ids: [] } as unknown as CandidateRow;
+    const base = { id: 'r', package_name: 'p', parser_id: 'x', occurred_on: '2026-12-16', posted_at: '2026-12-16T00:00:00Z', type: 'expense', amount: 1, currency: 'EUR', title: 'T', generic_title: false, kind: null, account_ref: '', account_id: null };
+    expect(fromCandidateRow({ ...row, ...base } as CandidateRow)).not.toHaveProperty('categoryOverride');
+    expect(fromCandidateRow({ ...row, ...base, category_cleared: true } as CandidateRow).categoryOverride).toBeNull();
+    expect(fromCandidateRow({ ...row, ...base, category_id: 'home', tag_ids: ['t1'] } as CandidateRow)).toMatchObject({ categoryOverride: 'home', tagIds: ['t1'] });
+  });
 });
