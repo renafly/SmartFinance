@@ -133,3 +133,49 @@ describe('buildInboxGroups suggestions', () => {
     expect(result.groups[0].rows[0]).toMatchObject({ status: 'reposition', matchedReposition: { runId: 'run1' } });
   });
 });
+
+describe('real samples (2026-12-16)', () => {
+  // eslint-disable-next-line @typescript-eslint/no-require-imports
+  const samples = require('./parsers/__fixtures__/samples-2026-12-16.json') as CapturedNotification[];
+  // eslint-disable-next-line @typescript-eslint/no-require-imports
+  const { notificationParsers } = require('./registry') as typeof import('./registry');
+  const LATER = Date.UTC(2026, 11, 31);
+
+  it('turns 13 bank notifications into 10 pending movements, merging MB WAY into ActivoBank', () => {
+    const { pending, handled } = pendingFromCaptured(samples, notificationParsers, LATER);
+    expect(pending).toHaveLength(10);
+    expect(handled).toHaveLength(13); // everything except the XTB alert (no parser)
+    expect(pending.some((p) => p.packageName === 'pt.sibs.android.mbway')).toBe(false);
+    expect(pending.find((p) => p.amount === 16.8)).toMatchObject({ packageName: 'wit.android.bcpBankingApp.activoBank', title: 'CANTINHO S JOSE', genericTitle: false });
+    expect(pending.filter((p) => p.amount === 5 && p.direction === 'in')).toHaveLength(1);
+  });
+
+  it('keeps an MB WAY notification waiting for its bank partner, then imports it alone after 2 minutes', () => {
+    const qr = samples.find((n) => n.text.includes('CANTINHO'))!;
+    expect(pendingFromCaptured([qr], notificationParsers, qr.postedAt + 30_000)).toEqual({ pending: [], handled: [] });
+    const later = pendingFromCaptured([qr], notificationParsers, qr.postedAt + 3 * 60_000);
+    expect(later.handled).toEqual([qr]);
+    expect(later.pending).toEqual([expect.objectContaining({ packageName: 'pt.sibs.android.mbway', title: 'CANTINHO S JOSE', amount: 16.8 })]);
+  });
+});
+
+describe('category suggestions on generic titles and withdrawals', () => {
+  const history = (title: string) => [1, 2].map((n) => ({
+    title, accountId: 'acc', categoryId: 'food', categoryName: 'Food', transactionDate: `2026-12-0${n}`, createdAt: `2026-12-0${n}`, transactionType: 'expense' as const,
+  }));
+  const base = { accountByPackage: { 'pt.bank': 'acc' }, currencyByAccount: { acc: 'EUR' }, existingByAccount: {}, categoryNames: { food: 'Food' } };
+
+  it('never suggests a category for a cash withdrawal, even with a matching rule and history', () => {
+    const rule = { id: 'r', is_active: true, priority: 1, created_at: '2026-01-01', match_type: 'contains', normalized_pattern: 'levantamento', account_id: null, transaction_type: null, category_id: 'food', merchant_name: null } as unknown as TransactionRule;
+    const withdrawal = pending({ title: 'Levantamento', kind: 'withdrawal', genericTitle: true });
+    const result = buildInboxGroups({ ...base, pending: [withdrawal], categoryHistory: history('Levantamento'), rules: [rule] });
+    expect(result.groups[0].rows[0].candidate).toMatchObject({ categoryId: null, categoryName: null });
+  });
+
+  it('does not suggest from a generic title, but does once MB WAY gave the merchant', () => {
+    const generic = buildInboxGroups({ ...base, pending: [pending({ title: 'Pagamento', genericTitle: true })], categoryHistory: history('Pagamento') });
+    expect(generic.groups[0].rows[0].candidate?.categoryId).toBeNull();
+    const named = buildInboxGroups({ ...base, pending: [pending({ title: 'Pagamento' })], categoryHistory: history('Pagamento') });
+    expect(named.groups[0].rows[0].candidate?.categoryId).toBe('food');
+  });
+});

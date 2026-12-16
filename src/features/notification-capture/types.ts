@@ -10,6 +10,10 @@ export type ParsedMovement = {
   currency: string;
   /** Merchant or counterparty, used as the transaction title. */
   title: string;
+  /** The title is a label the parser made up ("Pagamento"), not a merchant: no category suggestion from it. */
+  genericTitle?: boolean;
+  /** Cash withdrawal: never gets a suggested category, the cash can be spent on anything. */
+  kind?: 'withdrawal';
 };
 
 /**
@@ -22,6 +26,11 @@ export type NotificationParser = {
   version: number;
   label: string;
   packages: string[];
+  /**
+   * The app mirrors a bank's own notification (MB WAY → ActivoBank): its movement is merged into the bank's
+   * matching one (lending its merchant name) instead of becoming a second transaction.
+   */
+  enrichOnly?: boolean;
   parse(notification: CapturedNotification): ParsedMovement | 'ignore' | null;
 };
 

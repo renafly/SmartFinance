@@ -6,7 +6,9 @@ import { matchTransactionRule } from '@/features/transactions/automation/rules';
 import type { TransactionRule } from '@/features/transactions/automation/types';
 import { rankCategorySuggestion } from '@/features/transactions/category-suggestions/scoring';
 
-import type { CapturedNotification, NotificationParser, PendingCapture } from './types';
+import { toCents } from '@/features/replenishments/algorithm/money';
+
+import type { CapturedNotification, NotificationParser, ParsedMovement, PendingCapture } from './types';
 
 const pad = (value: number) => String(value).padStart(2, '0');
 
@@ -18,19 +20,53 @@ export function localDate(ms: number): string {
 
 export const captureId = (entry: Pick<CapturedNotification, 'key' | 'postedAt'>) => `${entry.key}|${entry.postedAt}`;
 
-/** `handled` entries were understood (movement or ignorable) and can be removed from the native log. */
-export function pendingFromCaptured(captured: CapturedNotification[], parsers: NotificationParser[]) {
-  const pending: PendingCapture[] = [];
-  const handled: CapturedNotification[] = [];
+const ENRICH_WINDOW_MS = 2 * 60_000;
+
+type Parsed = { entry: CapturedNotification; parser: NotificationParser; movement: ParsedMovement };
+
+/**
+ * `handled` entries were understood (movement, ignorable, or merged) and can be removed from the native log.
+ * A movement from an `enrichOnly` app (MB WAY) is merged into the bank movement with the same direction and
+ * cents posted within 2 minutes, giving it the merchant name; without a partner it waits up to 2 minutes
+ * (the bank's notification usually follows within a second) and then becomes a pending item of its own.
+ */
+export function pendingFromCaptured(captured: CapturedNotification[], parsers: NotificationParser[], now = Date.now()) {
+  const handled = new Set<CapturedNotification>();
+  const movements: Parsed[] = [];
   for (const entry of captured) {
     const parser = parsers.find((candidate) => candidate.packages.includes(entry.packageName));
     const parsed = parser?.parse(entry) ?? null;
     if (!parser || parsed === null) continue;
-    handled.push(entry);
-    if (parsed === 'ignore') continue;
-    pending.push({ ...parsed, id: captureId(entry), packageName: entry.packageName, parserId: parser.id, date: localDate(entry.postedAt), postedAt: entry.postedAt });
+    if (parsed === 'ignore') handled.add(entry);
+    else movements.push({ entry, parser, movement: parsed });
   }
-  return { pending, handled };
+
+  const banks = movements.filter((m) => !m.parser.enrichOnly);
+  const enrichedBy = new Map<Parsed, Parsed>();
+  const pending: PendingCapture[] = [];
+  const add = ({ entry, parser, movement }: Parsed, override: Partial<ParsedMovement> = {}) => {
+    handled.add(entry);
+    pending.push({ ...movement, ...override, id: captureId(entry), packageName: entry.packageName, parserId: parser.id, date: localDate(entry.postedAt), postedAt: entry.postedAt });
+  };
+
+  for (const mirror of movements.filter((m) => m.parser.enrichOnly)) {
+    const partner = banks.find((bank) => !enrichedBy.has(bank)
+      && bank.movement.direction === mirror.movement.direction
+      && toCents(bank.movement.amount) === toCents(mirror.movement.amount)
+      && Math.abs(bank.entry.postedAt - mirror.entry.postedAt) <= ENRICH_WINDOW_MS);
+    if (partner) {
+      enrichedBy.set(partner, mirror);
+      handled.add(mirror.entry);
+    } else if (now - mirror.entry.postedAt > ENRICH_WINDOW_MS) {
+      add(mirror);
+    }
+  }
+  for (const bank of banks) {
+    const mirror = enrichedBy.get(bank);
+    add(bank, mirror && bank.movement.genericTitle && !mirror.movement.genericTitle ? { title: mirror.movement.title, genericTitle: false } : {});
+  }
+
+  return { pending, handled: captured.filter((entry) => handled.has(entry)) };
 }
 
 const typeOf = (item: PendingCapture) => (item.direction === 'in' ? 'income' : 'expense');
@@ -71,7 +107,9 @@ export function buildInboxGroups(input: {
 }): { groups: InboxGroup[]; unmapped: PendingCapture[] } {
   const names = input.categoryNames ?? {};
   // A user's own rule wins; otherwise only a high-confidence match from history (same rule as statement import).
-  const categoryFor = (candidate: ImportTransactionCandidate, accountId: string): string | null => {
+  const categoryFor = (candidate: ImportTransactionCandidate, accountId: string, item: PendingCapture): string | null => {
+    // A withdrawal's cash can go anywhere, and a made-up title ("Pagamento") says nothing about the merchant.
+    if (item.kind === 'withdrawal' || item.genericTitle) return null;
     const ruleCategory = matchTransactionRule({ title: candidate.title, accountId, type: candidate.type }, input.rules ?? [])?.categoryId;
     if (ruleCategory && names[ruleCategory]) return ruleCategory;
     const history = (input.categoryHistory ?? []).filter((row) => !row.transactionType || row.transactionType === candidate.type);
@@ -88,7 +126,7 @@ export function buildInboxGroups(input: {
   const groups = [...byAccount].map(([accountId, items]) => {
     const candidates = items.map((item, index) => {
       const candidate = toImportCandidate(item, accountId, index + 2);
-      const categoryId = categoryFor(candidate, accountId);
+      const categoryId = categoryFor(candidate, accountId, item);
       return { ...candidate, categoryId, categoryName: categoryId ? names[categoryId] : null };
     });
     const classified = classifyImportCandidates(candidates, accountId, input.existingByAccount[accountId] ?? [], {
