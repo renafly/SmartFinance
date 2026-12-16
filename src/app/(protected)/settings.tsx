@@ -46,6 +46,8 @@ import {
 } from "@/features/household-backup/hooks";
 import { usePlatformAdminAccess } from "@/features/feedback";
 import { useCookieConsent } from "@/features/cookie-consent/core";
+import { useFeatureFlag } from "@/providers/FeatureFlagProvider";
+import { NotificationCapture } from "../../../modules/kintally-notification-capture/src";
 
 const languageOptions: { value: AppLanguage; labelKey: string }[] = [
   { value: "en", labelKey: "settings.languageEnglish" },
@@ -69,6 +71,7 @@ const themeOptions: { value: ThemeMode; labelKey: string }[] = [
 export default function SettingsScreen() {
   const { colors } = useTheme();
   const { t } = useTranslation("common");
+  const showAutomaticTracking = useFeatureFlag("notificationCapture") && Platform.OS === "android" && !!NotificationCapture;
   const dialog = useDialog();
   const { profile, householdId } = useAuth();
   const { openGuide } = useOnboarding();
@@ -408,6 +411,13 @@ export default function SettingsScreen() {
           value={selectedThemeLabel}
           onPress={() => setActiveMenu("theme")}
         />
+        {showAutomaticTracking ? (
+          <SettingsRow
+            icon="notifications-outline"
+            label={t("notificationInbox.title")}
+            onPress={() => router.push("/notification-inbox" as Href)}
+          />
+        ) : null}
       </SettingsGroup>
       <SettingsGroup title={t("settings.groups.support")}>
         <SettingsRow

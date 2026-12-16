@@ -1,0 +1,100 @@
+[
+  {
+    "packageName": "de.traderepublic.app",
+    "title": "RESTAURANTE PICCOLO",
+    "text": "49,00 € gastos a RESTAURANTE PICCOLO.",
+    "postedAt": 1797374073537,
+    "key": "0|de.traderepublic.app|0|FCM-Notification:392586532|10343"
+  },
+  {
+    "packageName": "wit.android.bcpBankingApp.activoBank",
+    "title": "🔔 Transferência recebida",
+    "text": "Recebeu uma transferência no valor de 5,00 euros para a conta XXXXXXX9161.",
+    "postedAt": 1797367287643,
+    "key": "0|wit.android.bcpBankingApp.activoBank|2070957909|null|10324"
+  },
+  {
+    "packageName": "pt.sibs.android.mbway",
+    "title": "",
+    "text": "Recebeu uma transferência de 5€.",
+    "postedAt": 1797367286843,
+    "key": "0|pt.sibs.android.mbway|0|00000000004422109838|10327"
+  },
+  {
+    "packageName": "de.traderepublic.app",
+    "title": "Decathlon",
+    "text": "19,90 € gastos a Decathlon.",
+    "postedAt": 1797366985281,
+    "key": "0|de.traderepublic.app|0|FCM-Notification:388636170|10343"
+  },
+  {
+    "packageName": "wit.android.bcpBankingApp.activoBank",
+    "title": "💶 Levantou 20,00 EUR",
+    "text": "Da conta XXXXXXX9161.",
+    "postedAt": 1797363209361,
+    "key": "0|wit.android.bcpBankingApp.activoBank|2066879625|null|10324"
+  },
+  {
+    "packageName": "com.xtb.xmobile2",
+    "title": "🚩US30 desce mais de 1,50%",
+    "text": "📉 O índice Dow Jones quebra o nível dos 48 000 pontos",
+    "postedAt": 1797355732640,
+    "key": "0|com.xtb.xmobile2|0|FCM-Notification:379734147|10384"
+  },
+  {
+    "packageName": "wit.android.bcpBankingApp.activoBank",
+    "title": "🔔 Transferência recebida",
+    "text": "Recebeu uma transferência no valor de 68,29 euros para a conta XXXXXXX9161.",
+    "postedAt": 1797355362260,
+    "key": "0|wit.android.bcpBankingApp.activoBank|2059032525|null|10324"
+  },
+  {
+    "packageName": "wit.android.bcpBankingApp.activoBank",
+    "title": "💸 Pagou 16,80 EUR",
+    "text": "Da conta XXXXXXX9161.",
+    "postedAt": 1797340626942,
+    "key": "0|wit.android.bcpBankingApp.activoBank|2044297177|null|10324"
+  },
+  {
+    "packageName": "pt.sibs.android.mbway",
+    "title": "Compra QRCode",
+    "text": "Compra QR Code no comerciante CANTINHO S JOSE, no valor de 16.80€, efetuada.",
+    "postedAt": 1797340625942,
+    "key": "0|pt.sibs.android.mbway|0|00100000004554636840|10327"
+  },
+  {
+    "packageName": "wit.android.bcpBankingApp.activoBank",
+    "title": "🎉 O seu 2026 em números. Quer espreitar?",
+    "text": "Conheça o recap dos seus gastos, as melhores poupanças e algumas surpresas. Clique para saber mais. Banco ActivoBank SA registo BdP n. 23",
+    "postedAt": 1797336404647,
+    "key": "0|wit.android.bcpBankingApp.activoBank|2040074909|null|10324"
+  },
+  {
+    "packageName": "wit.android.bcpBankingApp.activoBank",
+    "title": "💸 Pagou 59,09 EUR",
+    "text": "Da conta XXXXXXX9161.",
+    "postedAt": 1797323674733,
+    "key": "0|wit.android.bcpBankingApp.activoBank|2027344985|null|10324"
+  },
+  {
+    "packageName": "wit.android.bcpBankingApp.activoBank",
+    "title": "💸 Pagou 7,50 EUR",
+    "text": "Da conta XXXXXXX9161.",
+    "postedAt": 1797320252594,
+    "key": "0|wit.android.bcpBankingApp.activoBank|2023922862|null|10324"
+  },
+  {
+    "packageName": "wit.android.bcpBankingApp.activoBank",
+    "title": "🔔 Transferência recebida",
+    "text": "Recebeu uma transferência no valor de 0,01 euros para a conta XXXXXXX9161.",
+    "postedAt": 1797287575300,
+    "key": "0|wit.android.bcpBankingApp.activoBank|1991245567|null|10324"
+  },
+  {
+    "packageName": "wit.android.bcpBankingApp.activoBank",
+    "title": "💸 Enviou 5,00 EUR",
+    "text": "Da conta XXXXXXX9161.",
+    "postedAt": 1797287040000,
+    "key": "screenshot-2026-12-14"
+  }
+]
