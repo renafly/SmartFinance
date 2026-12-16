@@ -70,7 +70,7 @@ function Inbox() {
     return ref ? `${bank} …${ref}` : bank;
   };
   // One selector per bank + account digits seen, plus any bank-wide mapping already made.
-  const mappingKeys = [...new Set([...Object.keys(inbox.state.accounts), ...inbox.state.pending.map(accountKey)])].sort();
+  const mappingKeys = [...new Set([...Object.keys(inbox.accounts), ...inbox.state.pending.map(accountKey)])].sort();
   const errorText = (code: string) => t(`statementImport.errors.${code}`, { defaultValue: t('statementImport.errors.generic') });
 
   async function run(action: () => Promise<void>) {
@@ -101,9 +101,11 @@ function Inbox() {
                 label={labelFor(key)}
                 accounts={accounts as any}
                 members={members as any}
-                value={inbox.state.accounts[key] ?? ''}
+                value={inbox.accounts[key] ?? ''}
                 placeholder={t('notificationInbox.accountPlaceholder')}
-                onChange={(accountId: string) => inbox.mapAccount(key, accountId)}
+                onChange={(accountId: string) => void run(async () => {
+                  await inbox.mapAccount(key, accountId);
+                })}
                 closeLabel={t('close', { defaultValue: 'Close' })}
                 sharedLabel={t('dashboard.shared')}
               />

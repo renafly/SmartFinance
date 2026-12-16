@@ -52,6 +52,20 @@ jest.mock('@/repositories', () => ({
   },
 }));
 jest.mock('@/lib/query-invalidation', () => ({ invalidateHouseholdData: jest.fn() }));
+const mockMappings: { package_name: string; account_ref: string; account_id: string }[] = [];
+const mockUpsertMapping = jest.fn(async (_h: string, key: string, accountId: string) => {
+  const [package_name, account_ref = ''] = key.split('#');
+  mockMappings.push({ package_name, account_ref, account_id: accountId });
+  return { data: null, error: null };
+});
+jest.mock('@/repositories/notification-capture.repository', () => ({
+  notificationCaptureRepository: {
+    listMappings: jest.fn(async () => ({ data: [...mockMappings], error: null })),
+    get upsertMapping() {
+      return mockUpsertMapping;
+    },
+  },
+}));
 
 function wrapper({ children }: { children: ReactNode }) {
   return <QueryClientProvider client={new QueryClient()}>{children}</QueryClientProvider>;
@@ -59,6 +73,7 @@ function wrapper({ children }: { children: ReactNode }) {
 
 beforeEach(() => {
   mockStorage.clear();
+  mockMappings.length = 0;
   jest.clearAllMocks();
 });
 
@@ -77,9 +92,18 @@ describe('useNotificationInbox', () => {
   });
 
   it('pre-fills the category from a previous matching transaction', async () => {
-    mockStorage.set('kintally.notificationCapture.u1:h1', JSON.stringify({ consentAt: 1, accounts: { 'pt.bank': 'acc' }, pending: [] }));
+    mockMappings.push({ package_name: 'pt.bank', account_ref: '', account_id: 'acc' });
+    mockStorage.set('kintally.notificationCapture.u1:h1', JSON.stringify({ consentAt: 1, accounts: {}, pending: [] }));
     const { result } = await renderHook(() => useNotificationInbox({ householdId: 'h1', userId: 'u1', accounts: [{ id: 'acc', currency: 'EUR' }] }), { wrapper });
     await waitFor(() => expect(result.current.inbox.groups).toHaveLength(1));
     expect(result.current.inbox.groups[0].rows[0].candidate).toMatchObject({ title: 'LIDL', categoryId: 'groceries', categoryName: 'Groceries' });
+  });
+
+  it('uploads account mappings saved on the phone once, then keeps them only in the table', async () => {
+    mockStorage.set('kintally.notificationCapture.u1:h1', JSON.stringify({ consentAt: 1, accounts: { 'pt.bank#9161': 'acc' }, pending: [] }));
+    const { result } = await renderHook(() => useNotificationInbox({ householdId: 'h1', userId: 'u1', accounts: [{ id: 'acc', currency: 'EUR' }] }), { wrapper });
+    await waitFor(() => expect(mockUpsertMapping).toHaveBeenCalledWith('h1', 'pt.bank#9161', 'acc'));
+    await waitFor(() => expect(JSON.parse(mockStorage.get('kintally.notificationCapture.u1:h1')!).accounts).toEqual({}));
+    await waitFor(() => expect(result.current.accounts).toEqual({ 'pt.bank#9161': 'acc' }));
   });
 });

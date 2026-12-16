@@ -6,7 +6,7 @@ import type { PendingCapture } from './types';
 export type CaptureState = {
   /** When the user accepted the in-app disclosure (required before asking for notification access). */
   consentAt: number | null;
-  /** Bank app package → account id. */
+  /** Legacy (before notification_account_mappings): uploaded once by the inbox hook, then emptied. */
   accounts: Record<string, string>;
   pending: PendingCapture[];
 };
