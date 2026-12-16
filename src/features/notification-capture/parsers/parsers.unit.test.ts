@@ -40,10 +40,10 @@ describe('Trade Republic', () => {
 
 describe('ActivoBank', () => {
   it('reads payments, transfers and withdrawals without merchants', () => {
-    expect(parse(byTitle('Pagou 16,80 EUR'))).toEqual({ direction: 'out', amount: 16.8, currency: 'EUR', title: 'Pagamento', genericTitle: true });
-    expect(parse(byTitle('Enviou 5,00 EUR'))).toEqual({ direction: 'out', amount: 5, currency: 'EUR', title: 'Transferência enviada', genericTitle: true });
-    expect(parse(byTitle('Levantou 20,00 EUR'))).toEqual({ direction: 'out', amount: 20, currency: 'EUR', title: 'Levantamento', genericTitle: true, kind: 'withdrawal' });
-    expect(parse(byTitle('no valor de 68,29 euros'))).toEqual({ direction: 'in', amount: 68.29, currency: 'EUR', title: 'Transferência recebida', genericTitle: true });
+    expect(parse(byTitle('Pagou 16,80 EUR'))).toEqual({ direction: 'out', amount: 16.8, currency: 'EUR', title: 'Pagamento', genericTitle: true, accountRef: '9161' });
+    expect(parse(byTitle('Enviou 5,00 EUR'))).toEqual({ direction: 'out', amount: 5, currency: 'EUR', title: 'Transferência enviada', genericTitle: true, accountRef: '9161' });
+    expect(parse(byTitle('Levantou 20,00 EUR'))).toEqual({ direction: 'out', amount: 20, currency: 'EUR', title: 'Levantamento', genericTitle: true, kind: 'withdrawal', accountRef: '9161' });
+    expect(parse(byTitle('no valor de 68,29 euros'))).toEqual({ direction: 'in', amount: 68.29, currency: 'EUR', title: 'Transferência recebida', genericTitle: true, accountRef: '9161' });
     expect(parse(byTitle('no valor de 0,01 euros'))).toMatchObject({ direction: 'in', amount: 0.01 });
   });
 
@@ -51,9 +51,13 @@ describe('ActivoBank', () => {
     expect(parse(byTitle('O seu 2026 em números'))).toBe('ignore');
   });
 
-  it('never carries the account number into the result', () => {
-    const results = all.filter((n) => n.packageName.includes('activoBank')).map(parse);
-    expect(JSON.stringify(results)).not.toMatch(/9161|XXXX/);
+  it('keeps only the last 4 digits of the account number', () => {
+    const base = { packageName: 'wit.android.bcpBankingApp.activoBank', postedAt: 1, key: 'k' };
+    const paid = parse({ ...base, title: '💸 Pagou 3,20 EUR', text: 'Da conta 12345678901.' });
+    const received = parse({ ...base, title: '🔔 Transferência recebida', text: 'Recebeu uma transferência no valor de 3,20 euros para a conta 12345678901.' });
+    expect(paid).toMatchObject({ accountRef: '8901' });
+    expect(received).toMatchObject({ accountRef: '8901' });
+    expect(JSON.stringify([paid, received])).not.toContain('1234567');
   });
 });
 

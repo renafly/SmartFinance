@@ -160,7 +160,8 @@ export function useNotificationInbox({ householdId, userId, accounts }: { househ
     sync,
     consent: () => mutate((current) => ({ ...current, consentAt: Date.now() })),
     turnOff: () => mutate(() => emptyCaptureState()),
-    mapAccount: (packageName: string, accountId: string) => mutate((current) => ({ ...current, accounts: { ...current.accounts, [packageName]: accountId } })),
+    /** `key` is `accountKey(item)`: `<package>#<last4>` or `<package>` for the whole bank app. */
+    mapAccount: (key: string, accountId: string) => mutate((current) => ({ ...current, accounts: { ...current.accounts, [key]: accountId } })),
     dismiss: (ids: string[]) => mutate((current) => removePending(current, ids)),
     confirm: confirmMutation.mutateAsync,
     isConfirming: confirmMutation.isPending,

@@ -9,6 +9,7 @@ import { useAccounts } from '@/features/accounts/hooks/useAccounts';
 import { useHouseholdMemberDetails } from '@/features/households/hooks';
 import { CaptureSetupCard } from '@/features/notification-capture/components/CaptureSetupCard';
 import { useNotificationInbox } from '@/features/notification-capture/hooks/useNotificationInbox';
+import { accountKey } from '@/features/notification-capture/candidates';
 import { notificationParsers } from '@/features/notification-capture/registry';
 import type { PendingCapture } from '@/features/notification-capture/types';
 import { ImportPreviewRowItem } from '@/features/transaction-import/components/ImportPreviewRowItem';
@@ -63,8 +64,13 @@ function Inbox() {
 
   const muted = { color: colors.textSecondary };
   const accountName = (id: string) => accounts.find((account) => account.id === id)?.name ?? '';
-  const labelFor = (pkg: string) => notificationParsers.find((parser) => parser.packages.includes(pkg))?.label ?? pkg;
-  const packages = [...new Set([...Object.keys(inbox.state.accounts), ...inbox.inbox.unmapped.map((item) => item.packageName)])];
+  const labelFor = (key: string) => {
+    const [pkg, ref] = key.split('#');
+    const bank = notificationParsers.find((parser) => parser.packages.includes(pkg))?.label ?? pkg;
+    return ref ? `${bank} …${ref}` : bank;
+  };
+  // One selector per bank + account digits seen, plus any bank-wide mapping already made.
+  const mappingKeys = [...new Set([...Object.keys(inbox.state.accounts), ...inbox.state.pending.map(accountKey)])].sort();
   const errorText = (code: string) => t(`statementImport.errors.${code}`, { defaultValue: t('statementImport.errors.generic') });
 
   async function run(action: () => Promise<void>) {
@@ -86,18 +92,18 @@ function Inbox() {
         parsers={notificationParsers}
       />
 
-      {inbox.state.consentAt !== null && packages.length > 0 ? (
+      {inbox.state.consentAt !== null && mappingKeys.length > 0 ? (
         <Card>
           <Section title={t('notificationInbox.accountsTitle')} subtitle={t('notificationInbox.accountsHint')}>
-            {packages.map((pkg) => (
+            {mappingKeys.map((key) => (
               <GroupedAccountSelect
-                key={pkg}
-                label={labelFor(pkg)}
+                key={key}
+                label={labelFor(key)}
                 accounts={accounts as any}
                 members={members as any}
-                value={inbox.state.accounts[pkg] ?? ''}
+                value={inbox.state.accounts[key] ?? ''}
                 placeholder={t('notificationInbox.accountPlaceholder')}
-                onChange={(accountId: string) => inbox.mapAccount(pkg, accountId)}
+                onChange={(accountId: string) => inbox.mapAccount(key, accountId)}
                 closeLabel={t('close', { defaultValue: 'Close' })}
                 sharedLabel={t('dashboard.shared')}
               />

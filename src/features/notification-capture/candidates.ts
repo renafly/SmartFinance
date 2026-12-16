@@ -46,7 +46,13 @@ export function pendingFromCaptured(captured: CapturedNotification[], parsers: N
   const pending: PendingCapture[] = [];
   const add = ({ entry, parser, movement }: Parsed, override: Partial<ParsedMovement> = {}) => {
     handled.add(entry);
-    pending.push({ ...movement, ...override, id: captureId(entry), packageName: entry.packageName, parserId: parser.id, date: localDate(entry.postedAt), postedAt: entry.postedAt });
+    const { accountRef, ...rest } = { ...movement, ...override };
+    pending.push({
+      ...rest,
+      // Guard against a parser bug: only ever keep exactly 4 digits, never a full account or card number.
+      ...(accountRef && /^\d{4}$/.test(accountRef) ? { accountRef } : {}),
+      id: captureId(entry), packageName: entry.packageName, parserId: parser.id, date: localDate(entry.postedAt), postedAt: entry.postedAt,
+    });
   };
 
   for (const mirror of movements.filter((m) => m.parser.enrichOnly)) {
@@ -91,6 +97,10 @@ export function toImportCandidate(item: PendingCapture, accountId: string, sourc
   };
 }
 
+/** Mapping key: `<package>#<last4>` for one account or card, `<package>` for the whole bank app. */
+export const accountKey = (item: Pick<PendingCapture, 'packageName' | 'accountRef'>) =>
+  (item.accountRef ? `${item.packageName}#${item.accountRef}` : item.packageName);
+
 export type InboxGroup = { accountId: string; items: PendingCapture[]; rows: ImportPreviewRow[] };
 
 /** Rows are numbered from 2 in posting order (the import RPC requires source_row >= 2). */
@@ -119,7 +129,7 @@ export function buildInboxGroups(input: {
   const byAccount = new Map<string, PendingCapture[]>();
   const unmapped: PendingCapture[] = [];
   for (const item of [...input.pending].sort((a, b) => a.postedAt - b.postedAt)) {
-    const accountId = input.accountByPackage[item.packageName];
+    const accountId = input.accountByPackage[accountKey(item)] ?? input.accountByPackage[item.packageName];
     if (!accountId || !input.currencyByAccount[accountId]) unmapped.push(item);
     else byAccount.set(accountId, [...(byAccount.get(accountId) ?? []), item]);
   }

@@ -14,6 +14,8 @@ export type ParsedMovement = {
   genericTitle?: boolean;
   /** Cash withdrawal: never gets a suggested category, the cash can be spent on anything. */
   kind?: 'withdrawal';
+  /** Last 4 digits of the account or card shown in the notification. Never the full number. */
+  accountRef?: string;
 };
 
 /**

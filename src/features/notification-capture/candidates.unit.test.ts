@@ -1,5 +1,5 @@
 import type { CapturedNotification } from '../../../modules/kintally-notification-capture/src';
-import { buildInboxGroups, localDate, notificationFingerprint, pendingFromCaptured } from './candidates';
+import { accountKey, buildInboxGroups, localDate, notificationFingerprint, pendingFromCaptured } from './candidates';
 import type { TransactionRule } from '@/features/transactions/automation/types';
 
 import type { NotificationParser, PendingCapture } from './types';
@@ -177,5 +177,35 @@ describe('category suggestions on generic titles and withdrawals', () => {
     expect(generic.groups[0].rows[0].candidate?.categoryId).toBeNull();
     const named = buildInboxGroups({ ...base, pending: [pending({ title: 'Pagamento' })], categoryHistory: history('Pagamento') });
     expect(named.groups[0].rows[0].candidate?.categoryId).toBe('food');
+  });
+});
+
+describe('accounts by bank and last account digits', () => {
+  const base = { currencyByAccount: { a1: 'EUR', a2: 'EUR', all: 'EUR' }, existingByAccount: {} };
+
+  it('maps each set of digits to its own account and falls back to the bank-wide account', () => {
+    const one = pending({ id: '1', accountRef: '1111' });
+    const two = pending({ id: '2', accountRef: '2222', postedAt: NOON_14_DEC + 1 });
+    const other = pending({ id: '3', accountRef: '3333', postedAt: NOON_14_DEC + 2 });
+    const noRef = pending({ id: '4', postedAt: NOON_14_DEC + 3 });
+    const result = buildInboxGroups({
+      ...base,
+      pending: [one, two, other, noRef],
+      accountByPackage: { 'pt.bank#1111': 'a1', 'pt.bank#2222': 'a2', 'pt.bank': 'all' },
+    });
+    expect(Object.fromEntries(result.groups.map((g) => [g.accountId, g.items.map((i) => i.id)]))).toEqual({ a1: ['1'], a2: ['2'], all: ['3', '4'] });
+    expect(result.unmapped).toEqual([]);
+  });
+
+  it('leaves items unmapped when neither the digits nor the bank have an account', () => {
+    const result = buildInboxGroups({ ...base, pending: [pending({ accountRef: '1111' })], accountByPackage: {} });
+    expect(result.unmapped).toHaveLength(1);
+    expect(accountKey(result.unmapped[0])).toBe('pt.bank#1111');
+  });
+
+  it('drops anything but exactly 4 digits from a parser, so a full number can never be stored', () => {
+    const leaky: NotificationParser = { ...fakeParser, parse: () => ({ direction: 'out', amount: 1, currency: 'EUR', title: 'X', accountRef: '12345678901' }) };
+    const { pending: items } = pendingFromCaptured([captured('x')], [leaky]);
+    expect(items[0].accountRef).toBeUndefined();
   });
 });
