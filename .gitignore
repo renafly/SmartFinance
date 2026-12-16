@@ -41,3 +41,6 @@ example
 # generated native folders
 /ios
 /android
+
+# Gradle output of local Expo modules (source stays tracked)
+modules/*/android/build/
