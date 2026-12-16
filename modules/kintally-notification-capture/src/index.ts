@@ -16,13 +16,16 @@ export type CaptureStatus = {
   captured: number;
 };
 
+/** `label` is the app's name as shown on its notifications, or the package name when unknown. */
+export type SeenApp = { packageName: string; label: string };
+
 export declare class NotificationCaptureModule extends NativeModule {
   isAccessGranted(): boolean;
   openAccessSettings(): void;
   getAllowedPackages(): string[];
   setAllowedPackages(packages: string[]): void;
-  /** Package names that posted notifications recently, most recent first. Content of these apps is never read. */
-  getSeenPackages(): string[];
+  /** Apps that posted notifications recently, most recent first. Content of these apps is never read. */
+  getSeenPackages(): SeenApp[];
   getStatus(): CaptureStatus;
   readCaptured(): CapturedNotification[];
   clearCaptured(): void;

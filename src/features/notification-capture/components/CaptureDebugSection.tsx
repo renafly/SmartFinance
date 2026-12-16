@@ -7,12 +7,12 @@ import { useTheme } from '@/theme/ThemeProvider';
 import { spacing } from '@/theme/spacing';
 import { typography } from '@/theme/typography';
 
-import type { CaptureStatus, CapturedNotification, NotificationCaptureModule } from '../../../../modules/kintally-notification-capture/src';
+import type { CaptureStatus, CapturedNotification, NotificationCaptureModule, SeenApp } from '../../../../modules/kintally-notification-capture/src';
 import { captureId } from '../candidates';
 import { notificationParsers } from '../registry';
 import { classifySample } from '../samples';
 
-type Snapshot = { status: CaptureStatus; allowed: string[]; seen: string[]; captured: CapturedNotification[] };
+type Snapshot = { status: CaptureStatus; allowed: string[]; seen: SeenApp[]; captured: CapturedNotification[] };
 
 const toIso = (ms: number | null) => (ms ? new Date(ms).toISOString() : null);
 
@@ -45,7 +45,9 @@ export function CaptureDebugSection({ capture }: { capture: NotificationCaptureM
   const { status, allowed, seen } = snapshot;
   // By default only what no parser understands: the samples worth sharing to build or fix one.
   const captured = showAll ? snapshot.captured : snapshot.captured.filter((entry) => classifySample(entry, notificationParsers) === 'unknown');
-  const packages = [...new Set([...allowed, ...seen])];
+  const packages = [...new Set([...allowed, ...seen.map((app) => app.packageName)])];
+  const labels = new Map(seen.map((app) => [app.packageName, app.label]));
+  const labelFor = (pkg: string) => (labels.get(pkg) && labels.get(pkg) !== pkg ? `${labels.get(pkg)} (${pkg})` : pkg);
 
   const toggle = (pkg: string) => {
     capture.setAllowedPackages(allowed.includes(pkg) ? allowed.filter((p) => p !== pkg) : [...allowed, pkg]);
@@ -69,7 +71,7 @@ export function CaptureDebugSection({ capture }: { capture: NotificationCaptureM
         <Text style={[styles.meta, { color: colors.textSecondary }]}>{t('diagnostics.capture.appsHint')}</Text>
         <View style={styles.row}>
           {packages.map((pkg) => (
-            <Pill key={pkg} label={pkg} active={allowed.includes(pkg)} onPress={() => toggle(pkg)} />
+            <Pill key={pkg} label={labelFor(pkg)} active={allowed.includes(pkg)} onPress={() => toggle(pkg)} />
           ))}
         </View>
 

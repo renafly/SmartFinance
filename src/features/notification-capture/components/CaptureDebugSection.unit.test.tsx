@@ -16,7 +16,7 @@ function fakeCapture(): jest.Mocked<NotificationCaptureModule> {
     openAccessSettings: jest.fn(),
     getAllowedPackages: jest.fn(() => []),
     setAllowedPackages: jest.fn(),
-    getSeenPackages: jest.fn(() => ['pt.bank']),
+    getSeenPackages: jest.fn(() => [{ packageName: 'pt.bank', label: 'Bank' }]),
     getStatus: jest.fn(() => ({ accessGranted: false, connectedAt: null, lastEventAt: null, captured: 1 })),
     readCaptured: jest.fn(() => [
       { packageName: 'pt.bank', title: 'Compra', text: '5,07 € LIDL', postedAt: 1, key: 'k' },
@@ -55,7 +55,8 @@ describe('CaptureDebugSection', () => {
     await act(async () => fireEvent.press(view.getByText('Open notification access')));
     expect(capture.openAccessSettings).toHaveBeenCalled();
 
-    await act(async () => fireEvent.press(view.getByText('pt.bank')));
+    // The app's name from its notification, with the package so it can be told apart.
+    await act(async () => fireEvent.press(view.getByText('Bank (pt.bank)')));
     expect(capture.setAllowedPackages).toHaveBeenCalledWith(['pt.bank']);
 
     expect(view.getByText('5,07 € LIDL')).toBeTruthy();

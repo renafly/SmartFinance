@@ -28,12 +28,15 @@ class KintallyNotificationCaptureModule : Module() {
     Function("getAllowedPackages") { store.allowedPackages.sorted() }
 
     Function("setAllowedPackages") { packages: List<String> ->
+      val added = packages.toSet() - store.allowedPackages
       store.allowedPackages = packages.toSet()
+      // A newly picked bank may already have notifications in the tray.
+      if (added.isNotEmpty()) CaptureListenerService.instance?.captureTray()
       // Nothing allowlisted (e.g. "Turn off"): stop the listener so it no longer even records which apps notify.
       if (packages.isEmpty()) setListenerEnabled(false)
     }
 
-    Function("getSeenPackages") { store.seenPackages }
+    Function("getSeenPackages") { store.seenPackages.map { mapOf("packageName" to it, "label" to store.labelOf(it)) } }
 
     Function("getStatus") {
       val s = store

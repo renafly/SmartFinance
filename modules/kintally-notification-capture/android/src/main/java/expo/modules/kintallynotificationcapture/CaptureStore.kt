@@ -25,30 +25,41 @@ class CaptureStore(context: Context) {
     get() = prefs.getLong(KEY_LAST_EVENT_AT, 0L).takeIf { it > 0 }
     set(value) = prefs.edit().putLong(KEY_LAST_EVENT_AT, value ?: 0L).apply()
 
-  fun recordSeen(pkg: String) {
+  /** The app's display name, as last seen on one of its notifications; falls back to the package name. */
+  fun labelOf(pkg: String): String = prefs.getString(KEY_LABEL_PREFIX + pkg, null) ?: pkg
+
+  fun recordSeen(pkg: String, label: String? = null) {
+    if (!label.isNullOrBlank() && prefs.getString(KEY_LABEL_PREFIX + pkg, null) != label) {
+      prefs.edit().putString(KEY_LABEL_PREFIX + pkg, label).apply()
+    }
     val seen = seenPackages
     if (seen.firstOrNull() == pkg) return
     val next = (listOf(pkg) + (seen - pkg)).take(MAX_SEEN)
     prefs.edit().putString(KEY_SEEN, next.joinToString("\n")).apply()
   }
 
-  fun append(packageName: String, title: String?, text: String?, postedAt: Long, key: String) = synchronized(LOCK) {
+  /** False when this notification (`key|postedAt`) is already in the log, e.g. re-read from the tray after a reconnect. */
+  fun append(packageName: String, title: String?, text: String?, postedAt: Long, key: String): Boolean = synchronized(LOCK) {
+    val lines = readLines()
+    if (lines.any { idOf(it) == "$key|$postedAt" }) return false
     val entry = JSONObject()
       .put("packageName", packageName)
       .put("title", title ?: "")
       .put("text", text ?: "")
       .put("postedAt", postedAt)
       .put("key", key)
-    write(CaptureFilter.trimToLast(readLines() + entry.toString(), MAX_ENTRIES))
+    write(CaptureFilter.trimToLast(lines + entry.toString(), MAX_ENTRIES))
     lastEventAt = postedAt
+    true
   }
 
   /** Removes entries by `key|postedAt` once the app has parsed them, so raw bank text does not linger. */
   fun remove(ids: Set<String>) = synchronized(LOCK) {
-    write(readLines().filterNot { line ->
-      runCatching { JSONObject(line).let { "${it.getString("key")}|${it.getLong("postedAt")}" } in ids }.getOrDefault(false)
-    })
+    write(readLines().filterNot { idOf(it) in ids })
   }
+
+  private fun idOf(line: String): String? =
+    runCatching { JSONObject(line).let { "${it.getString("key")}|${it.getLong("postedAt")}" } }.getOrNull()
 
   private fun write(lines: List<String>) {
     val tmp = File(file.parentFile, "${file.name}.tmp")
@@ -84,6 +95,7 @@ class CaptureStore(context: Context) {
     private const val KEY_SEEN = "seenPackages"
     private const val KEY_CONNECTED_AT = "connectedAt"
     private const val KEY_LAST_EVENT_AT = "lastEventAt"
+    private const val KEY_LABEL_PREFIX = "label:"
     // About two months of bank notifications for parser sampling (~300 bytes each, under 1 MB).
     const val MAX_ENTRIES = 2000
     const val MAX_SEEN = 50
