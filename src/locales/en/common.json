@@ -25,6 +25,7 @@
     "empty": "Nothing to review.",
     "confirm": "Confirm {{count}}",
     "dismiss": "Dismiss selected and blocked",
+    "reviewAlert": "Movements to review: {{count}}",
     "category": "Category",
     "noCategory": "No category",
     "addTags": "Add tags",

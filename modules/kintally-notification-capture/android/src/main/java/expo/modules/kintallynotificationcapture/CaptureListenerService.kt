@@ -32,6 +32,7 @@ class CaptureListenerService : NotificationListenerService() {
         if (recent.size > 200) recent.remove(recent.first())
         store.recordSeen(sbn.packageName)
         store.append(sbn.packageName, title, text, sbn.postTime, sbn.key)
+        CaptureSync.enqueue(this)
       }
     }
   }

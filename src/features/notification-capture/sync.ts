@@ -83,6 +83,10 @@ export async function syncCaptures(input: {
   return { uploaded: pending.length };
 }
 
+/** notification_account_mappings rows → mapping key (`accountKey`) → account id. */
+export const accountByKeyFrom = (rows: { package_name: string; account_ref: string; account_id: string }[]): Record<string, string> =>
+  Object.fromEntries(rows.map((row) => [accountKey({ packageName: row.package_name, accountRef: row.account_ref || undefined }), row.account_id]));
+
 /** Back to the shape the inbox classifies; `id` is the row id (used to confirm, dismiss and undo). */
 export function fromCandidateRow(row: CandidateRow): PendingCapture {
   return {

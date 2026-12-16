@@ -25,6 +25,7 @@
     "empty": "Nada para rever.",
     "confirm": "Confirmar {{count}}",
     "dismiss": "Descartar selecionadas e bloqueadas",
+    "reviewAlert": "Movimentos para rever: {{count}}",
     "category": "Categoria",
     "noCategory": "Sem categoria",
     "addTags": "Adicionar etiquetas",

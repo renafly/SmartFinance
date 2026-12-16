@@ -10,10 +10,10 @@ import { notificationCaptureRepository } from '@/repositories/notification-captu
 import { transactionImportRepository } from '@/repositories/transaction-import.repository';
 
 import { NotificationCapture, type CaptureStatus } from '../../../../modules/kintally-notification-capture/src';
-import { accountKey, buildInboxGroups } from '../candidates';
+import { buildInboxGroups } from '../candidates';
 import { notificationParsers } from '../registry';
 import { emptyCaptureState, loadCaptureState, saveCaptureState, type CaptureState } from '../store';
-import { fromCandidateRow, syncCaptures } from '../sync';
+import { accountByKeyFrom, fromCandidateRow, syncCaptures } from '../sync';
 
 type AccountLike = { id: string; currency: string };
 
@@ -57,10 +57,7 @@ export function useNotificationInbox({ householdId, userId, accounts }: { househ
   const mappingsQuery = useQuery({
     queryKey: ['notification-capture', 'mappings', householdId, userId],
     enabled: !!householdId && !!userId,
-    queryFn: async () => Object.fromEntries(
-      unwrap(await notificationCaptureRepository.listMappings(householdId))
-        .map((row) => [accountKey({ packageName: row.package_name, accountRef: row.account_ref || undefined }), row.account_id]),
-    ) as Record<string, string>,
+    queryFn: async () => accountByKeyFrom(unwrap(await notificationCaptureRepository.listMappings(householdId))),
   });
   const accountByKey = useMemo(() => mappingsQuery.data ?? {}, [mappingsQuery.data]);
   // Keyed on the ids: callers pass a new array each render, which would re-run the upload every time.

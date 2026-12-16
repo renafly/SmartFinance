@@ -12,5 +12,9 @@
         <action android:name="android.service.notification.NotificationListenerService" />
       </intent-filter>
     </service>
+    <!-- Runs the JS upload (runCaptureSync) in the background; started only by CaptureSyncWorker. -->
+    <service
+      android:name="expo.modules.kintallynotificationcapture.CaptureSyncTaskService"
+      android:exported="false" />
   </application>
 </manifest>
