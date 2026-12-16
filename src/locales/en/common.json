@@ -6,8 +6,8 @@
     "disclosureTitle": "Before you turn this on",
     "disclosure": {
       "read": "Kintally will read notifications only from the bank apps you pick below. Other apps are ignored.",
-      "kept": "The amount, merchant and date stay on this phone until you confirm them.",
-      "sent": "Only the transactions you confirm are saved to your household.",
+      "kept": "The amount, merchant, date and the last 4 digits of the account are saved to your Kintally account so you can review them. The full notification text never leaves this phone.",
+      "sent": "Nothing is added to your transactions until you confirm it.",
       "stop": "You can turn this off at any time here or in Android's notification access settings."
     },
     "allow": "Allow",

@@ -10,10 +10,10 @@ import { notificationCaptureRepository } from '@/repositories/notification-captu
 import { transactionImportRepository } from '@/repositories/transaction-import.repository';
 
 import { NotificationCapture, type CaptureStatus } from '../../../../modules/kintally-notification-capture/src';
-import { accountKey, buildInboxGroups, captureId, pendingFromCaptured } from '../candidates';
+import { accountKey, buildInboxGroups } from '../candidates';
 import { notificationParsers } from '../registry';
-import { emptyCaptureState, loadCaptureState, mergePending, removePending, saveCaptureState, type CaptureState } from '../store';
-import type { PendingCapture } from '../types';
+import { emptyCaptureState, loadCaptureState, saveCaptureState, type CaptureState } from '../store';
+import { fromCandidateRow, syncCaptures } from '../sync';
 
 type AccountLike = { id: string; currency: string };
 
@@ -29,8 +29,8 @@ function shiftDays(date: string, days: number): string {
 }
 
 /**
- * Device-side inbox: drains the native capture log through the parsers into a pending list (on this phone only),
- * classifies pending items against existing transactions, and confirms them through the statement-import RPC.
+ * Review inbox: uploads parsed notifications from this phone to transaction_candidates (raw text stays on the phone),
+ * classifies the pending ones against existing transactions, and confirms them through the statement-import RPC.
  */
 export function useNotificationInbox({ householdId, userId, accounts }: { householdId: string; userId: string; accounts: AccountLike[] }) {
   const queryClient = useQueryClient();
@@ -45,18 +45,13 @@ export function useNotificationInbox({ householdId, userId, accounts }: { househ
     setState(next);
   }, [scope]);
 
-  const sync = useCallback(() => {
-    // Until auth has loaded, the scope is incomplete: draining now would file items under the wrong key and lose them.
-    if (!householdId || !userId) return;
-    setState(loadCaptureState(scope));
-    if (!NotificationCapture) return;
-    const { pending, handled } = pendingFromCaptured(NotificationCapture.readCaptured(), notificationParsers);
-    if (pending.length > 0) mutate((current) => mergePending(current, pending));
-    if (handled.length > 0) NotificationCapture.removeCaptured(handled.map(captureId));
-    setStatus(NotificationCapture.getStatus());
-  }, [householdId, mutate, scope, userId]);
-
-  useEffect(sync, [sync]);
+  const pendingKey = ['notification-capture', 'pending', householdId, userId];
+  const pendingQuery = useQuery({
+    queryKey: pendingKey,
+    enabled: !!householdId && !!userId,
+    queryFn: async () => unwrap(await notificationCaptureRepository.listPendingCandidates(householdId)).map(fromCandidateRow),
+  });
+  const pending = useMemo(() => pendingQuery.data ?? [], [pendingQuery.data]);
 
   // Bank app (+ last 4 digits) → account, stored per person in notification_account_mappings.
   const mappingsQuery = useQuery({
@@ -68,11 +63,46 @@ export function useNotificationInbox({ householdId, userId, accounts }: { househ
     ) as Record<string, string>,
   });
   const accountByKey = useMemo(() => mappingsQuery.data ?? {}, [mappingsQuery.data]);
+  // Keyed on the ids: callers pass a new array each render, which would re-run the upload every time.
+  const accountIds = accounts.map((account) => account.id).join(',');
+  const usableAccountIds = useMemo(() => new Set(accountIds.split(',').filter(Boolean)), [accountIds]);
+
+  const sync = useCallback(() => {
+    // Until auth and the mappings have loaded, uploading would file items without their account.
+    if (!householdId || !userId || !mappingsQuery.isSuccess) return;
+    setState(loadCaptureState(scope));
+    if (NotificationCapture) setStatus(NotificationCapture.getStatus());
+    void (async () => {
+      const upload = (rows: Parameters<typeof notificationCaptureRepository.uploadCandidates>[0]) => notificationCaptureRepository.uploadCandidates(rows);
+      const legacy = loadCaptureState(scope).pending;
+      if (legacy.length > 0) {
+        // One-time move of items kept on this phone before the table existed; cleared only once uploaded.
+        const result = await syncCaptures({
+          householdId, upload, parsers: [], accountByKey, usableAccountIds,
+          capture: { readCaptured: () => [], removeCaptured: () => {} },
+          pending: legacy,
+        });
+        if (!result.error) mutate((current) => ({ ...current, pending: [] }));
+      }
+      await syncCaptures({ householdId, capture: NotificationCapture, parsers: notificationParsers, upload, accountByKey, usableAccountIds });
+      await queryClient.invalidateQueries({ queryKey: pendingKey });
+    })();
+    // pendingKey is derived from householdId/userId.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [accountByKey, householdId, mappingsQuery.isSuccess, mutate, queryClient, scope, usableAccountIds, userId]);
+
+  useEffect(sync, [sync]);
 
   const mapAccountMutation = useMutation({
-    mutationFn: async ({ key, accountId }: { key: string; accountId: string }) =>
-      unwrap(await notificationCaptureRepository.upsertMapping(householdId, key, accountId)),
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['notification-capture', 'mappings', householdId, userId] }),
+    mutationFn: async ({ key, accountId }: { key: string; accountId: string }) => {
+      unwrap(await notificationCaptureRepository.upsertMapping(householdId, key, accountId));
+      // Also file this person's still-unmapped items, so others see them once the account is shared.
+      unwrap(await notificationCaptureRepository.assignAccount(householdId, userId, key, accountId));
+    },
+    onSuccess: async () => {
+      await queryClient.invalidateQueries({ queryKey: ['notification-capture', 'mappings', householdId, userId] });
+      await queryClient.invalidateQueries({ queryKey: pendingKey });
+    },
   });
 
   // One-time move of mappings saved on this phone (before the table existed). Each is cleared only once uploaded.
@@ -92,7 +122,7 @@ export function useNotificationInbox({ householdId, userId, accounts }: { househ
   }, [householdId, legacyAccounts, mappingsQuery.isSuccess, mutate, queryClient, userId]);
 
   const currencyByAccount = useMemo(() => Object.fromEntries(accounts.map((account) => [account.id, account.currency])), [accounts]);
-  const mapped = useMemo(() => buildInboxGroups({ pending: state.pending, accountByPackage: accountByKey, currencyByAccount, existingByAccount: {} }), [state, accountByKey, currencyByAccount]);
+  const mapped = useMemo(() => buildInboxGroups({ pending, accountByPackage: accountByKey, currencyByAccount, existingByAccount: {} }), [pending, accountByKey, currencyByAccount]);
 
   // One duplicate-candidate window per account, covering its pending dates ±3 days (same rule as statements).
   const windows = mapped.groups.map((group) => ({
@@ -149,9 +179,9 @@ export function useNotificationInbox({ householdId, userId, accounts }: { househ
 
   const inbox = useMemo(
     () => (existingQuery.data && suggestionsQuery.data
-      ? buildInboxGroups({ pending: state.pending, accountByPackage: accountByKey, currencyByAccount, ...existingQuery.data, ...suggestionsQuery.data })
+      ? buildInboxGroups({ pending, accountByPackage: accountByKey, currencyByAccount, ...existingQuery.data, ...suggestionsQuery.data })
       : { groups: [], unmapped: mapped.unmapped }),
-    [existingQuery.data, suggestionsQuery.data, state, accountByKey, currencyByAccount, mapped.unmapped],
+    [existingQuery.data, suggestionsQuery.data, pending, accountByKey, currencyByAccount, mapped.unmapped],
   );
 
   const confirmMutation = useMutation({
@@ -171,26 +201,39 @@ export function useNotificationInbox({ householdId, userId, accounts }: { househ
         mapping: { source: 'android_notification', parsers: [...new Set(picked.map(({ item }) => item.parserId))] },
       }));
       const imported = unwrap(await transactionImportRepository.importRows(batch.id, picked.map(({ row }) => row.candidate!), null));
-      const items = picked.map(({ item }) => item);
-      mutate((current) => removePending(current, items.map((item) => item.id)));
-      return { batchId: batch.id, imported, items };
+      const importedIds = picked.map(({ item }) => item.id);
+      unwrap(await notificationCaptureRepository.setCandidateStatus(importedIds, 'imported', batch.id));
+      return { batchId: batch.id, imported, ids: importedIds };
     },
-    onSuccess: () => invalidateHouseholdData(queryClient),
+    onSuccess: async () => {
+      await queryClient.invalidateQueries({ queryKey: pendingKey });
+      await invalidateHouseholdData(queryClient);
+    },
   });
 
   const undoMutation = useMutation({
-    mutationFn: async ({ batchId, items }: { batchId: string; items: PendingCapture[] }) => {
+    mutationFn: async ({ batchId, ids }: { batchId: string; ids: string[] }) => {
       unwrap(await transactionImportRepository.rollbackBatch(batchId));
-      mutate((current) => mergePending(current, items));
+      unwrap(await notificationCaptureRepository.setCandidateStatus(ids, 'pending', null));
     },
-    onSuccess: () => invalidateHouseholdData(queryClient),
+    onSuccess: async () => {
+      await queryClient.invalidateQueries({ queryKey: pendingKey });
+      await invalidateHouseholdData(queryClient);
+    },
+  });
+
+  const dismissMutation = useMutation({
+    mutationFn: async (ids: string[]) => unwrap(await notificationCaptureRepository.setCandidateStatus(ids, 'dismissed')),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: pendingKey }),
   });
 
   return {
     state,
     status,
+    /** Pending items this person may act on (their own, plus those on shared accounts). */
+    pending,
     inbox,
-    isLoading: mappingsQuery.isLoading || existingQuery.isLoading || suggestionsQuery.isLoading,
+    isLoading: pendingQuery.isLoading || mappingsQuery.isLoading || existingQuery.isLoading || suggestionsQuery.isLoading,
     /** Mapping key (`accountKey`) → account id, from notification_account_mappings. */
     accounts: accountByKey,
     sync,
@@ -198,7 +241,7 @@ export function useNotificationInbox({ householdId, userId, accounts }: { househ
     turnOff: () => mutate(() => emptyCaptureState()),
     /** `key` is `accountKey(item)`: `<package>#<last4>` or `<package>` for the whole bank app. */
     mapAccount: (key: string, accountId: string) => mapAccountMutation.mutateAsync({ key, accountId }),
-    dismiss: (ids: string[]) => mutate((current) => removePending(current, ids)),
+    dismiss: dismissMutation.mutateAsync,
     confirm: confirmMutation.mutateAsync,
     isConfirming: confirmMutation.isPending,
     undo: undoMutation.mutateAsync,

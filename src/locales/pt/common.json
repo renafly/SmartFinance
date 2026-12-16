@@ -6,8 +6,8 @@
     "disclosureTitle": "Antes de ativar",
     "disclosure": {
       "read": "O Kintally vai ler apenas as notificações das apps bancárias que escolher abaixo. As outras apps são ignoradas.",
-      "kept": "O valor, o comerciante e a data ficam neste telemóvel até os confirmar.",
-      "sent": "Só as transações que confirmar são guardadas no seu agregado.",
+      "kept": "O valor, o comerciante, a data e os últimos 4 dígitos da conta são guardados na sua conta Kintally para os rever. O texto completo da notificação nunca sai do telemóvel.",
+      "sent": "Nada é adicionado às transações até confirmar.",
       "stop": "Pode desativar a qualquer momento aqui ou nas definições de acesso às notificações do Android."
     },
     "allow": "Permitir",

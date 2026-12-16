@@ -129,7 +129,7 @@ export function buildInboxGroups(input: {
   const byAccount = new Map<string, PendingCapture[]>();
   const unmapped: PendingCapture[] = [];
   for (const item of [...input.pending].sort((a, b) => a.postedAt - b.postedAt)) {
-    const accountId = input.accountByPackage[accountKey(item)] ?? input.accountByPackage[item.packageName];
+    const accountId = item.accountId ?? input.accountByPackage[accountKey(item)] ?? input.accountByPackage[item.packageName];
     if (!accountId || !input.currencyByAccount[accountId]) unmapped.push(item);
     else byAccount.set(accountId, [...(byAccount.get(accountId) ?? []), item]);
   }

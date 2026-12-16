@@ -11,7 +11,6 @@ import { CaptureSetupCard } from '@/features/notification-capture/components/Cap
 import { useNotificationInbox } from '@/features/notification-capture/hooks/useNotificationInbox';
 import { accountKey } from '@/features/notification-capture/candidates';
 import { notificationParsers } from '@/features/notification-capture/registry';
-import type { PendingCapture } from '@/features/notification-capture/types';
 import { ImportPreviewRowItem } from '@/features/transaction-import/components/ImportPreviewRowItem';
 import { importErrorCode } from '@/features/transaction-import/hooks/useStatementImport';
 import { useAuth } from '@/providers/AuthProvider';
@@ -51,7 +50,7 @@ function Inbox() {
   );
   const inbox = useNotificationInbox({ householdId: householdId ?? '', userId: profile?.id ?? '', accounts });
   const [picked, setPicked] = useState<Record<string, boolean>>({});
-  const [result, setResult] = useState<{ batchId: string; imported: number; items: PendingCapture[]; undone: boolean } | null>(null);
+  const [result, setResult] = useState<{ batchId: string; imported: number; ids: string[]; undone: boolean } | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   // Notification access is granted in Android Settings; re-read the log and status when the user comes back.
@@ -70,7 +69,7 @@ function Inbox() {
     return ref ? `${bank} …${ref}` : bank;
   };
   // One selector per bank + account digits seen, plus any bank-wide mapping already made.
-  const mappingKeys = [...new Set([...Object.keys(inbox.accounts), ...inbox.state.pending.map(accountKey)])].sort();
+  const mappingKeys = [...new Set([...Object.keys(inbox.accounts), ...inbox.pending.map(accountKey)])].sort();
   const errorText = (code: string) => t(`statementImport.errors.${code}`, { defaultValue: t('statementImport.errors.generic') });
 
   async function run(action: () => Promise<void>) {
@@ -129,7 +128,7 @@ function Inbox() {
                 label={t('notificationInbox.undo')}
                 disabled={inbox.isUndoing}
                 onPress={() => void run(async () => {
-                  await inbox.undo({ batchId: result.batchId, items: result.items });
+                  await inbox.undo({ batchId: result.batchId, ids: result.ids });
                   setResult({ ...result, undone: true });
                 })}
               />

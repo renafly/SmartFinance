@@ -45,4 +45,6 @@ export type PendingCapture = ParsedMovement & {
   /** Device-local calendar date of `postedAt` (YYYY-MM-DD). */
   date: string;
   postedAt: number;
+  /** Account stored on the transaction_candidates row; when absent, the mapping by bank + digits decides. */
+  accountId?: string | null;
 };
