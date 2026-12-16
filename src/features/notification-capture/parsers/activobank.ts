@@ -8,7 +8,7 @@ const OUTGOING: Record<string, Pick<ParsedMovement, 'title' | 'kind'>> = {
   Levantou: { title: 'Levantamento', kind: 'withdrawal' },
 };
 
-// "Da conta XXXXXXX1234." / "para a conta XXXXXXX1234." → "9161" (the full number is never kept).
+// "Da conta XXXXXXX1234." / "para a conta XXXXXXX1234." → "1234" (the full number is never kept).
 // Masked forms ("XXXXXXX9161", "****9161") are accepted too.
 const accountRef = (text: string) => /\bconta\s+[\dX*]*(\d{4})\b/u.exec(text)?.[1];
 
