@@ -2,10 +2,11 @@ import * as Linking from 'expo-linking';
 import { useRouter } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { ActivityIndicator, Alert, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
 
 import { consumePendingRedirectTo } from '@/features/auth/redirects';
 import { useAuth } from '@/providers/AuthProvider';
+import { useDialog } from '@/providers/ModalProvider';
 import { supabase } from '@/shared/lib/supabase/client';
 import { useTheme } from '@/theme/ThemeProvider';
 import { spacing } from '@/theme/spacing';
@@ -29,6 +30,7 @@ export function LoginCallbackScreen() {
   const url = Linking.useURL();
   const [isProcessing, setIsProcessing] = useState(true);
   const { session } = useAuth();
+  const dialog = useDialog();
 
   useEffect(() => {
     if (session) router.replace(consumePendingRedirectTo() as any);
@@ -53,7 +55,9 @@ export function LoginCallbackScreen() {
       } catch (error) {
         console.error('[LoginCallbackScreen] Google callback could not be completed.', error);
         if (isActive) {
-          Alert.alert(t('auth.googleSignInErrorTitle'), t('auth.googleCallbackErrorMessage'));
+          // In-app dialog, not Alert.alert: react-native-web's Alert is a no-op, so a
+          // failed web sign-in used to land back on the login screen with no message.
+          void dialog.alert({ title: t('auth.googleSignInErrorTitle'), message: t('auth.googleCallbackErrorMessage') });
           router.replace('/(auth)/login');
         }
       } finally {
@@ -65,7 +69,7 @@ export function LoginCallbackScreen() {
     return () => {
       isActive = false;
     };
-  }, [router, t, url]);
+  }, [dialog, router, t, url]);
 
   return (
     <View style={[styles.screen, { backgroundColor: colors.background }]}>
