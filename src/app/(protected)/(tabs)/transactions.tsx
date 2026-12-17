@@ -1,7 +1,5 @@
 import { Fragment, useCallback, useEffect, useMemo, useState } from "react";
 import {
-  KeyboardAvoidingView,
-  Platform,
   Pressable,
   ScrollView,
   Text,
@@ -9,12 +7,13 @@ import {
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useTranslation } from "react-i18next";
-import * as DocumentPicker from "expo-document-picker";
 import { router, useLocalSearchParams } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
 import { typography } from "@/theme/typography";
 import { useTheme } from "@/theme/ThemeProvider";
 import { useToast } from "@/providers/ToastProvider";
+import { TransactionCreateDialog } from "@/features/transactions/components/transaction-sheet/transaction-create-dialog";
+import { useTransactionCreateForm } from "@/features/transactions/components/transaction-sheet/use-transaction-create-form";
 import { radius } from "@/theme/radius";
 import { spacing } from "@/theme/spacing";
 import { useResponsiveMetrics } from "@/theme/responsive";
@@ -44,10 +43,6 @@ import {
   GroupedAccountFilterSelect,
   GroupedAccountSelect,
 } from "@/components/grouped-account-select";
-import {
-  GroupedDestinationSelect,
-  type DestinationSelection,
-} from "@/components/grouped-destination-select";
 import { DatePickerField as SharedDatePickerField } from "@/components/date-picker-field";
 import { AttachmentPreview } from "@/components/attachment-preview";
 import { useAuth } from "../../../providers/AuthProvider";
@@ -57,21 +52,15 @@ import { translateCategoryName } from "@/features/categories/category-names";
 import { CategoryPicker } from "@/components/category-picker";
 import { useHouseholdMemberDetails } from "../../../features/households/hooks";
 import { useTransactionMovementsInfinite, useTransactionMovementsSummary } from "../../../features/transactions/hooks/useTransactions";
-import { useCreateTransaction } from "../../../features/transactions/hooks/useCreateTransaction";
 import { TagPicker } from "@/features/tags/components/tag-picker";
 import { useSetTransactionTags, useTransactionTagIds } from "@/features/tags/hooks/useTags";
 import { useDeleteTransaction } from "../../../features/transactions/hooks/useDeleteTransaction";
 import { useDeleteCompletedTransfer } from "../../../features/transactions/hooks/useDeleteCompletedTransfer";
 import { useUpdateCompletedTransfer } from "../../../features/transactions/hooks/useUpdateCompletedTransfer";
-import { useCreateTransfer } from "../../../features/transfers/hooks";
 import { useUpdateTransaction } from "../../../features/transactions/hooks/useUpdateTransaction";
 import { useBulkUpdateTransactionCategories } from "../../../features/transactions/hooks/useBulkUpdateTransactionCategories";
 import { useBulkUpdateTransferCategories } from "../../../features/transactions/hooks/useBulkUpdateTransferCategories";
 import { useTransactionAttachments } from "../../../features/transactions/attachments/useTransactionAttachments";
-import { useTransactionCategorySuggestion } from "../../../features/transactions/category-suggestions";
-import { useTransactionTitleSuggestions } from "../../../features/transactions/title-suggestions";
-import { resolveCategorySelection } from "../../../features/transactions/category-suggestions/selection";
-import { validateTransactionAttachment } from "../../../features/transactions/services/transaction.service";
 import {
   compareTransactions,
   describeTransactionDay,
@@ -90,10 +79,7 @@ import {
   resolveMovementKind,
 } from "../../../features/transactions/utils/transaction-amount";
 import {
-  getAddAnotherTransactionReset,
-  getFreshTransactionCreateReset,
   getLocalCalendarDate,
-  type TransactionCreateReset,
 } from "../../../features/transactions/utils/transaction-create-form";
 import {
   SHARED_ACCOUNT_OWNER_KEY,
@@ -103,9 +89,9 @@ import {
   buildAccountShadeIndexMap,
   getAccountShadeTone,
 } from "../../../features/accounts/account-shades";
-import { RecurringTransferCreateForm, TransfersContent } from "../transfers";
+import { TransfersContent } from "../transfers";
 import { createStyles } from "@/features/transactions/ui-styles";
-import { DropdownField, type DropdownFieldProps } from "@/features/transactions/components/dropdown-field";
+import { DropdownField } from "@/features/transactions/components/dropdown-field";
 import { DateFilterField, DatePickerField } from "@/features/transactions/components/transaction-date-field";
 import { SplitAllocationsEditor, type SplitInputMode } from "@/features/transactions/components/split-allocations-editor";
 import { ReimbursementSection } from "@/features/transactions/components/reimbursement-section";
@@ -125,8 +111,6 @@ import {
   diffStagedReimbursements,
   hasStagedReimbursementChanges,
   stagedReimbursementFromRow,
-  validateReimbursementAllocations,
-  type ReimbursementDraft,
   type StagedReimbursement,
 } from "@/features/transactions/utils/reimbursements";
 import {
@@ -151,9 +135,7 @@ import {
 import {
   allocationEntryName,
   allocationEntryOriginalName,
-  createEmptyAllocationDraft,
   resolveAllocationOwnerProfileId,
-  validateAllocations,
   type AllocationDraft,
   type AllocationMovementEntry,
 } from "@/features/transactions/utils/transaction-allocations";
@@ -181,14 +163,6 @@ type TransferEditDraft = {
   categoryId: string | null;
 };
 
-type AttachmentDraft = {
-  file: Blob | ArrayBuffer | File;
-  fileName: string;
-  fileSize: number;
-  mimeType: string;
-  previewUri: string;
-};
-
 const TRANSACTIONS_PAGE_SIZE = 25;
 
 export default function TransactionsScreen() {
@@ -202,9 +176,8 @@ export default function TransactionsScreen() {
   const { householdId, profile } = useAuth();
   const accountsQuery = useAccountsWithBalances();
   const membersQuery = useHouseholdMemberDetails();
-  const createTransaction = useCreateTransaction();
   const setTransactionTags = useSetTransactionTags();
-  const createTransfer = useCreateTransfer();
+  const form = useTransactionCreateForm({ firstAccountId: accountsQuery.data?.[0]?.id ?? "" });
   const updateTransaction = useUpdateTransaction();
   const bulkUpdateCategories = useBulkUpdateTransactionCategories();
   const bulkUpdateTransferCategories = useBulkUpdateTransferCategories();
@@ -251,38 +224,6 @@ export default function TransactionsScreen() {
       return next;
     });
   }, []);
-  const [type, setType] = useState<"income" | "expense">("expense");
-  const [createMovementKind, setCreateMovementKind] = useState<
-    "transaction" | "transfer" | "recurring-transfer"
-  >("transaction");
-  const [transferDestination, setTransferDestination] =
-    useState<DestinationSelection | null>(null);
-  const [accountId, setAccountId] = useState("");
-  const [categoryId, setCategoryId] = useState<string | null>(null);
-  const [categoryIsAutomatic, setCategoryIsAutomatic] = useState(true);
-  const [createdById, setCreatedById] = useState("");
-  const [title, setTitle] = useState("");
-  const [titleSuggestionsFocused, setTitleSuggestionsFocused] = useState(false);
-  const [activeTitleSuggestion, setActiveTitleSuggestion] = useState(0);
-  const [amount, setAmount] = useState("");
-  const [date, setDate] = useState(() => getLocalCalendarDate());
-  const [notes, setNotes] = useState("");
-  // Optional custom expense tags for the create form (expenses only).
-  const [tagIds, setTagIds] = useState<string[]>([]);
-  const [attachment, setAttachment] = useState<AttachmentDraft | null>(null);
-  const [splitEnabled, setSplitEnabled] = useState(false);
-  const [splitAllocations, setSplitAllocations] = useState<AllocationDraft[]>([]);
-  const [reimbursementDrafts, setReimbursementDrafts] = useState<ReimbursementDraft[]>([]);
-  // Reimbursements live in wizard step 2 ("accounts"), inside the Payment
-  // breakdown card next to Split Source, gated to expense --
-  // enabled/targetAmount/inputMode are its own state (separate from
-  // splitEnabled/splitInputMode) since a reimbursement's own "expected
-  // total" is independent of both the expense amount and any Split Source
-  // funding breakdown. See reimbursement-section.tsx / transaction-
-  // allocations.ts's validateAllocations(minAllocations) reuse.
-  const [reimbursementEnabled, setReimbursementEnabled] = useState(false);
-  const [reimbursementTargetAmount, setReimbursementTargetAmount] = useState("");
-  const [reimbursementInputMode, setReimbursementInputMode] = useState<SplitInputMode>("value");
   const effectiveAmountsQuery = useHouseholdEffectiveAmounts(householdId);
   // Only transactions with a nonzero reimbursed_total are in this result
   // (see listEffectiveAmountsForHousehold), so a row's absence from the
@@ -298,7 +239,6 @@ export default function TransactionsScreen() {
     }
     return map;
   }, [effectiveAmountsQuery.data]);
-  const [splitInputMode, setSplitInputMode] = useState<SplitInputMode>("value");
   const [activeView, setActiveView] = useState<"activity" | "scheduled">(
     "activity",
   );
@@ -334,10 +274,6 @@ export default function TransactionsScreen() {
   const [maxAmountFilter, setMaxAmountFilter] = useState("");
   const [sortBy, setSortBy] = useState<TransactionListSortKey>("newest");
   const [filtersOpen, setFiltersOpen] = useState(false);
-  const [createModalOpen, setCreateModalOpen] = useState(false);
-  // Bumped by "Create and add another" so the essentials remount and the
-  // amount field gets focus again (web), as the old wizard's reset did.
-  const [createFormKey, setCreateFormKey] = useState(0);
   const [editTransaction, setEditTransaction] =
     useState<TransactionEditDraft | null>(null);
   // null = the user hasn't touched the edit modal's tags yet, so the
@@ -651,7 +587,7 @@ export default function TransactionsScreen() {
     TRANSACTIONS_PAGE_SIZE,
   );
   const movementsSummaryQuery = useTransactionMovementsSummary(movementFilters);
-  const activeCategoryType = editTransaction?.type ?? type;
+  const activeCategoryType = editTransaction?.type ?? form.type;
   // A single fetch-all-types query, with every view-specific list (create
   // form, filter dropdown, transfer categories, bulk-edit) derived from it
   // client-side. Previously each of those was its own useCategories() call
@@ -803,47 +739,6 @@ export default function TransactionsScreen() {
   const currentUserLabel =
     profile?.full_name?.trim() || profile?.email?.trim() || t("settings.you");
   const currentUserId = profile?.id ?? "";
-  const firstAccount = accounts[0]?.id ?? "";
-  // Accepts "12,50" as well as "12.50" (see transaction-draft.ts).
-  const parsedAmount = parseAmountInput(amount);
-  // The payment card is visible before an amount is typed: show 0, not NaN.
-  const parsedAmountForDisplay = Number.isFinite(parsedAmount) ? parsedAmount : 0;
-  const effectiveAccountId = accountId || firstAccount;
-  // A reimbursement is received in an account the expense is paid from:
-  // the "Paid from" account, or -- with Split Source on -- one of the
-  // split's accounts (picked per row, see ReimbursementSection).
-  const createSplitAccountIds = useMemo(
-    () =>
-      splitEnabled
-        ? splitAllocations.flatMap((allocation) =>
-            allocation.sourceType === "account" && allocation.accountId ? [allocation.accountId] : [],
-          )
-        : [],
-    [splitEnabled, splitAllocations],
-  );
-  const reimbursementRowsForAccount = useMemo(
-    () =>
-      reimbursementDrafts.map((row) => ({
-        ...row,
-        sourceType: "account" as const,
-        accountId: resolveReceivingAccountId(row.accountId, {
-          fixedAccountId: effectiveAccountId || null,
-          receivingAccountIds: createSplitAccountIds,
-        }),
-        potId: null,
-      })),
-    [reimbursementDrafts, effectiveAccountId, createSplitAccountIds],
-  );
-  const createReimbursementTargets = type === "expense" && reimbursementEnabled ? reimbursementRowsForAccount : [];
-  const createSplitTotal = Number.isFinite(parsedAmount) ? effectiveTotal(parsedAmount, createReimbursementTargets) : 0;
-  const createFullyReimbursed = createReimbursementTargets.length > 0 && createSplitTotal <= 0;
-  const titleSuggestions = useTransactionTitleSuggestions({
-    title,
-    transactionType: type,
-    accountId: effectiveAccountId || null,
-    enabled: createModalOpen && titleSuggestionsFocused,
-  });
-  const visibleTitleSuggestions = titleSuggestions.data ?? [];
   const selectedCreatorLabel =
     createdByFilter === "all"
       ? t("all", { defaultValue: "All" })
@@ -991,74 +886,6 @@ export default function TransactionsScreen() {
     setMinAmountFilter("");
     setMaxAmountFilter("");
   }
-  const effectiveCreatedById = createdById || currentUserId;
-  const categorySuggestion = useTransactionCategorySuggestion({
-    title,
-    transactionType: type,
-    accountId: effectiveAccountId || null,
-    enabled: createModalOpen && categoryIsAutomatic,
-  });
-  const effectiveCategoryId = resolveCategorySelection({
-    currentCategoryId: categoryId,
-    automatic: categoryIsAutomatic,
-    suggestion: categorySuggestion.data,
-  });
-  const selectedCreateCreatorLabel =
-    effectiveCreatedById === currentUserId
-      ? currentUserLabel
-      : (memberLabelMap.get(effectiveCreatedById) ?? t("settings.unnamedUser"));
-  // With reimbursements the split covers only the effective cost (see
-  // funding.ts) and must use accounts only.
-  const splitValidationErrors = useMemo(
-    () =>
-      splitEnabled && Number.isFinite(parsedAmount)
-        ? [
-            ...validateFunding({
-              amount: parsedAmount,
-              splitEnabled: true,
-              effective: splitAllocations,
-              reimbursements: createReimbursementTargets,
-              paidFromAccountId: effectiveAccountId || null,
-            }),
-            ...(createReimbursementTargets.length > 0 &&
-            splitAllocations.some((allocation) => allocation.sourceType === "pot")
-              ? ["pots_with_reimbursements"]
-              : []),
-          ]
-        : [],
-    [splitEnabled, parsedAmount, splitAllocations, createReimbursementTargets, effectiveAccountId],
-  );
-  // Reimbursement sources must sum to the reimbursement's own "expected
-  // total" (reimbursementTargetAmount) -- NOT the expense amount, since a
-  // reimbursement can be partial or exceed the expense -- reusing
-  // validateAllocations with minAllocations: 1 plus the payer-name check,
-  // see validateReimbursementAllocations.
-  const parsedReimbursementTarget = Number(reimbursementTargetAmount.replace(",", "."));
-  const reimbursementValidationErrors = useMemo(
-    () =>
-      reimbursementEnabled && type === "expense" && Number.isFinite(parsedReimbursementTarget)
-        ? validateReimbursementAllocations(parsedReimbursementTarget, reimbursementRowsForAccount)
-        : [],
-    [reimbursementEnabled, type, parsedReimbursementTarget, reimbursementRowsForAccount],
-  );
-  const canCreateTransaction =
-    !createTransaction.isPending &&
-    !saveTransactionAllocations.isPending &&
-    !saveTransactionFunding.isPending &&
-    Boolean(householdId) &&
-    Boolean(profile?.id) &&
-    Boolean(effectiveAccountId) &&
-    title.trim().length > 0 &&
-    Number.isFinite(parsedAmount) &&
-    parsedAmount > 0 &&
-    /^\d{4}-\d{2}-\d{2}$/.test(date) &&
-    (!splitEnabled || splitValidationErrors.length === 0) &&
-    (!reimbursementEnabled || reimbursementValidationErrors.length === 0);
-  const canCreateMovement =
-    canCreateTransaction &&
-    (createMovementKind === "transaction" ||
-      (Boolean(transferDestination?.id) &&
-        transferDestination?.id !== effectiveAccountId));
 
   const getTransactionAccount = (item: any) => {
     const account =
@@ -1274,234 +1101,15 @@ export default function TransactionsScreen() {
     }
   }
 
-  async function handlePickAttachment() {
-    const result = await DocumentPicker.getDocumentAsync({
-      type: ["image/*", "application/pdf"],
-      copyToCacheDirectory: true,
-      multiple: false,
-      base64: false,
-    });
-
-    if (result.canceled || !result.assets?.[0]) return;
-
-    const asset = result.assets[0];
-    const file = asset.file ?? (await (await fetch(asset.uri)).blob());
-    const draft = {
-      file,
-      fileName: asset.name ?? `invoice-${Date.now()}`,
-      fileSize: asset.size ?? ("size" in file ? file.size : 0),
-      mimeType:
-        asset.mimeType ??
-        ("type" in file ? file.type : "application/octet-stream"),
-      previewUri: asset.uri,
-    };
-
-    validateTransactionAttachment(draft);
-    setAttachment(draft);
-  }
-
-  function applyCreateFormReset(reset: TransactionCreateReset) {
-    setCategoryIsAutomatic(true);
-    setType(reset.type);
-    setAccountId(reset.accountId);
-    setCategoryId(reset.categoryId);
-    setCreatedById(reset.createdById);
-    setTitle(reset.title);
-    setAmount(reset.amount);
-    setDate(reset.date);
-    setNotes(reset.notes);
-    setAttachment(reset.attachment);
-    setTagIds([]);
-    setSplitEnabled(false);
-    setSplitAllocations([]);
-    setSplitInputMode("value");
-    setReimbursementEnabled(false);
-    setReimbursementDrafts([]);
-    setReimbursementTargetAmount("");
-    setReimbursementInputMode("value");
-  }
-
-  function openCreateTransaction() {
-    applyCreateFormReset(getFreshTransactionCreateReset());
-    setCreateMovementKind("transaction");
-    setTransferDestination(null);
-    setCreateModalOpen(true);
-  }
-
-  function closeCreateModal() {
-    setCreateModalOpen(false);
-  }
-
   // `/transactions?new=1` (the Dashboard quick action) opens the create form
   // once, then drops the param so going back doesn't reopen it.
   const { new: openNew } = useLocalSearchParams<{ new?: string }>();
   useEffect(() => {
     if (openNew !== "1") return;
-    openCreateTransaction();
+    form.openCreateTransaction();
     router.setParams({ new: undefined });
     // eslint-disable-next-line react-hooks/exhaustive-deps -- run once per ?new=1
   }, [openNew]);
-
-  async function handleCreate(keepOpen = false) {
-    if (
-      !householdId ||
-      !profile?.id ||
-      !effectiveAccountId ||
-      !title.trim() ||
-      !Number.isFinite(parsedAmount) ||
-      parsedAmount <= 0
-    )
-      return;
-    if (createMovementKind === "transfer") {
-      if (!transferDestination || transferDestination.id === effectiveAccountId)
-        return;
-      await createTransfer.mutateAsync({
-        householdId,
-        fromAccountId: effectiveAccountId,
-        toAccountId: transferDestination.id,
-        amount: parsedAmount,
-        title: title.trim(),
-        notes,
-        transactionDate: date,
-        createdBy: effectiveCreatedById || profile.id,
-        categoryId: null,
-      });
-      show(t("transactions.transferCreateSuccess"));
-    } else {
-      if (splitEnabled && splitValidationErrors.length > 0) {
-        return;
-      }
-      if (
-        type === "expense" &&
-        reimbursementEnabled &&
-        validateReimbursementAllocations(parsedReimbursementTarget, reimbursementRowsForAccount).length > 0
-      ) {
-        return;
-      }
-
-      const created = await createTransaction.mutateAsync({
-        household_id: householdId,
-        created_by: createdById || profile.id,
-        account_id: effectiveAccountId,
-        category_id: effectiveCategoryId,
-        type,
-        title: title.trim(),
-        amount: parsedAmount,
-        notes: notes || null,
-        transaction_date: date,
-        attachment,
-      } as any);
-      show(t("transactions.createSuccess"));
-
-      // Same after-create pattern (and the same "never re-run the create on
-      // failure" reasoning) as split allocations/reimbursements below --
-      // tag links need the new transaction's id. Kept in its own try so a
-      // tag failure is reported as such and doesn't skip the split save.
-      const saveTags = async () => {
-        if (!(type === "expense" && tagIds.length > 0 && created?.id)) return;
-        try {
-          await setTransactionTags.mutateAsync({
-            transactionId: created.id,
-            tagIds,
-          });
-        } catch (error) {
-          show(
-            t("tags.assignError", {
-              detail: error instanceof Error ? error.message : t("unknownError"),
-            }),
-          );
-        }
-      };
-
-      // The transaction row above is already committed at this point. If
-      // either step below fails, the create must not look like it silently
-      // no-oped: the amount would otherwise appear to have vanished from
-      // whichever single account_id the row was created with, instead of
-      // landing on the accounts the user actually chose to split across.
-      // It also must not re-run createTransaction on a retry (that would
-      // create a duplicate transaction) -- so failures here are caught and
-      // surfaced instead of thrown, and the modal below still closes; the
-      // user can reopen the transaction via Edit to retry the split/
-      // reimbursements against the row that already exists.
-      //
-      // With reimbursements, the split (of the effective cost) and the
-      // reimbursements are saved together in one atomic call
-      // (save_transaction_funding); a plain split keeps the allocations write.
-      const saveSplitAndReimbursements = async () => {
-        const createUsesFunding =
-          type === "expense" && reimbursementEnabled && reimbursementRowsForAccount.length > 0;
-        if (createUsesFunding && created?.id) {
-          try {
-            await saveTransactionFunding.mutateAsync({
-              transactionId: created.id,
-              effectiveAllocations: splitEnabled
-                ? splitAllocations.map((allocation) => ({
-                    accountId: allocation.accountId as string,
-                    amount: allocation.amount,
-                  }))
-                : [],
-              reimbursements: reimbursementRowsForAccount.map((draftRow) => ({
-                id: null,
-                payerName: draftRow.payerName,
-                amount: draftRow.amount,
-                note: draftRow.note ?? null,
-                accountId: draftRow.accountId as string,
-                receivedOn: date,
-              })),
-            });
-          } catch (error) {
-            show(
-              t("transactions.reimbursements.createError", {
-                detail: error instanceof Error ? error.message : t("unknownError"),
-              }),
-            );
-          }
-        } else {
-          try {
-            if (splitEnabled && created?.id) {
-              await saveTransactionAllocations.mutateAsync({
-                transactionId: created.id,
-                totalAmount: parsedAmount,
-                allocations: splitAllocations,
-              });
-            }
-          } catch (error) {
-            show(
-              t("transactions.split.saveError", {
-                detail: error instanceof Error ? error.message : t("unknownError"),
-              }),
-            );
-          }
-        }
-      };
-
-      // Tags and the split/reimbursement save are independent writes keyed on
-      // the new id -- run them side by side instead of back to back.
-      await Promise.all([saveTags(), saveSplitAndReimbursements()]);
-    }
-
-    if (keepOpen) {
-      const keptTagIds = tagIds;
-      applyCreateFormReset(
-        getAddAnotherTransactionReset({
-          accountId: effectiveAccountId,
-          createdById: effectiveCreatedById,
-          date,
-          type,
-        }),
-      );
-      // Like account/date/person, keep the tag when adding several
-      // expenses for the same trip/project back to back.
-      setTagIds(keptTagIds);
-      setTransferDestination(null);
-      setCreateFormKey((key) => key + 1);
-      return;
-    }
-
-    applyCreateFormReset(getFreshTransactionCreateReset());
-    setTransferDestination(null);
-    closeCreateModal();
-  }
 
   function closeEditTransaction() {
     setDeleteConfirmationOpen(false);
@@ -1718,7 +1326,7 @@ export default function TransactionsScreen() {
       overlay={
         <Pressable
           accessibilityRole="button"
-          onPress={openCreateTransaction}
+          onPress={form.openCreateTransaction}
           style={({ pressed }) =>
             [styles.floatingCreateButton, pressed && styles.pressed] as any
           }
@@ -2134,639 +1742,19 @@ export default function TransactionsScreen() {
             </Section>
           </Card>
 
-          <DialogBackdrop visible={createModalOpen} onClose={closeCreateModal}>
-              <KeyboardAvoidingView
-                behavior={Platform.OS === "ios" ? "padding" : undefined}
-                style={styles.modalKeyboardView}
-              >
-                <View
-                  style={styles.createModalCard}
-                  accessibilityViewIsModal
-                  accessibilityLabel={t("transactions.createTitle")}
-                >
-                  <View
-                    style={[
-                      styles.createModalHeader,
-                      { borderColor: colors.border },
-                    ]}
-                  >
-                    <View
-                      style={[
-                        styles.modalIcon,
-                        { backgroundColor: colors.primarySoft },
-                      ]}
-                    >
-                      <Ionicons name="add" size={24} color={colors.primary} />
-                    </View>
-                    <View style={styles.modalHeading}>
-                      <Text style={styles.modalTitle}>
-                        {t("transactions.createTitle")}
-                      </Text>
-                      <Text style={styles.modalSubtitle}>
-                        {t("transactions.createSubtitle")}
-                      </Text>
-                    </View>
-                    <Pressable
-                      onPress={closeCreateModal}
-                      accessibilityRole="button"
-                      accessibilityLabel={t("close", { defaultValue: "Close" })}
-                      style={({ pressed }) => [
-                        styles.modalClose,
-                        {
-                          backgroundColor: colors.surfaceMuted,
-                          borderColor: colors.border,
-                        },
-                        pressed && styles.modalPressed,
-                      ]}
-                    >
-                      <Ionicons
-                        name="close"
-                        size={20}
-                        color={colors.textSecondary}
-                      />
-                    </Pressable>
-                  </View>
-                  <ScrollView
-                    style={styles.createModalScroll}
-                    contentContainerStyle={styles.createModalBody}
-                    keyboardShouldPersistTaps="handled"
-                    showsVerticalScrollIndicator={false}
-                  >
-                    <View style={styles.wizardStepBody}>
-                    <View style={styles.typeSelector}>
-                      <Ionicons
-                        name="swap-horizontal-outline"
-                        size={16}
-                        color={colors.textSecondary}
-                      />
-                      <SegmentedControl
-                        accessibilityLabel={t("transfers.transactionType")}
-                        value={createMovementKind === "transaction" ? type : "transfer"}
-                        onChange={(item) => {
-                              const isTransfer = item === "transfer";
-                              setCreateMovementKind(
-                                isTransfer ? "transfer" : "transaction",
-                              );
-                              if (item === "income" || item === "expense")
-                                setType(item);
-                              setCategoryId(null);
-                              setCategoryIsAutomatic(!isTransfer);
-                              if (isTransfer) setAttachment(null);
-                              else setTransferDestination(null);
-                              // Reimbursements only make sense for an
-                              // expense (see enforce_reimbursement_target)
-                              // -- switching to Income or Transfer must
-                              // clear any in-progress reimbursement state
-                              // rather than silently carrying it along
-                              // hidden.
-                              if (item !== "expense") {
-                                setReimbursementEnabled(false);
-                                setReimbursementDrafts([]);
-                                setReimbursementTargetAmount("");
-                                setReimbursementInputMode("value");
-                              }
-                        }}
-                        options={(["income", "expense", "transfer"] as const).map((item) => ({
-                          value: item,
-                          label: t(item === "transfer" ? "transactions.movementKinds.transfer" : `transactions.types.${item}`),
-                        }))}
-                      />
-                    </View>
-                    {createMovementKind === "transfer" ||
-                    createMovementKind === "recurring-transfer" ? (
-                      <View style={styles.typeSelector}>
-                        <Ionicons
-                          name="calendar-outline"
-                          size={16}
-                          color={colors.textSecondary}
-                        />
-                        <SegmentedControl
-                          value={createMovementKind === "recurring-transfer" ? "recurring-transfer" : "transfer"}
-                          onChange={(kind) => {
-                            setCreateMovementKind(kind);
-                            if (kind === "recurring-transfer") setAttachment(null);
-                          }}
-                          options={[
-                            { value: "transfer", label: t("transfers.types.oneOff") },
-                            { value: "recurring-transfer", label: t("transfers.types.recurringTransfer") },
-                          ]}
-                        />
-                      </View>
-                    ) : null}
-                    {createMovementKind === "recurring-transfer" ? (
-                      <RecurringTransferCreateForm
-                        onCreated={() => {
-                          closeCreateModal();
-                          setActiveView("scheduled");
-                        }}
-                      />
-                    ) : (
-                      <>
-                        {/* One form, same layout as the edit modal (see
-                            transaction-form-sections.tsx): Essentials ->
-                            Payment -> More details. */}
-                        <EssentialsSection
-                          key={createFormKey}
-                          amount={
-                            <Field
-                              label={t("transactions.amountLabel")}
-                              value={amount}
-                              onChangeText={setAmount}
-                              placeholder="0.00"
-                              keyboardType="decimal-pad"
-                              style={styles.amountFieldProminent}
-                              autoFocus={Platform.OS === "web"}
-                            />
-                          }
-                          title={
-                        <View>
-                          <Field
-                            label={t("transactions.titleLabel")}
-                            value={title}
-                            onChangeText={(value) => {
-                              setTitle(value);
-                              setActiveTitleSuggestion(0);
-                            }}
-                            onFocus={() => setTitleSuggestionsFocused(true)}
-                            onBlur={() =>
-                              setTimeout(
-                                () => setTitleSuggestionsFocused(false),
-                                120,
-                              )
-                            }
-                            onKeyPress={({ nativeEvent }) => {
-                              if (!visibleTitleSuggestions.length) return;
-                              if (nativeEvent.key === "ArrowDown") {
-                                setActiveTitleSuggestion(
-                                  (current) =>
-                                    (current + 1) %
-                                    visibleTitleSuggestions.length,
-                                );
-                              } else if (nativeEvent.key === "ArrowUp") {
-                                setActiveTitleSuggestion(
-                                  (current) =>
-                                    (current -
-                                      1 +
-                                      visibleTitleSuggestions.length) %
-                                    visibleTitleSuggestions.length,
-                                );
-                              } else if (nativeEvent.key === "Enter") {
-                                setTitle(
-                                  visibleTitleSuggestions[activeTitleSuggestion]
-                                    ?.title ?? title,
-                                );
-                                setTitleSuggestionsFocused(false);
-                              } else if (nativeEvent.key === "Escape") {
-                                setTitleSuggestionsFocused(false);
-                              }
-                            }}
-                            placeholder={t("transactions.titlePlaceholder")}
-                            returnKeyType="next"
-                            accessibilityHint={t(
-                              "transactions.titleSuggestionHint",
-                            )}
-                          />
-                          {titleSuggestionsFocused &&
-                          visibleTitleSuggestions.length > 0 ? (
-                            <View
-                              style={styles.titleSuggestionBox}
-                              accessibilityRole="menu"
-                              accessibilityLabel={t(
-                                "transactions.titleSuggestions",
-                              )}
-                            >
-                              {visibleTitleSuggestions.map(
-                                (suggestion, index) => {
-                                  const accountName = accounts.find(
-                                    (item: any) =>
-                                      item.id === suggestion.accountId,
-                                  )?.name;
-                                  const context = [
-                                    translateCategoryName(suggestion.categoryName, t),
-                                    accountName,
-                                    t("transactions.titleSuggestionUses", {
-                                      count: suggestion.usageCount,
-                                    }),
-                                  ]
-                                    .filter(Boolean)
-                                    .join(" · ");
-                                  return (
-                                    <Pressable
-                                      key={`${suggestion.title}-${suggestion.accountId}`}
-                                      accessibilityRole="menuitem"
-                                      accessibilityLabel={`${suggestion.title}, ${context}`}
-                                      onPress={() => {
-                                        setTitle(suggestion.title);
-                                        setTitleSuggestionsFocused(false);
-                                      }}
-                                      style={({ pressed }) => [
-                                        styles.titleSuggestionRow,
-                                        index === activeTitleSuggestion &&
-                                          styles.titleSuggestionRowActive,
-                                        pressed && styles.modalPressed,
-                                      ]}
-                                    >
-                                      <Text style={styles.titleSuggestionTitle}>
-                                        {suggestion.title}
-                                      </Text>
-                                      <Text
-                                        style={styles.titleSuggestionContext}
-                                      >
-                                        {context}
-                                      </Text>
-                                    </Pressable>
-                                  );
-                                },
-                              )}
-                            </View>
-                          ) : null}
-                        </View>
-                          }
-                          category={
-                            createMovementKind === "transaction" ? (
-                              <View style={{ gap: spacing(1) } as any}>
-                        <CategoryPicker
-                          label={t("transactions.categories")}
-                          placeholder={t("transactions.categories")}
-                          hint={t("transactions.categories")}
-                          categories={categories as any}
-                          selectedId={effectiveCategoryId ?? null}
-                          clearLabel={t("none")}
-                          onChange={(value) => {
-                            setCategoryId(value);
-                            setCategoryIsAutomatic(false);
-                          }}
-                        />
-                        {createMovementKind === "transaction" ? (
-                          <View
-                            style={styles.categorySuggestionStatus}
-                            accessibilityLiveRegion="polite"
-                          >
-                            {categoryIsAutomatic &&
-                            categorySuggestion.isFetching ? (
-                              <Text style={styles.categorySuggestionText}>
-                                {t("transactions.categorySuggestionLoading")}
-                              </Text>
-                            ) : categoryIsAutomatic &&
-                              categorySuggestion.isError ? (
-                              <Text style={styles.categorySuggestionText}>
-                                {t(
-                                  "transactions.categorySuggestionUnavailable",
-                                )}
-                              </Text>
-                            ) : categoryIsAutomatic &&
-                              categorySuggestion.data?.confidence === "high" ? (
-                              <Text style={styles.categorySuggestionText}>
-                                {t("transactions.categorySuggestionHigh", {
-                                  count: categorySuggestion.data.matchCount,
-                                })}
-                              </Text>
-                            ) : categoryIsAutomatic &&
-                              categorySuggestion.data?.confidence ===
-                                "medium" ? (
-                              <Text style={styles.categorySuggestionText}>
-                                {t("transactions.categorySuggestionMedium", {
-                                  category: translateCategoryName(
-                                    categorySuggestion.data.categoryName,
-                                    t,
-                                  ),
-                                  count: categorySuggestion.data.matchCount,
-                                })}
-                              </Text>
-                            ) : null}
-                          </View>
-                        ) : null}
-                              </View>
-                            ) : null
-                          }
-                          date={
-                            <DatePickerField
-                              label={t("transactions.dateLabel")}
-                              value={date}
-                              onChange={setDate}
-                              placeholder={t("transactions.datePlaceholder", {
-                                defaultValue: "DD-MM-YYYY",
-                              })}
-                            />
-                          }
-                        />
-                        <PaymentBreakdownSection
-                          bare={createMovementKind !== "transaction"}
-                          originalAmount={parsedAmountForDisplay}
-                          reimbursements={
-                            type === "expense" && reimbursementEnabled ? reimbursementDrafts : []
-                          }
-                          reimbursedBy={
-                            createMovementKind === "transaction" && type === "expense" ? (
-                              <ReimbursementSection
-                              mode="draft"
-                              fixedAccountId={effectiveAccountId || null}
-                              receivingAccountIds={splitEnabled ? createSplitAccountIds : undefined}
-                              originalAmount={parsedAmountForDisplay}
-                              enabled={reimbursementEnabled}
-                              onToggleEnabled={setReimbursementEnabled}
-                              targetAmount={reimbursementTargetAmount}
-                              onChangeTargetAmount={setReimbursementTargetAmount}
-                              inputMode={reimbursementInputMode}
-                              onChangeInputMode={setReimbursementInputMode}
-                              value={reimbursementDrafts}
-                              onChange={setReimbursementDrafts}
-                              accounts={accounts as any}
-                              members={
-                                (membersQuery.data ?? []).filter(
-                                  (member) => member.status === "accepted",
-                                ) as any
-                              }
-                              pots={splitPots}
-                              accountTypeLabels={{
-                                bank: t("accounts.types.bank"),
-                                cash: t("accounts.types.cash"),
-                                savings: t("accounts.types.savings"),
-                                credit_card: t("accounts.types.credit_card"),
-                                investment: t("accounts.types.investment"),
-                                ppr: t("accounts.types.ppr"),
-                              }}
-                              sharedLabel={t("dashboard.shared")}
-                              unassignedLabel={t("settings.unnamedUser")}
-                              closeLabel={t("close", { defaultValue: "Close" })}
-                            />
-                            ) : null
-                          }
-                        >
-                        {createMovementKind === "transaction" && splitEnabled ? null : (
-                          <GroupedAccountSelect
-                            label={
-                              createMovementKind === "transfer"
-                                ? t("transactions.sourceAccount")
-                                : t("transactions.account")
-                            }
-                            accounts={accounts as any}
-                            members={
-                              (membersQuery.data ?? []).filter(
-                                (member) => member.status === "accepted",
-                              ) as any
-                            }
-                            value={effectiveAccountId}
-                            placeholder={t("transactions.selectAccount")}
-                            hint={t("transactions.selectAccountHint", {
-                              defaultValue: t("transactions.account"),
-                            })}
-                            onChange={setAccountId}
-                            closeLabel={t("close", { defaultValue: "Close" })}
-                            sharedLabel={t("dashboard.shared")}
-                            unassignedLabel={t("settings.unnamedUser")}
-                            typeLabels={{
-                              bank: t("accounts.types.bank"),
-                              cash: t("accounts.types.cash"),
-                              savings: t("accounts.types.savings"),
-                              credit_card: t("accounts.types.credit_card"),
-                              investment: t("accounts.types.investment"),
-                              ppr: t("accounts.types.ppr"),
-                            }}
-                          />
-                        )}
-                        {createMovementKind === "transaction" &&
-                        type === "expense" &&
-                        createFullyReimbursed &&
-                        !splitEnabled ? (
-                          <Text style={{ color: colors.textSecondary, fontSize: 13 }}>
-                            {t("transactions.paymentBreakdown.splitUnavailable")}
-                          </Text>
-                        ) : createMovementKind === "transaction" ? (
-                          <>
-                          {splitValidationErrors.includes("pots_with_reimbursements") ? (
-                            <Text style={{ color: colors.destructive, fontSize: 13 }}>
-                              {t("transactions.paymentBreakdown.potsWithReimbursements")}
-                            </Text>
-                          ) : null}
-                          <SplitAllocationsEditor
-                            enabled={splitEnabled}
-                            onToggleEnabled={setSplitEnabled}
-                            totalAmount={createSplitTotal}
-                            zeroAllowedTargetKeys={receivingAccountKeys(createReimbursementTargets)}
-                            layout="table"
-                            receivedByAccountId={receivedByAccount(createReimbursementTargets)}
-                            accounts={accounts as any}
-                            members={
-                              (membersQuery.data ?? []).filter(
-                                (member) => member.status === "accepted",
-                              ) as any
-                            }
-                            pots={splitPots}
-                            allocations={splitAllocations}
-                            onChangeAllocations={setSplitAllocations}
-                            inputMode={splitInputMode}
-                            onChangeInputMode={setSplitInputMode}
-                            accountTypeLabels={{
-                              bank: t("accounts.types.bank"),
-                              cash: t("accounts.types.cash"),
-                              savings: t("accounts.types.savings"),
-                              credit_card: t("accounts.types.credit_card"),
-                              investment: t("accounts.types.investment"),
-                              ppr: t("accounts.types.ppr"),
-                            }}
-                            sharedLabel={t("dashboard.shared")}
-                            unassignedLabel={t("settings.unnamedUser")}
-                            closeLabel={t("close", { defaultValue: "Close" })}
-                          />
-                          </>
-                        ) : null}
-                        </PaymentBreakdownSection>
-                        {createMovementKind === "transfer" ? (
-                          <GroupedDestinationSelect
-                            label={t("transactions.destinationAccount")}
-                            accounts={accounts as any}
-                            members={
-                              (membersQuery.data ?? []).filter(
-                                (member) => member.status === "accepted",
-                              ) as any
-                            }
-                            value={transferDestination}
-                            placeholder={t("transactions.destinationAccount")}
-                            hint={t("transactions.destinationAccount")}
-                            onChange={setTransferDestination}
-                            allowedAccountIds={accounts
-                              .filter(
-                                (account: any) =>
-                                  account.id !== effectiveAccountId,
-                              )
-                              .map((account: any) => account.id)}
-                            closeLabel={t("close", { defaultValue: "Close" })}
-                            sharedLabel={t("dashboard.shared")}
-                            unassignedLabel={t("settings.unnamedUser")}
-                            typeLabels={{
-                              bank: t("accounts.types.bank"),
-                              cash: t("accounts.types.cash"),
-                              savings: t("accounts.types.savings"),
-                              credit_card: t("accounts.types.credit_card"),
-                              investment: t("accounts.types.investment"),
-                              ppr: t("accounts.types.ppr"),
-                            }}
-                          />
-                        ) : null}
-                        <MoreDetailsSection
-                          summary={[
-                            effectiveCreatedById && effectiveCreatedById !== currentUserId
-                              ? t("transactions.moreDetails.by", { name: selectedCreateCreatorLabel })
-                              : null,
-                            createMovementKind === "transaction" && type === "expense" && tagIds.length > 0
-                              ? t("transactions.moreDetails.tags", { count: tagIds.length })
-                              : null,
-                            notes.trim() ? t("transactions.moreDetails.hasNotes") : null,
-                            attachment ? t("transactions.moreDetails.attachments", { count: 1 }) : null,
-                          ].filter((part): part is string => Boolean(part))}
-                        >
-                        <DropdownField
-                          label={t("transactions.createdBy")}
-                          valueLabel={selectedCreateCreatorLabel}
-                          placeholder={t("transactions.createdByPlaceholder")}
-                          hint={t("transactions.createdByPlaceholder")}
-                          selectedKey={effectiveCreatedById}
-                          onChange={setCreatedById}
-                          options={[
-                            {
-                              key: currentUserId,
-                              label: currentUserLabel,
-                              subtitle: t("settings.you"),
-                            },
-                            ...accountMemberOptions
-                              .filter((member) => member.id !== currentUserId)
-                              .map((member) => ({
-                                key: member.id,
-                                label: member.label,
-                              })),
-                          ]}
-                        />
-                        {createMovementKind === "transaction" &&
-                        type === "expense" ? (
-                          <TagPicker selectedIds={tagIds} onChange={setTagIds} />
-                        ) : null}
-                        <Field
-                          label={t("transactions.notesLabel")}
-                          value={notes}
-                          multiline
-                          onChangeText={setNotes}
-                          placeholder={t("transactions.notesPlaceholder")}
-                        />
-                        {createMovementKind === "transaction" ? (
-                          <View style={{ gap: spacing(2) } as any}>
-                            <View
-                              style={{
-                                flexDirection: "row",
-                                alignItems: "center",
-                                gap: spacing(2),
-                              }}
-                            >
-                              <Ionicons
-                                name="attach-outline"
-                                size={16}
-                                color={colors.textSecondary}
-                              />
-                              <Text
-                                style={
-                                  {
-                                    color: colors.textSecondary,
-                                    fontWeight: typography.fontWeight
-                                      .semibold as any,
-                                  } as any
-                                }
-                              >
-                                {t("transactions.attachInvoice")}
-                              </Text>
-                            </View>
-                            <Button
-                              label={
-                                attachment
-                                  ? t("transactions.changeAttachment")
-                                  : t("transactions.attachInvoice")
-                              }
-                              onPress={() => void handlePickAttachment()}
-                              variant="secondary"
-                            />
-                            {attachment ? (
-                              <View style={{ gap: spacing(1) }}>
-                                <Text
-                                  style={
-                                    {
-                                      color: colors.text,
-                                      fontWeight: typography.fontWeight
-                                        .semibold as any,
-                                    } as any
-                                  }
-                                >
-                                  {t("transactions.attachmentSelected")}
-                                </Text>
-                                <Text
-                                  style={{ color: colors.textSecondary } as any}
-                                >
-                                  {attachment.fileName} ·{" "}
-                                  {(attachment.fileSize / 1024).toFixed(1)} KB
-                                </Text>
-                                <AttachmentPreview
-                                  uri={attachment.previewUri}
-                                  mimeType={attachment.mimeType}
-                                  fileName={attachment.fileName}
-                                  previewLabel={t(
-                                    "transactions.attachmentPreview",
-                                  )}
-                                  openLabel={t("transactions.openAttachment")}
-                                />
-                                <Button
-                                  label={t("transactions.removeAttachment")}
-                                  onPress={() => setAttachment(null)}
-                                  variant="secondary"
-                                />
-                              </View>
-                            ) : null}
-                          </View>
-                        ) : null}
-                        </MoreDetailsSection>
-                      </>
-                    )}
-                    </View>
-                  </ScrollView>
-                  {createMovementKind !== "recurring-transfer" ? (
-                    <View
-                      style={[
-                        styles.createModalFooter,
-                        { borderColor: colors.border },
-                      ]}
-                    >
-                      <Button
-                        label={t("cancel")}
-                        variant="secondary"
-                        onPress={closeCreateModal}
-                      />
-                        <View style={styles.createModalPrimaryActions}>
-                          <Button
-                            label={
-                              createTransaction.isPending ||
-                              createTransfer.isPending
-                                ? t("saving")
-                                : t("transactions.createAndNew")
-                            }
-                            variant="secondary"
-                            onPress={() => void handleCreate(true)}
-                            disabled={!canCreateMovement}
-                          />
-                          <Button
-                            label={
-                              createTransaction.isPending ||
-                              createTransfer.isPending
-                                ? t("saving")
-                                : createMovementKind === "transfer"
-                                  ? t("transactions.createTransfer")
-                                  : t("transactions.create")
-                            }
-                            onPress={() => void handleCreate()}
-                            disabled={!canCreateMovement}
-                          />
-                        </View>
-                    </View>
-                  ) : null}
-                </View>
-              </KeyboardAvoidingView>
-          </DialogBackdrop>
+          <TransactionCreateDialog
+            form={form}
+            accounts={accounts}
+            categories={categories}
+            membersQuery={membersQuery}
+            splitPots={splitPots}
+            currentUserId={currentUserId}
+            currentUserLabel={currentUserLabel}
+            memberLabelMap={memberLabelMap}
+            accountMemberOptions={accountMemberOptions}
+            styles={styles}
+            setActiveView={setActiveView}
+          />
 
           {movementsSummaryQuery.data ? (
             <>
@@ -2860,7 +1848,7 @@ export default function TransactionsScreen() {
                 />
                 <Button
                   label={t("transactions.addTransaction")}
-                  onPress={openCreateTransaction}
+                  onPress={form.openCreateTransaction}
                 />
               </View>
             }
@@ -3404,7 +2392,7 @@ export default function TransactionsScreen() {
                 description={t("transactions.latestSubtitle", { count: 0 })}
                 icon="receipt-outline"
                 actionLabel={t("transactions.addTransaction")}
-                onAction={openCreateTransaction}
+                onAction={form.openCreateTransaction}
               />
             )}
           </Section>
