@@ -1,4 +1,4 @@
-import { blueColors, darkColors, lightColors, ultraColors, type ThemeColors } from "@/theme/colors";
+import { darkColors, lightColors, type ThemeColors } from "@/theme/colors";
 
 import {
   ACCOUNT_SHADE_STEPS,
@@ -10,7 +10,7 @@ import {
 // Mirrors the owner tones the transactions list builds per member
 // (src/app/(protected)/transactions.tsx, `ownerTones`).
 const ownerTonesFor = (colors: ThemeColors): AccountTone[] => [
-  { accent: colors.primary, surface: colors.primarySoft },
+  { accent: colors.financialInvested, surface: colors.financialInvestedSoft },
   { accent: colors.financialPositive, surface: colors.financialPositiveSoft },
   { accent: colors.financialNeutral, surface: colors.financialNeutralSoft },
   { accent: colors.financialAttention, surface: colors.financialAttentionSoft },
@@ -19,9 +19,7 @@ const ownerTonesFor = (colors: ThemeColors): AccountTone[] => [
 
 const themes: Record<string, ThemeColors> = {
   light: lightColors,
-  dark: darkColors as ThemeColors,
-  blue: blueColors as ThemeColors,
-  ultra: ultraColors as ThemeColors,
+  dark: darkColors,
 };
 
 function luminance(hex: string) {
