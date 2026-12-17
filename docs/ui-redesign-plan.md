@@ -130,7 +130,7 @@ The public site (`(public)/`) is out of scope; it already has its own audit (`pu
 | 3 | Tabs shell and avatar menu (done: the existing dashboard, transactions, accounts and budget screens moved into `(tabs)`, so URLs and links are unchanged and no redirects were needed yet; the ＋ button arrives with the add sheet in PR 5) | 1 | M |
 | 4 | Extract transaction form (done, no visual change: `useTransactionCreateForm` + `TransactionCreateDialog` in `features/transactions/components/transaction-sheet/`, pinned by hook tests) | — | M |
 | 5 | Add sheet redesign + transfer tab (done: `/add` modal route opened by the centre ＋ tab and every Add button; amount first using the platform number keyboard rather than a custom keypad; last-used account per user; success haptic; Undo on income/expense toasts; the old create dialog is gone) | 2, 3, 4 | L |
-| 6 | Activity feed + To review + bulk select | 2, 3 | L |
+| 6 | Activity feed + To review + bulk select (done, smaller than planned: the screen already had day grouping, search, filter chips and Select. Added: type chips above the list, day net totals, a filter count, and a "To review · N" chip that opens the notification inbox rather than confirming captures inline; the duplicate Add buttons are gone) | 2, 3 | M |
 | 7 | Transaction detail route; retire old transactions/transfers screens | 5, 6 | M |
 | 8 | Extract `useHouseholdPosition` (pinned by tests) | — | S |
 | 9 | Home | 2, 3, 8 | M |

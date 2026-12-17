@@ -975,6 +975,7 @@
     "filtersTitle": "Filters",
     "filtersSubtitle": "Combine type, category, account, creator, date, and sorting filters.",
     "filtersCollapsed": "Open filters to narrow down the list.",
+    "toReview": "To review · {{count}}",
     "showFilters": "Show filters",
     "hideFilters": "Hide filters",
     "filterType": "Movement type",

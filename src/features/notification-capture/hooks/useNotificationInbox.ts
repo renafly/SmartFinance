@@ -32,6 +32,15 @@ function shiftDays(date: string, days: number): string {
  * Review inbox: uploads parsed notifications from this phone to transaction_candidates (raw text stays on the phone),
  * classifies the pending ones against existing transactions, and confirms them through the statement-import RPC.
  */
+/** Pending captures this person may act on. Shares the inbox's cache, so a count elsewhere costs no extra request. */
+export function usePendingCaptures(householdId: string, userId: string) {
+  return useQuery({
+    queryKey: ['notification-capture', 'pending', householdId, userId],
+    enabled: !!householdId && !!userId,
+    queryFn: async () => unwrap(await notificationCaptureRepository.listPendingCandidates(householdId)).map(fromCandidateRow),
+  });
+}
+
 export function useNotificationInbox({ householdId, userId, accounts }: { householdId: string; userId: string; accounts: AccountLike[] }) {
   const queryClient = useQueryClient();
   const scope = `${userId}:${householdId}`;
@@ -46,11 +55,7 @@ export function useNotificationInbox({ householdId, userId, accounts }: { househ
   }, [scope]);
 
   const pendingKey = ['notification-capture', 'pending', householdId, userId];
-  const pendingQuery = useQuery({
-    queryKey: pendingKey,
-    enabled: !!householdId && !!userId,
-    queryFn: async () => unwrap(await notificationCaptureRepository.listPendingCandidates(householdId)).map(fromCandidateRow),
-  });
+  const pendingQuery = usePendingCaptures(householdId, userId);
   const pending = useMemo(() => pendingQuery.data ?? [], [pendingQuery.data]);
 
   // Bank app (+ last 4 digits) → account, stored per person in notification_account_mappings.

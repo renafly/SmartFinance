@@ -975,6 +975,7 @@
     "filtersTitle": "Filtros",
     "filtersSubtitle": "Combine filtros de tipo, categoria, conta, criador, data e ordenação.",
     "filtersCollapsed": "Abra os filtros para restringir a lista.",
+    "toReview": "Por rever · {{count}}",
     "showFilters": "Mostrar filtros",
     "hideFilters": "Ocultar filtros",
     "filterType": "Tipo de movimento",

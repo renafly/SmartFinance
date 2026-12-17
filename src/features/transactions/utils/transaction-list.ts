@@ -71,6 +71,33 @@ export function transactionDay(value: string | null | undefined) {
   return value ? value.slice(0, 10) : '';
 }
 
+type DayTotalItem = {
+  transaction_date?: string | null;
+  amount?: number | string | null;
+  movement_kind?: string | null;
+  type?: string | null;
+};
+
+/**
+ * Net money in minus money out per calendar day, for the day headings.
+ * Transfers move money between the household's own accounts, so they don't count.
+ */
+export function dailyNetTotals(items: readonly DayTotalItem[]): Map<string, number> {
+  const totals = new Map<string, number>();
+  for (const item of items) {
+    const kind = item.movement_kind ?? item.type;
+    if (kind === "transfer") continue;
+    const amount = Number(item.amount ?? 0);
+    if (!Number.isFinite(amount)) continue;
+    const day = transactionDay(item.transaction_date);
+    // Cents, so sums of decimal amounts don't drift.
+    const cents = Math.round(amount * 100) * (kind === "expense" ? -1 : 1);
+    totals.set(day, (totals.get(day) ?? 0) + cents);
+  }
+  for (const [day, cents] of totals) totals.set(day, cents / 100);
+  return totals;
+}
+
 /** Whether a "YYYY-MM-DD" day is `today`, the day before it, or neither. */
 export function describeTransactionDay(day: string, today: string): 'today' | 'yesterday' | 'other' {
   if (!day) return 'other';

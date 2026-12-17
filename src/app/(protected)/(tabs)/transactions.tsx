@@ -12,6 +12,8 @@ import { Ionicons } from "@expo/vector-icons";
 import { typography } from "@/theme/typography";
 import { useTheme } from "@/theme/ThemeProvider";
 import { useToast } from "@/providers/ToastProvider";
+import { Amount } from "@/components/amount";
+import { usePendingCaptures } from "@/features/notification-capture/hooks/useNotificationInbox";
 import { radius } from "@/theme/radius";
 import { spacing } from "@/theme/spacing";
 import { useResponsiveMetrics } from "@/theme/responsive";
@@ -63,6 +65,7 @@ import {
   compareTransactions,
   describeTransactionDay,
   isDateSorted,
+  dailyNetTotals,
   transactionDay,
   type TransactionListSortKey,
 } from "../../../features/transactions/utils/transaction-list";
@@ -695,6 +698,10 @@ export default function TransactionsScreen() {
     return rows;
   }, [filtersType, sortBy, transactionsQuery.data]);
   const showDateGroups = isDateSorted(sortBy);
+  const dayTotals = useMemo(() => dailyNetTotals(transactions), [transactions]);
+  // A day split across pages would show a partial total: hold the last one back until it's complete.
+  const lastLoadedDay = transactionDay(transactions[transactions.length - 1]?.transaction_date);
+  const pendingCaptureCount = usePendingCaptures(householdId ?? "", profile?.id ?? "").data?.length ?? 0;
   const formatDayHeading = (day: string) => {
     const today = getLocalCalendarDate();
     const relative = describeTransactionDay(day, today);
@@ -750,13 +757,6 @@ export default function TransactionsScreen() {
   // hides transactions with no visible explanation.
   const activeFilterChips = useMemo(() => {
     const chips: { key: string; label: string; onClear: () => void }[] = [];
-    if (filtersType !== "all") {
-      chips.push({
-        key: "filtersType",
-        label: t(`transactions.filters.${filtersType}`),
-        onClear: () => setFiltersType("all"),
-      });
-    }
     if (sortBy !== "newest") {
       chips.push({
         key: "sortBy",
@@ -1327,24 +1327,6 @@ export default function TransactionsScreen() {
         onScroll: handleTransactionsScroll,
         scrollEventThrottle: 16,
       }}
-      overlay={
-        <Pressable
-          accessibilityRole="button"
-          onPress={openAddSheet}
-          style={({ pressed }) =>
-            [styles.floatingCreateButton, pressed && styles.pressed] as any
-          }
-        >
-          <Ionicons
-            name="add-circle-outline"
-            size={20}
-            color={colors.primaryForeground}
-          />
-          <Text style={styles.floatingCreateButtonText}>
-            {t("transactions.addTransaction")}
-          </Text>
-        </Pressable>
-      }
     >
       <SegmentedControl
         accessibilityLabel={t("transactions.title")}
@@ -1390,9 +1372,10 @@ export default function TransactionsScreen() {
                   <Text
                     style={[styles.filterToggleLabel, { color: colors.text }]}
                   >
-                    {filtersOpen
+                    {(filtersOpen
                       ? t("transactions.hideFilters")
-                      : t("transactions.showFilters")}
+                      : t("transactions.showFilters")) +
+                      (activeFilterChips.length > 0 ? ` · ${activeFilterChips.length}` : "")}
                   </Text>
                 </Pressable>
               }
@@ -1404,6 +1387,41 @@ export default function TransactionsScreen() {
                   onChangeText={setSearchFilter}
                   placeholder={t("transactions.searchPlaceholder")}
                 />
+              </View>
+              <View style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: spacing(2), marginTop: spacing(3) }}>
+                <SegmentedControl
+              accessibilityLabel={t("transactions.filtersTitle")}
+              value={filtersType}
+              onChange={(item) => {
+                setFiltersType(item);
+                setCategoryFilter("all");
+                if (item !== "transfer") {
+                  setSourceAccountFilter("all");
+                  setDestinationAccountFilter("all");
+                } else {
+                  setAccountFilterIds([]);
+                }
+              }}
+              options={(["movements", "all", "income", "expense", "transfer"] as const).map((item) => ({
+                value: item,
+                label: t(`transactions.filters.${item}`),
+              }))}
+            />
+                {pendingCaptureCount > 0 ? (
+                  <Pressable
+                    accessibilityRole="link"
+                    onPress={() => router.push("/(protected)/notification-inbox" as any)}
+                    style={({ pressed }) => [
+                      { flexDirection: "row", alignItems: "center", gap: spacing(1.5), minHeight: 36, paddingHorizontal: spacing(3), borderRadius: 999, backgroundColor: colors.warningSoft },
+                      pressed && styles.pressed,
+                    ]}
+                  >
+                    <Ionicons name="notifications-outline" size={14} color={colors.warning} />
+                    <Text style={{ color: colors.warning, fontSize: 13, fontWeight: "600" }}>
+                      {t("transactions.toReview", { count: pendingCaptureCount })}
+                    </Text>
+                  </Pressable>
+                ) : null}
               </View>
               {activeFilterChips.length > 0 ? (
                 <View style={styles.activeFiltersRow}>
@@ -1437,54 +1455,6 @@ export default function TransactionsScreen() {
               ) : null}
               {filtersOpen ? (
                 <View style={styles.filtersGrid}>
-                  <View
-                    style={[
-                      styles.filterGridItem,
-                      styles.filterChoiceGroup,
-                      {
-                        flexBasis: filterItemWidth,
-                        maxWidth: filterItemWidth,
-                        borderColor: colors.border,
-                        backgroundColor: colors.surfaceMuted,
-                      },
-                    ]}
-                  >
-                    <View style={styles.filterGroupLabel}>
-                      <Ionicons
-                        name="funnel-outline"
-                        size={16}
-                        color={colors.textSecondary}
-                      />
-                      <Text
-                        style={[
-                          styles.filterGroupLabelText,
-                          { color: colors.textSecondary },
-                        ]}
-                      >
-                        {t("transactions.filterType")}
-                      </Text>
-                    </View>
-                    <View style={styles.filterPills}>
-                      <SegmentedControl
-                        accessibilityLabel={t("transactions.filtersTitle")}
-                        value={filtersType}
-                        onChange={(item) => {
-                          setFiltersType(item);
-                          setCategoryFilter("all");
-                          if (item !== "transfer") {
-                            setSourceAccountFilter("all");
-                            setDestinationAccountFilter("all");
-                          } else {
-                            setAccountFilterIds([]);
-                          }
-                        }}
-                        options={(["movements", "all", "income", "expense", "transfer"] as const).map((item) => ({
-                          value: item,
-                          label: t(`transactions.filters.${item}`),
-                        }))}
-                      />
-                    </View>
-                  </View>
                   {filtersType === "transfer" ? (
                     <>
                       <View
@@ -1837,10 +1807,6 @@ export default function TransactionsScreen() {
                     bulkSelectionOpen ? closeBulkSelection : openBulkSelection
                   }
                 />
-                <Button
-                  label={t("transactions.addTransaction")}
-                  onPress={openAddSheet}
-                />
               </View>
             }
           >
@@ -1949,6 +1915,12 @@ export default function TransactionsScreen() {
                         transactionDay(transactions[index - 1]?.transaction_date) ? (
                         <TransactionDateHeading
                           label={formatDayHeading(transactionDay(item.transaction_date))}
+                          total={(() => {
+                            const day = transactionDay(item.transaction_date);
+                            const net = dayTotals.get(day);
+                            if (net === undefined || (day === lastLoadedDay && transactionsQuery.hasNextPage)) return undefined;
+                            return <Amount value={Math.abs(net)} tone={net > 0 ? "income" : net < 0 ? "expense" : "neutral"} size="meta" />;
+                          })()}
                         />
                       ) : null}
                       {/* DS v2: neutral rows; the owner stays visible as

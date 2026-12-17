@@ -1,5 +1,6 @@
 import {
   compareTransactions,
+  dailyNetTotals,
   describeTransactionDay,
   isDateSorted,
   transactionDay,
@@ -82,3 +83,29 @@ describe('date grouping', () => {
   });
 });
 
+describe('dailyNetTotals', () => {
+  it('nets income against expenses per day and ignores transfers', () => {
+    const totals = dailyNetTotals([
+      { transaction_date: '2026-12-17', amount: 2350, type: 'income' },
+      { transaction_date: '2026-12-17T09:00:00Z', amount: 42.9, type: 'expense' },
+      { transaction_date: '2026-12-17', amount: 200, movement_kind: 'transfer' },
+      { transaction_date: '2026-12-16', amount: 31, movement_kind: 'expense' },
+    ]);
+    expect(totals.get('2026-12-17')).toBe(2307.1);
+    expect(totals.get('2026-12-16')).toBe(-31);
+    expect(totals.size).toBe(2);
+  });
+
+  it('adds decimal amounts exactly and accepts amounts as strings', () => {
+    const totals = dailyNetTotals([
+      { transaction_date: '2026-12-17', amount: '0.1', type: 'income' },
+      { transaction_date: '2026-12-17', amount: '0.2', type: 'income' },
+    ]);
+    expect(totals.get('2026-12-17')).toBe(0.3);
+  });
+
+  it('skips rows whose amount is not a number', () => {
+    const totals = dailyNetTotals([{ transaction_date: '2026-12-17', amount: 'abc', type: 'income' }]);
+    expect(totals.size).toBe(0);
+  });
+});
