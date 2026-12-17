@@ -1,11 +1,13 @@
 import { router } from 'expo-router';
 import { useEffect, useMemo, useState } from 'react';
-import { ActivityIndicator, AppState, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
+import { AppState, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 
 import { CategoryPicker, type CategoryPickerCategory } from '@/components/category-picker';
 import { GroupedAccountSelect } from '@/components/grouped-account-select';
+import { EmptyState } from '@/components/data-surface';
 import { Button, Card, Page, Section } from '@/components/migrated-page';
+import { SkeletonRows } from '@/components/skeleton';
 import { useAccounts } from '@/features/accounts/hooks/useAccounts';
 import { useCategories } from '@/features/categories/hooks/useCategories';
 import { useHouseholdMemberDetails } from '@/features/households/hooks';
@@ -18,6 +20,7 @@ import { TagPicker } from '@/features/tags/components/tag-picker';
 import { ImportPreviewRowItem } from '@/features/transaction-import/components/ImportPreviewRowItem';
 import { importErrorCode } from '@/features/transaction-import/hooks/useStatementImport';
 import { useAuth } from '@/providers/AuthProvider';
+import { useDialog } from '@/providers/ModalProvider';
 import { spacing } from '@/theme/spacing';
 import { useTheme } from '@/theme/ThemeProvider';
 import { typography } from '@/theme/typography';
@@ -32,18 +35,18 @@ export default function NotificationInboxScreen() {
   if (Platform.OS !== 'android' || !NotificationCapture) {
     return (
       <Page title={t('notificationInbox.title')} subtitle={t('notificationInbox.subtitle')}>
-        <Card>
-          <Text>{t('notificationInbox.androidOnly')}</Text>
-        </Card>
+        <EmptyState icon="phone-portrait-outline" title={t('notificationInbox.androidOnly')} />
       </Page>
     );
   }
   return <Inbox />;
 }
 
-function Inbox() {
+// Exported for tests: the default export gates on Android + the native module.
+export function Inbox() {
   const { t } = useTranslation('common');
   const { colors } = useTheme();
+  const dialog = useDialog();
   const { householdId, profile } = useAuth();
   const allAccounts = useAccounts().data ?? [];
   const members = (useHouseholdMemberDetails().data ?? []).filter((member) => member.status === 'accepted');
@@ -151,10 +154,10 @@ function Inbox() {
 
       {error ? <Text accessibilityRole="alert" style={[styles.small, { color: colors.destructive }]}>{errorText(error)}</Text> : null}
 
-      {inbox.isLoading ? <ActivityIndicator color={colors.primary} /> : null}
+      {inbox.isLoading ? <SkeletonRows count={3} rowHeight={72} label={t('notificationInbox.title')} /> : null}
 
       {inbox.state.consentAt !== null && !inbox.isLoading && inbox.inbox.groups.length === 0 ? (
-        <Text style={[styles.small, muted]}>{t('notificationInbox.empty')}</Text>
+        <EmptyState icon="notifications-outline" title={t('notificationInbox.empty')} />
       ) : null}
 
       {inbox.inbox.groups.map((group) => {
@@ -205,7 +208,19 @@ function Inbox() {
                   variant="secondary"
                   label={t('notificationInbox.dismiss')}
                   disabled={dismissIds.length === 0}
-                  onPress={() => inbox.dismiss(dismissIds)}
+                  // Dismissed captures are dropped for good (there is no undo), so confirm first.
+                  onPress={() =>
+                    void dialog
+                      .confirm({
+                        title: t('notificationInbox.dismissTitle'),
+                        message: t('notificationInbox.dismissMessage', { count: dismissIds.length }),
+                        confirmLabel: t('notificationInbox.dismiss'),
+                        destructive: true,
+                      })
+                      .then((ok) => {
+                        if (ok) inbox.dismiss(dismissIds);
+                      })
+                  }
                 />
               </View>
             </Card>
