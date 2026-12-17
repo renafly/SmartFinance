@@ -10,8 +10,11 @@ import { spacing } from "@/theme/spacing";
 
 /**
  * Small always-on-top shortcut into the existing bug-report flow
- * (src/app/(protected)/feedback.tsx), mounted once in ProtectedDrawerLayout
- * so it shows on every authenticated screen. See
+ * (src/app/(protected)/feedback.tsx), mounted once in ProtectedStackLayout
+ * so it shows on every authenticated screen pushed over the tabs. The tab
+ * screens (dashboard, transactions, accounts, budget) hide it: the bottom
+ * tab bar sits where it would go, and the avatar menu's "Report a bug"
+ * entry is one tap away there. See
  * docs/recurring-end-conditions-reimbursements-bug-fab-plan.md §3.
  *
  * Deliberately reuses the existing feedback system end to end -- this adds
@@ -23,19 +26,13 @@ import { spacing } from "@/theme/spacing";
  * prop `Page` uses for a per-screen bottom-right FAB or full-width bottom
  * bar -- see the comment on `PrivacyToggle` in migrated-page.tsx, which
  * hit this same conflict and solved it by moving to top-right instead):
- *  - /transactions renders its own bottom-*right* "Add transaction" pill
- *    at the same corner/offset this FAB would otherwise use, so this FAB
- *    moves to bottom-*left* there instead -- transactions.tsx's overlay is
- *    right-anchored, not full-width, so the left corner is genuinely free.
- *  - /budget and /replenishments each render a *full-width* bottom action
- *    bar (1-3 buttons that can wrap to multiple rows, plus an optional
- *    two-line hint on /budget), whose height isn't knowable from source
- *    alone -- there's no safe fixed offset that's guaranteed to clear it,
- *    so this FAB simply doesn't render on either. The drawer menu still
- *    reaches Feedback from every screen, budget and replenishments
- *    included.
- * If a future screen adds its own `overlay`, add it to BOTTOM_BAR_ROUTES
- * or LEFT_ALIGNED_ROUTES below rather than guessing a taller offset.
+ *  - /replenishments renders a *full-width* bottom action bar (buttons
+ *    that can wrap to multiple rows), whose height isn't knowable from
+ *    source alone -- there's no safe fixed offset that's guaranteed to
+ *    clear it, so this FAB simply doesn't render there. The avatar menu
+ *    still reaches Feedback.
+ * If a future screen adds its own `overlay`, add it to
+ * FULL_WIDTH_BOTTOM_BAR_ROUTES below rather than guessing a taller offset.
  *
  * Also re-mounted inside every screen-level `Modal` (create/edit forms,
  * and SelectionShell's pickers) so it stays reachable while one is open --
@@ -50,8 +47,14 @@ import { spacing } from "@/theme/spacing";
  * already uses.
  */
 const HIDDEN_ROUTES = ["/feedback"];
-const FULL_WIDTH_BOTTOM_BAR_ROUTES = ["/budget", "/replenishments"];
-const BOTTOM_RIGHT_FAB_ROUTES = ["/transactions"];
+const TAB_ROUTES = ["/transactions", "/accounts", "/budget"];
+const FULL_WIDTH_BOTTOM_BAR_ROUTES = ["/replenishments"];
+
+/** Whether the FAB shows on this route. "/" (the dashboard tab) needs an exact match. */
+export function shouldShowBugReportFab(pathname: string | null | undefined) {
+  if (!pathname || pathname === "/") return false;
+  return ![...HIDDEN_ROUTES, ...TAB_ROUTES, ...FULL_WIDTH_BOTTOM_BAR_ROUTES].some((route) => pathname.endsWith(route));
+}
 
 export function BugReportFab() {
   const { t } = useTranslation("common");
@@ -59,10 +62,7 @@ export function BugReportFab() {
   const insets = useSafeAreaInsets();
   const pathname = usePathname();
 
-  if (HIDDEN_ROUTES.some((route) => pathname?.endsWith(route))) return null;
-  if (FULL_WIDTH_BOTTOM_BAR_ROUTES.some((route) => pathname?.endsWith(route))) return null;
-
-  const alignLeft = BOTTOM_RIGHT_FAB_ROUTES.some((route) => pathname?.endsWith(route));
+  if (!shouldShowBugReportFab(pathname)) return null;
 
   return (
     <Pressable
@@ -74,7 +74,7 @@ export function BugReportFab() {
         styles.fab,
         {
           bottom: insets.bottom + spacing(2.5),
-          ...(alignLeft ? { left: spacing(2.5) } : { right: spacing(2.5) }),
+          right: spacing(2.5),
           backgroundColor: colors.destructive,
           borderColor: colors.background,
         },

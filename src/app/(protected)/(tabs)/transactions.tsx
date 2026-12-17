@@ -50,60 +50,60 @@ import {
 } from "@/components/grouped-destination-select";
 import { DatePickerField as SharedDatePickerField } from "@/components/date-picker-field";
 import { AttachmentPreview } from "@/components/attachment-preview";
-import { useAuth } from "../../providers/AuthProvider";
-import { useAccountsWithBalances } from "../../features/accounts/hooks";
-import { useCategories } from "../../features/categories/hooks";
+import { useAuth } from "../../../providers/AuthProvider";
+import { useAccountsWithBalances } from "../../../features/accounts/hooks";
+import { useCategories } from "../../../features/categories/hooks";
 import { translateCategoryName } from "@/features/categories/category-names";
 import { CategoryPicker } from "@/components/category-picker";
-import { useHouseholdMemberDetails } from "../../features/households/hooks";
-import { useTransactionMovementsInfinite, useTransactionMovementsSummary } from "../../features/transactions/hooks/useTransactions";
-import { useCreateTransaction } from "../../features/transactions/hooks/useCreateTransaction";
+import { useHouseholdMemberDetails } from "../../../features/households/hooks";
+import { useTransactionMovementsInfinite, useTransactionMovementsSummary } from "../../../features/transactions/hooks/useTransactions";
+import { useCreateTransaction } from "../../../features/transactions/hooks/useCreateTransaction";
 import { TagPicker } from "@/features/tags/components/tag-picker";
 import { useSetTransactionTags, useTransactionTagIds } from "@/features/tags/hooks/useTags";
-import { useDeleteTransaction } from "../../features/transactions/hooks/useDeleteTransaction";
-import { useDeleteCompletedTransfer } from "../../features/transactions/hooks/useDeleteCompletedTransfer";
-import { useUpdateCompletedTransfer } from "../../features/transactions/hooks/useUpdateCompletedTransfer";
-import { useCreateTransfer } from "../../features/transfers/hooks";
-import { useUpdateTransaction } from "../../features/transactions/hooks/useUpdateTransaction";
-import { useBulkUpdateTransactionCategories } from "../../features/transactions/hooks/useBulkUpdateTransactionCategories";
-import { useBulkUpdateTransferCategories } from "../../features/transactions/hooks/useBulkUpdateTransferCategories";
-import { useTransactionAttachments } from "../../features/transactions/attachments/useTransactionAttachments";
-import { useTransactionCategorySuggestion } from "../../features/transactions/category-suggestions";
-import { useTransactionTitleSuggestions } from "../../features/transactions/title-suggestions";
-import { resolveCategorySelection } from "../../features/transactions/category-suggestions/selection";
-import { validateTransactionAttachment } from "../../features/transactions/services/transaction.service";
+import { useDeleteTransaction } from "../../../features/transactions/hooks/useDeleteTransaction";
+import { useDeleteCompletedTransfer } from "../../../features/transactions/hooks/useDeleteCompletedTransfer";
+import { useUpdateCompletedTransfer } from "../../../features/transactions/hooks/useUpdateCompletedTransfer";
+import { useCreateTransfer } from "../../../features/transfers/hooks";
+import { useUpdateTransaction } from "../../../features/transactions/hooks/useUpdateTransaction";
+import { useBulkUpdateTransactionCategories } from "../../../features/transactions/hooks/useBulkUpdateTransactionCategories";
+import { useBulkUpdateTransferCategories } from "../../../features/transactions/hooks/useBulkUpdateTransferCategories";
+import { useTransactionAttachments } from "../../../features/transactions/attachments/useTransactionAttachments";
+import { useTransactionCategorySuggestion } from "../../../features/transactions/category-suggestions";
+import { useTransactionTitleSuggestions } from "../../../features/transactions/title-suggestions";
+import { resolveCategorySelection } from "../../../features/transactions/category-suggestions/selection";
+import { validateTransactionAttachment } from "../../../features/transactions/services/transaction.service";
 import {
   compareTransactions,
   describeTransactionDay,
   isDateSorted,
   transactionDay,
   type TransactionListSortKey,
-} from "../../features/transactions/utils/transaction-list";
+} from "../../../features/transactions/utils/transaction-list";
 import { SegmentedControl } from "@/components/segmented-control";
 import {
   TransactionDateHeading,
   TransactionIdentity,
-} from "../../features/transactions/components/transaction-list-parts";
+} from "../../../features/transactions/components/transaction-list-parts";
 import {
   movementAmountColor,
   movementAmountSign,
   resolveMovementKind,
-} from "../../features/transactions/utils/transaction-amount";
+} from "../../../features/transactions/utils/transaction-amount";
 import {
   getAddAnotherTransactionReset,
   getFreshTransactionCreateReset,
   getLocalCalendarDate,
   type TransactionCreateReset,
-} from "../../features/transactions/utils/transaction-create-form";
+} from "../../../features/transactions/utils/transaction-create-form";
 import {
   SHARED_ACCOUNT_OWNER_KEY,
   getAccountOwnerToneIndex,
-} from "../../features/accounts/account-ordering";
+} from "../../../features/accounts/account-ordering";
 import {
   buildAccountShadeIndexMap,
   getAccountShadeTone,
-} from "../../features/accounts/account-shades";
-import { RecurringTransferCreateForm, TransfersContent } from "./transfers";
+} from "../../../features/accounts/account-shades";
+import { RecurringTransferCreateForm, TransfersContent } from "../transfers";
 import { createStyles } from "@/features/transactions/ui-styles";
 import { DropdownField, type DropdownFieldProps } from "@/features/transactions/components/dropdown-field";
 import { DateFilterField, DatePickerField } from "@/features/transactions/components/transaction-date-field";

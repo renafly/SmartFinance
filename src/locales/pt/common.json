@@ -153,7 +153,8 @@
     "overview": "Visão geral",
     "moneyMovement": "Movimento de dinheiro",
     "administration": "Administração",
-    "openMenu": "Abrir menu"
+    "openMenu": "Abrir menu",
+    "menu": "Menu"
   },
   "diagnostics": {
     "capture": {

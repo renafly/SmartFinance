@@ -127,7 +127,7 @@ The public site (`(public)/`) is out of scope; it already has its own audit (`pu
 |---|---|---|---|
 | 1 | Tokens + theme migration | — | S |
 | 2 | Fonts + `<Amount>` + haptics on `SegmentedControl` (done; no `StateView`: `SkeletonRows` + `EmptyState` already cover loading/empty/error) | 1 | M |
-| 3 | Tabs shell, avatar menu, redirects | 1 | M |
+| 3 | Tabs shell and avatar menu (done: the existing dashboard, transactions, accounts and budget screens moved into `(tabs)`, so URLs and links are unchanged and no redirects were needed yet; the ＋ button arrives with the add sheet in PR 5) | 1 | M |
 | 4 | Extract transaction form (no visual change) | — | M |
 | 5 | Add sheet redesign + transfer tab | 2, 3, 4 | L |
 | 6 | Activity feed + To review + bulk select | 2, 3 | L |

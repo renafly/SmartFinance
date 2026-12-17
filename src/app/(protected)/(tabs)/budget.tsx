@@ -16,10 +16,10 @@ import { spacing } from '@/theme/spacing';
 import { displayCurrency } from '@/shared/lib/mask-currency';
 import { usePrivacyStore } from '@/stores/privacyStore';
 import { useToast } from '@/providers/ToastProvider';
-import { useAuth } from '../../providers/AuthProvider';
-import { useAccounts, useAccountsWithBalances } from '../../features/accounts/hooks';
-import { useCategories } from '../../features/categories/hooks';
-import { useHouseholdMemberDetails } from '../../features/households/hooks';
+import { useAuth } from '../../../providers/AuthProvider';
+import { useAccounts, useAccountsWithBalances } from '../../../features/accounts/hooks';
+import { useCategories } from '../../../features/categories/hooks';
+import { useHouseholdMemberDetails } from '../../../features/households/hooks';
 import {
   useConfirmPlannedItemMonth,
   useCreatePlannedItem,
@@ -31,10 +31,10 @@ import {
   useRevertMonthlyBudgetMonth,
   useUndoMonthlyBudgetBatch,
   useUpdatePlannedItem,
-} from '../../features/planned-items/hooks';
-import type { PlannedItemDraft } from '../../features/planned-items/types';
-import type { BudgetAccountLike, BudgetMemberLike } from '../../features/monthly-budget/types';
-import { getMemberLabel } from '../../features/monthly-budget/ui-utils';
+} from '../../../features/planned-items/hooks';
+import type { PlannedItemDraft } from '../../../features/planned-items/types';
+import type { BudgetAccountLike, BudgetMemberLike } from '../../../features/monthly-budget/types';
+import { getMemberLabel } from '../../../features/monthly-budget/ui-utils';
 import {
   buildSavePlan,
   isRowDirty,
@@ -48,12 +48,12 @@ import {
   toPersistableDraft,
   validateRow,
   type PlanRow,
-} from '../../features/monthly-budget/monthly-plan';
-import { IncomeColumnsHeader, IncomeLineRow } from '../../features/monthly-budget/components/plan-line-row';
-import { MovementCard, MovementEditor } from '../../features/monthly-budget/components/movement-card';
-import { BalanceAfter } from '../../features/monthly-budget/components/balance-after';
-import { MovedBreakdown } from '../../features/monthly-budget/components/moved-breakdown';
-import { BatchStatus } from '../../features/monthly-budget/components/batch-status';
+} from '../../../features/monthly-budget/monthly-plan';
+import { IncomeColumnsHeader, IncomeLineRow } from '../../../features/monthly-budget/components/plan-line-row';
+import { MovementCard, MovementEditor } from '../../../features/monthly-budget/components/movement-card';
+import { BalanceAfter } from '../../../features/monthly-budget/components/balance-after';
+import { MovedBreakdown } from '../../../features/monthly-budget/components/moved-breakdown';
+import { BatchStatus } from '../../../features/monthly-budget/components/batch-status';
 
 function monthKey(value: string) {
   return value.slice(0, 7);

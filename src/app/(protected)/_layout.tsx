@@ -1,10 +1,10 @@
-import { ProtectedDrawerLayout } from '../../components/protected-drawer';
+import { ProtectedStackLayout } from '../../components/protected-navigation';
 import { Protected } from '../../navigation/Protected';
 
 export default function ProtectedLayout() {
   return (
     <Protected>
-      <ProtectedDrawerLayout />
+      <ProtectedStackLayout />
     </Protected>
   );
 }

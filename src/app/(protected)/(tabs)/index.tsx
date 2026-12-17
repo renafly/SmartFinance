@@ -20,33 +20,33 @@ import { displayCurrency } from '@/shared/lib/mask-currency';
 import { usePrivacyStore } from '@/stores/privacyStore';
 import { generateColorShades } from '@/shared/lib/color';
 
-import { useAuth } from '../../providers/AuthProvider';
-import { useHouseholdMemberDetails } from '../../features/households/hooks/useHouseholdMemberDetails';
-import { useDefaultHousehold, useMyHouseholds } from '../../features/households/hooks';
-import { HouseholdSetupCard } from '../../features/households/components/household-setup-card';
-import { accountsService } from '../../features/accounts/services/accounts.service';
-import { transactionsService } from '../../features/transactions/services/transaction.service';
-import { savingPotsService } from '../../features/saving-pots/services/saving-pots.service';
-import { useSavingPotAccountAssignments } from '../../features/saving-pots/hooks';
-import { useAllTransactions } from '../../features/transactions/hooks/useTransactions';
-import { useHouseholdReimbursements } from '../../features/transactions/hooks/useTransactionReimbursements';
-import { transactionAllocationsService } from '../../features/transactions/services/transaction-allocations.service';
+import { useAuth } from '../../../providers/AuthProvider';
+import { useHouseholdMemberDetails } from '../../../features/households/hooks/useHouseholdMemberDetails';
+import { useDefaultHousehold, useMyHouseholds } from '../../../features/households/hooks';
+import { HouseholdSetupCard } from '../../../features/households/components/household-setup-card';
+import { accountsService } from '../../../features/accounts/services/accounts.service';
+import { transactionsService } from '../../../features/transactions/services/transaction.service';
+import { savingPotsService } from '../../../features/saving-pots/services/saving-pots.service';
+import { useSavingPotAccountAssignments } from '../../../features/saving-pots/hooks';
+import { useAllTransactions } from '../../../features/transactions/hooks/useTransactions';
+import { useHouseholdReimbursements } from '../../../features/transactions/hooks/useTransactionReimbursements';
+import { transactionAllocationsService } from '../../../features/transactions/services/transaction-allocations.service';
 import {
   expandTransactionAllocationLegs,
   type BasicAllocationRow,
-} from '../../features/transactions/utils/transaction-allocations';
+} from '../../../features/transactions/utils/transaction-allocations';
 
-import { AllocationDonut } from '../../features/dashboard/components/allocation-donut';
-import { AllocationLegend } from '../../features/dashboard/components/allocation-legend';
-import { AccountsNetworkSection } from '../../features/dashboard/components/accounts-network-section';
-import { getPersonLabel, sumBalances } from '../../features/dashboard/utils';
-import { getLocalCalendarDate } from '../../features/transactions/utils/transaction-create-form';
+import { AllocationDonut } from '../../../features/dashboard/components/allocation-donut';
+import { AllocationLegend } from '../../../features/dashboard/components/allocation-legend';
+import { AccountsNetworkSection } from '../../../features/dashboard/components/accounts-network-section';
+import { getPersonLabel, sumBalances } from '../../../features/dashboard/utils';
+import { getLocalCalendarDate } from '../../../features/transactions/utils/transaction-create-form';
 import {
   buildAccountAccentPalette,
   buildAccountNetworkNodes,
   buildPotNetworkNodes,
   combineDashboardNetworkNodes,
-} from '../../features/dashboard/network-data';
+} from '../../../features/dashboard/network-data';
 import {
   buildDefaultDashboardNetworkConfig,
   excludePotAssignedAccounts,
@@ -54,18 +54,18 @@ import {
   filterPotsByDashboardNetworkConfig,
   getAccountNetworkGroup,
   type DashboardNetworkConfigGroup,
-} from '../../features/dashboard/network-config';
+} from '../../../features/dashboard/network-config';
 import {
   useDashboardNetworkConfigQuery,
   useSaveDashboardNetworkConfig,
-} from '../../features/dashboard/hooks/useDashboardNetworkConfig';
+} from '../../../features/dashboard/hooks/useDashboardNetworkConfig';
 import {
   DashboardNetworkConfigPanel,
   type DashboardNetworkConfigGroupDef,
-} from '../../features/dashboard/components/dashboard-network-config-panel';
-import type { DashboardAccount, DashboardPot, MemberDetails, AllocationSegment } from '../../features/dashboard/types';
+} from '../../../features/dashboard/components/dashboard-network-config-panel';
+import type { DashboardAccount, DashboardPot, MemberDetails, AllocationSegment } from '../../../features/dashboard/types';
 
-import { useCategories } from '../../features/categories/hooks';
+import { useCategories } from '../../../features/categories/hooks';
 
 import {
   buildWageFlowConfigFromCategories,
