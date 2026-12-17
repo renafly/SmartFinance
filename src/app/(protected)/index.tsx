@@ -5,6 +5,7 @@ import { useTranslation } from 'react-i18next';
 import { useQuery } from '@tanstack/react-query';
 import { Ionicons } from '@expo/vector-icons';
 
+import { Amount } from '@/components/amount';
 import { Card, Page, Section, formatCurrency, Button } from '@/components/migrated-page';
 import { Badge, EmptyState, MetricCard } from '@/components/data-surface';
 import { SelectionOptionRow, SelectionShell, SelectionTrigger } from '@/components/selection-shell';
@@ -764,18 +765,16 @@ export default function DashboardScreen() {
           >
             {t('dashboard.netWorthTotal')}
           </Text>
-          <Text
-            style={[
-              styles.heroValue,
-              {
-                color: colors.text,
-                fontSize: responsive.isPhone ? textStyles.displayCompact.fontSize : textStyles.display.fontSize,
-                lineHeight: responsive.isPhone ? textStyles.displayCompact.lineHeight : textStyles.display.lineHeight,
-              },
-            ]}
-          >
-            {displayCurrency(formatCurrency(netWorthTotal), hideValues)}
-          </Text>
+          <Amount
+            value={netWorthTotal}
+            size="hero"
+            style={
+              responsive.isPhone && {
+                fontSize: textStyles.displayCompact.fontSize,
+                lineHeight: textStyles.displayCompact.lineHeight,
+              }
+            }
+          />
           <View style={styles.heroDelta}>
             <Ionicons
               name={hideValues ? 'pulse-outline' : netWorthMonthlyChange < 0 ? 'trending-down-outline' : 'trending-up-outline'}
@@ -1001,10 +1000,6 @@ const styles = StyleSheet.create({
   },
   heroLabel: {
     fontWeight: typography.fontWeight.medium as any,
-  },
-  heroValue: {
-    fontWeight: typography.fontWeight.bold as any,
-    ...textStyles.tabular,
   },
   heroDelta: {
     flexDirection: 'row',

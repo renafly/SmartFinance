@@ -10,6 +10,7 @@ import { useResponsiveMetrics } from "@/theme/responsive";
 import { displayCurrency } from "@/shared/lib/mask-currency";
 import { usePrivacyStore } from "@/stores/privacyStore";
 
+import { Amount } from "@/components/amount";
 import { Page, Section, Field, Button, formatCurrency } from "@/components/migrated-page";
 import { DialogBackdrop } from "@/components/dialog-backdrop";
 import { Badge, EmptyState, Table, TableCell, TableRow } from "@/components/data-surface";
@@ -713,7 +714,7 @@ export default function AccountsScreen() {
                             />
                           </TableCell>
                           <TableCell align="right">
-                            <Text style={styles.accountBalance}>{displayCurrency(formatCurrency(balance), hideValues)}</Text>
+                            <Amount value={balance} style={styles.accountBalance} />
                           </TableCell>
                           <TableCell flex={0.35} align="right" mobilePinned>
                             <Pressable
@@ -1090,11 +1091,11 @@ export default function AccountsScreen() {
                         </Text>
                       </TableCell>
                       <TableCell align="right">
-                        <Text style={styles.accountBalance}>
-                          {item.running_balance == null
-                            ? "—"
-                            : displayCurrency(formatCurrency(item.running_balance), hideValues)}
-                        </Text>
+                        {item.running_balance == null ? (
+                          <Text style={[styles.accountBalance, { color: colors.text }]}>—</Text>
+                        ) : (
+                          <Amount value={item.running_balance} style={styles.accountBalance} />
+                        )}
                       </TableCell>
                     </TableRow>
                   ))}
@@ -1181,8 +1182,6 @@ function createStyles(colors: any) {
       marginTop: spacing(1),
     },
     accountBalance: {
-      color: colors.primary,
-      fontWeight: String(typography.fontWeight.bold),
       fontSize: typography.fontSize[18],
     },
     accountIdentity: {
