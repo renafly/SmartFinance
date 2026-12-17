@@ -1,18 +1,23 @@
 import { Ionicons } from "@expo/vector-icons";
+import { router } from "expo-router";
+import { useCallback, useEffect, useMemo, useRef } from "react";
 import { useTranslation } from "react-i18next";
-import { KeyboardAvoidingView, Platform, Pressable, ScrollView, Text, View } from "react-native";
+import { KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 // The recurring-transfer form still lives with the Transfers screen.
 import { RecurringTransferCreateForm } from "@/app/(protected)/transfers";
 import { AttachmentPreview } from "@/components/attachment-preview";
 import { CategoryPicker } from "@/components/category-picker";
-import { DialogBackdrop } from "@/components/dialog-backdrop";
 import { GroupedAccountSelect } from "@/components/grouped-account-select";
 import { GroupedDestinationSelect } from "@/components/grouped-destination-select";
 import { Button, Field } from "@/components/migrated-page";
 import { SegmentedControl } from "@/components/segmented-control";
+import { useAccountsWithBalances } from "@/features/accounts/hooks";
 import { translateCategoryName } from "@/features/categories/category-names";
-import type { useHouseholdMemberDetails } from "@/features/households/hooks/useHouseholdMemberDetails";
+import { useCategories } from "@/features/categories/hooks";
+import { useHouseholdMemberDetails } from "@/features/households/hooks";
+import { useSavingPots } from "@/features/saving-pots/hooks";
 import { TagPicker } from "@/features/tags/components/tag-picker";
 import { DropdownField } from "@/features/transactions/components/dropdown-field";
 import { PaymentBreakdownSection } from "@/features/transactions/components/payment-breakdown-section";
@@ -20,44 +25,76 @@ import { ReimbursementSection } from "@/features/transactions/components/reimbur
 import { SplitAllocationsEditor } from "@/features/transactions/components/split-allocations-editor";
 import { DatePickerField } from "@/features/transactions/components/transaction-date-field";
 import { EssentialsSection, MoreDetailsSection } from "@/features/transactions/components/transaction-form-sections";
+import { createStyles } from "@/features/transactions/ui-styles";
 import { receivedByAccount, receivingAccountKeys } from "@/features/transactions/utils/funding";
+import { useAuth } from "@/providers/AuthProvider";
 import { spacing } from "@/theme/spacing";
 import { useTheme } from "@/theme/ThemeProvider";
 import { typography } from "@/theme/typography";
 
-import type { TransactionCreateForm } from "./use-transaction-create-form";
+import { getDefaultAccountId } from "./last-used-account";
+import { useTransactionCreateForm } from "./use-transaction-create-form";
 
-type TransactionCreateDialogProps = {
-  form: TransactionCreateForm;
-  accounts: any[];
-  categories: any[];
-  membersQuery: ReturnType<typeof useHouseholdMemberDetails>;
-  splitPots: { id: string; name: string }[];
-  currentUserId: string;
-  currentUserLabel: string;
-  memberLabelMap: Map<string, string>;
-  accountMemberOptions: { id: string; label: string }[];
-  /** The Transactions screen's styles, so the dialog looks exactly as before. */
-  styles: any;
-  setActiveView: (view: "activity" | "scheduled") => void;
-};
-
-/** The create-transaction dialog, moved verbatim out of the Transactions screen. */
-export function TransactionCreateDialog({
-  form,
-  accounts,
-  categories,
-  membersQuery,
-  splitPots,
-  currentUserId,
-  currentUserLabel,
-  memberLabelMap,
-  accountMemberOptions,
-  styles,
-  setActiveView,
-}: TransactionCreateDialogProps) {
+/**
+ * The add sheet (docs/ui-redesign-plan.md, PR 5): presented as a modal route
+ * (/add). Amount first, then the same essentials, payment and details as the
+ * old create dialog, driven by useTransactionCreateForm.
+ */
+export function TransactionCreateSheet() {
   const { t } = useTranslation("common");
   const { colors } = useTheme();
+  const insets = useSafeAreaInsets();
+  const styles = useMemo(() => createStyles(colors, insets), [colors, insets]);
+  const { profile } = useAuth();
+  const accountsQuery = useAccountsWithBalances();
+  const accounts = useMemo(() => accountsQuery.data ?? [], [accountsQuery.data]);
+  const membersQuery = useHouseholdMemberDetails();
+  const savingPotsQuery = useSavingPots();
+  const splitPots = useMemo(
+    () => (savingPotsQuery.data ?? []).map((pot) => ({ id: pot.id, name: pot.name })),
+    [savingPotsQuery.data],
+  );
+  const allCategoriesQuery = useCategories();
+  const currentUserId = profile?.id ?? "";
+  const currentUserLabel = profile?.full_name?.trim() || profile?.email?.trim() || t("settings.you");
+  const form = useTransactionCreateForm({
+    firstAccountId: getDefaultAccountId(currentUserId, accounts.map((account: any) => account.id)),
+  });
+  const categories = useMemo(
+    () => (allCategoriesQuery.data ?? []).filter((category: any) => category.type === form.type),
+    [allCategoriesQuery.data, form.type],
+  );
+  const acceptedMembers = useMemo(
+    () => (membersQuery.data ?? []).filter((member) => member.status === "accepted"),
+    [membersQuery.data],
+  );
+  const accountMemberOptions = useMemo(
+    () =>
+      acceptedMembers.map((member) => ({
+        id: member.userId,
+        label: member.fullName?.trim() || member.email || member.userId,
+      })),
+    [acceptedMembers],
+  );
+  const memberLabelMap = new Map(
+    acceptedMembers.map((member) => [member.userId, member.fullName?.trim() || member.email || member.userId]),
+  );
+
+  const leave = useCallback(() => {
+    if (router.canGoBack()) router.back();
+    else router.replace("/(protected)/transactions" as any);
+  }, []);
+  // Open (and reset) the form once; leave when a save closes it.
+  const wasOpen = useRef(false);
+  useEffect(() => {
+    form.openCreateTransaction();
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- run once on mount
+  }, []);
+  useEffect(() => {
+    if (form.createModalOpen) wasOpen.current = true;
+    else if (wasOpen.current) leave();
+  }, [form.createModalOpen, leave]);
+
   const {
     type,
     setType,
@@ -100,7 +137,6 @@ export function TransactionCreateDialog({
     setReimbursementTargetAmount,
     reimbursementInputMode,
     setReimbursementInputMode,
-    createModalOpen,
     createFormKey,
     createTransaction,
     createTransfer,
@@ -117,7 +153,6 @@ export function TransactionCreateDialog({
     splitValidationErrors,
     canCreateMovement,
     handlePickAttachment,
-    closeCreateModal,
     handleCreate,
   } = form;
   const selectedCreateCreatorLabel =
@@ -125,57 +160,33 @@ export function TransactionCreateDialog({
       ? currentUserLabel
       : (memberLabelMap.get(effectiveCreatedById) ?? t("settings.unnamedUser"));
 
+  const amountSign = form.createMovementKind !== "transaction" ? "" : form.type === "income" ? "+" : "−";
+  const amountColor =
+    form.createMovementKind !== "transaction"
+      ? colors.financialNeutral
+      : form.type === "income"
+        ? colors.financialPositive
+        : colors.financialNegative;
+
   return (
-    <DialogBackdrop visible={createModalOpen} onClose={closeCreateModal}>
-        <KeyboardAvoidingView
-          behavior={Platform.OS === "ios" ? "padding" : undefined}
-          style={styles.modalKeyboardView}
-        >
-          <View
-            style={styles.createModalCard}
-            accessibilityViewIsModal
-            accessibilityLabel={t("transactions.createTitle")}
-          >
-            <View
-              style={[
-                styles.createModalHeader,
-                { borderColor: colors.border },
-              ]}
-            >
-              <View
-                style={[
-                  styles.modalIcon,
-                  { backgroundColor: colors.primarySoft },
-                ]}
-              >
-                <Ionicons name="add" size={24} color={colors.primary} />
-              </View>
-              <View style={styles.modalHeading}>
-                <Text style={styles.modalTitle}>
-                  {t("transactions.createTitle")}
-                </Text>
-                <Text style={styles.modalSubtitle}>
-                  {t("transactions.createSubtitle")}
-                </Text>
-              </View>
+    <KeyboardAvoidingView
+      behavior={Platform.OS === "ios" ? "padding" : undefined}
+      style={[sheetStyles.root, { backgroundColor: colors.background, paddingTop: Platform.OS === "android" ? insets.top : 0 }]}
+    >
+            <View style={[sheetStyles.header, { borderColor: colors.border }]}>
+              <Pressable onPress={leave} accessibilityRole="button" hitSlop={8} style={sheetStyles.headerButton}>
+                <Text style={[sheetStyles.headerAction, { color: colors.textSecondary }]}>{t("cancel")}</Text>
+              </Pressable>
+              <Text accessibilityRole="header" numberOfLines={1} style={[sheetStyles.headerTitle, { color: colors.text }]}>
+                {t("transactions.createTitle")}
+              </Text>
               <Pressable
-                onPress={closeCreateModal}
-                accessibilityRole="button"
-                accessibilityLabel={t("close", { defaultValue: "Close" })}
-                style={({ pressed }) => [
-                  styles.modalClose,
-                  {
-                    backgroundColor: colors.surfaceMuted,
-                    borderColor: colors.border,
-                  },
-                  pressed && styles.modalPressed,
-                ]}
+                onPress={() => router.push("/(protected)/import-statement" as any)}
+                accessibilityRole="link"
+                hitSlop={8}
+                style={[sheetStyles.headerButton, sheetStyles.headerButtonEnd]}
               >
-                <Ionicons
-                  name="close"
-                  size={20}
-                  color={colors.textSecondary}
-                />
+                <Text numberOfLines={1} style={[sheetStyles.headerAction, { color: colors.link }]}>{t("statementImport.title")}</Text>
               </Pressable>
             </View>
             <ScrollView
@@ -245,11 +256,28 @@ export function TransactionCreateDialog({
                   />
                 </View>
               ) : null}
+              {createMovementKind !== "recurring-transfer" ? (
+                <View style={sheetStyles.amountHero}>
+                  {amountSign ? (
+                    <Text style={[sheetStyles.amountText, { color: amountColor }]}>{amountSign}</Text>
+                  ) : null}
+                  <TextInput
+                    key={createFormKey}
+                    value={amount}
+                    onChangeText={setAmount}
+                    placeholder="0.00"
+                    placeholderTextColor={colors.textSecondary}
+                    keyboardType="decimal-pad"
+                    autoFocus
+                    accessibilityLabel={t("transactions.amountLabel")}
+                    style={[sheetStyles.amountText, sheetStyles.amountInput, { color: amountColor }]}
+                  />
+                </View>
+              ) : null}
               {createMovementKind === "recurring-transfer" ? (
                 <RecurringTransferCreateForm
                   onCreated={() => {
-                    closeCreateModal();
-                    setActiveView("scheduled");
+                    router.replace("/(protected)/transactions?view=scheduled" as any);
                   }}
                 />
               ) : (
@@ -259,17 +287,6 @@ export function TransactionCreateDialog({
                       Payment -> More details. */}
                   <EssentialsSection
                     key={createFormKey}
-                    amount={
-                      <Field
-                        label={t("transactions.amountLabel")}
-                        value={amount}
-                        onChangeText={setAmount}
-                        placeholder="0.00"
-                        keyboardType="decimal-pad"
-                        style={styles.amountFieldProminent}
-                        autoFocus={Platform.OS === "web"}
-                      />
-                    }
                     title={
                   <View>
                     <Field
@@ -721,14 +738,9 @@ export function TransactionCreateDialog({
               <View
                 style={[
                   styles.createModalFooter,
-                  { borderColor: colors.border },
+                  { borderColor: colors.border, paddingBottom: spacing(3) + insets.bottom },
                 ]}
               >
-                <Button
-                  label={t("cancel")}
-                  variant="secondary"
-                  onPress={closeCreateModal}
-                />
                   <View style={styles.createModalPrimaryActions}>
                     <Button
                       label={
@@ -756,8 +768,24 @@ export function TransactionCreateDialog({
                   </View>
               </View>
             ) : null}
-          </View>
-        </KeyboardAvoidingView>
-    </DialogBackdrop>
+    </KeyboardAvoidingView>
   );
 }
+
+const sheetStyles = StyleSheet.create({
+  root: { flex: 1 },
+  header: {
+    minHeight: 56,
+    flexDirection: "row",
+    alignItems: "center",
+    paddingHorizontal: spacing(4),
+    borderBottomWidth: StyleSheet.hairlineWidth,
+  },
+  headerButton: { minHeight: 44, minWidth: 64, justifyContent: "center" },
+  headerButtonEnd: { alignItems: "flex-end", maxWidth: 140 },
+  headerAction: { fontSize: 15, fontWeight: "500" },
+  headerTitle: { flex: 1, textAlign: "center", fontSize: 16, fontWeight: "600" },
+  amountHero: { flexDirection: "row", alignItems: "center", justifyContent: "center", paddingVertical: spacing(3) },
+  amountText: { fontFamily: typography.fontFamily.monoMedium, fontSize: 48, lineHeight: 56, fontVariant: ["tabular-nums"] },
+  amountInput: { minWidth: 120, textAlign: "center", padding: 0 },
+});

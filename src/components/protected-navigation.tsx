@@ -109,6 +109,7 @@ export function ProtectedStackLayout() {
       >
         <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
         <Stack.Screen name="menu" options={{ title: t("drawer.menu") }} />
+        <Stack.Screen name="add" options={{ presentation: "modal", headerShown: false }} />
         <Stack.Screen name="transfers" options={{ title: t("drawer.transfers") }} />
         <Stack.Screen name="replenishments" options={{ title: t("drawer.replenishments") }} />
         <Stack.Screen name="category-budgets" options={{ title: t("drawer.categoryBudgets") }} />
@@ -162,6 +163,19 @@ export function ProtectedTabsLayout() {
     >
       <Tabs.Screen name="index" options={{ title: t("drawer.dashboard"), tabBarIcon: tabIcon("home-outline") }} />
       <Tabs.Screen name="transactions" options={{ title: t("drawer.transactions"), tabBarIcon: tabIcon("receipt-outline") }} />
+      <Tabs.Screen
+        name="new"
+        options={{
+          title: t("transactions.addTransaction"),
+          tabBarIcon: tabIcon("add-circle"),
+        }}
+        listeners={{
+          tabPress: (event) => {
+            event.preventDefault();
+            router.push("/(protected)/add" as any);
+          },
+        }}
+      />
       <Tabs.Screen name="accounts" options={{ title: t("drawer.accounts"), tabBarIcon: tabIcon("wallet-outline") }} />
       <Tabs.Screen name="budget" options={{ title: t("drawer.monthlyBudget"), tabBarIcon: tabIcon("calculator-outline") }} />
     </Tabs>

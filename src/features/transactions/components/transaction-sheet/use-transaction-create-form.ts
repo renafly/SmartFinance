@@ -1,6 +1,8 @@
 import * as DocumentPicker from "expo-document-picker";
+import * as Haptics from "expo-haptics";
 import { useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
+import { Platform } from "react-native";
 
 import type { DestinationSelection } from "@/components/grouped-destination-select";
 import { useSetTransactionTags } from "@/features/tags/hooks/useTags";
@@ -10,6 +12,7 @@ import { resolveCategorySelection } from "@/features/transactions/category-sugge
 import { resolveReceivingAccountId } from "@/features/transactions/components/reimbursement-section";
 import type { SplitInputMode } from "@/features/transactions/components/split-allocations-editor";
 import { useCreateTransaction } from "@/features/transactions/hooks/useCreateTransaction";
+import { useDeleteTransaction } from "@/features/transactions/hooks/useDeleteTransaction";
 import {
   useSaveTransactionAllocations,
   useSaveTransactionFunding,
@@ -32,6 +35,8 @@ import { parseAmountInput } from "@/features/transactions/utils/transaction-draf
 import { useAuth } from "@/providers/AuthProvider";
 import { useToast } from "@/providers/ToastProvider";
 
+import { rememberAccount } from "./last-used-account";
+
 export type AttachmentDraft = {
   file: Blob | ArrayBuffer | File;
   fileName: string;
@@ -50,6 +55,7 @@ export function useTransactionCreateForm({ firstAccountId }: { firstAccountId: s
   const { show } = useToast();
   const { householdId, profile } = useAuth();
   const createTransaction = useCreateTransaction();
+  const deleteTransaction = useDeleteTransaction();
   const setTransactionTags = useSetTransactionTags();
   const createTransfer = useCreateTransfer();
   const saveTransactionAllocations = useSaveTransactionAllocations();
@@ -305,7 +311,19 @@ export function useTransactionCreateForm({ firstAccountId }: { firstAccountId: s
         transaction_date: date,
         attachment,
       } as any);
-      show(t("transactions.createSuccess"));
+      show(
+        t("transactions.createSuccess"),
+        created?.id
+          ? {
+              label: t("undo"),
+              onPress: () =>
+                void deleteTransaction.mutateAsync(created.id).then(
+                  () => show(t("transactions.deleteSuccess")),
+                  () => show(t("unknownError")),
+                ),
+            }
+          : undefined,
+      );
 
       // Same after-create pattern (and the same "never re-run the create on
       // failure" reasoning) as split allocations/reimbursements below --
@@ -392,6 +410,11 @@ export function useTransactionCreateForm({ firstAccountId }: { firstAccountId: s
       // Tags and the split/reimbursement save are independent writes keyed on
       // the new id -- run them side by side instead of back to back.
       await Promise.all([saveTags(), saveSplitAndReimbursements()]);
+    }
+
+    rememberAccount(profile.id, effectiveAccountId);
+    if (Platform.OS !== "web") {
+      void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
     }
 
     if (keepOpen) {

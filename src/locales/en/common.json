@@ -225,6 +225,7 @@
     }
   },
   "cancel": "Cancel",
+  "undo": "Undo",
   "ok": "OK",
   "delete": "Delete",
   "clear": "Clear",

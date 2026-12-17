@@ -6,12 +6,20 @@ const mockCreateTransaction = jest.fn();
 const mockCreateTransfer = jest.fn();
 const mockSetTags = jest.fn();
 const mockShow = jest.fn();
+const mockDelete = jest.fn();
+const mockRemember = jest.fn();
 
 jest.mock('react-i18next', () => ({ useTranslation: () => ({ t: (key: string) => key }) }));
 jest.mock('@/providers/AuthProvider', () => ({ useAuth: () => ({ householdId: 'h1', profile: { id: 'u1' } }) }));
 jest.mock('@/providers/ToastProvider', () => ({ useToast: () => ({ show: mockShow }) }));
 jest.mock('@/features/transactions/hooks/useCreateTransaction', () => ({
   useCreateTransaction: () => ({ mutateAsync: mockCreateTransaction, isPending: false }),
+}));
+jest.mock('@/features/transactions/hooks/useDeleteTransaction', () => ({
+  useDeleteTransaction: () => ({ mutateAsync: mockDelete, isPending: false }),
+}));
+jest.mock('./last-used-account', () => ({
+  rememberAccount: (...args: unknown[]) => mockRemember(...args),
 }));
 jest.mock('@/features/transfers/hooks', () => ({
   useCreateTransfer: () => ({ mutateAsync: mockCreateTransfer, isPending: false }),
@@ -49,6 +57,8 @@ describe('useTransactionCreateForm', () => {
     mockCreateTransfer.mockReset().mockResolvedValue(undefined);
     mockSetTags.mockReset().mockResolvedValue(undefined);
     mockShow.mockReset();
+    mockDelete.mockReset().mockResolvedValue(undefined);
+    mockRemember.mockReset();
   });
 
   it('cannot submit until a title and a positive amount are entered', async () => {
@@ -79,7 +89,8 @@ describe('useTransactionCreateForm', () => {
         transaction_date: '2026-12-17',
       }),
     );
-    expect(mockShow).toHaveBeenCalledWith('transactions.createSuccess');
+    expect(mockShow).toHaveBeenCalledWith('transactions.createSuccess', expect.objectContaining({ label: 'undo' }));
+    expect(mockRemember).toHaveBeenCalledWith('u1', 'acc1');
     expect(result.current.createModalOpen).toBe(false);
     expect(result.current.title).toBe('');
   });
@@ -126,5 +137,42 @@ describe('useTransactionCreateForm', () => {
     expect(result.current.title).toBe('');
     expect(result.current.amount).toBe('');
     expect(result.current.notes).toBe('');
+  });
+
+  it('Undo on the success toast deletes the transaction it just created', async () => {
+    const { result } = await openFilledForm();
+    await act(async () => result.current.handleCreate());
+
+    const action = mockShow.mock.calls.find(([message]) => message === 'transactions.createSuccess')?.[1];
+    await act(async () => action.onPress());
+
+    expect(mockDelete).toHaveBeenCalledWith('tx1');
+    expect(mockShow).toHaveBeenCalledWith('transactions.deleteSuccess');
+  });
+
+  it('does not offer Undo for a transfer, and does not remember a failed save', async () => {
+    const { result } = await openFilledForm();
+    await act(async () => {
+      result.current.setCreateMovementKind('transfer');
+      result.current.setTransferDestination({ kind: 'account', id: 'acc2' });
+    });
+    await act(async () => result.current.handleCreate());
+    expect(mockShow).toHaveBeenCalledWith('transactions.transferCreateSuccess');
+
+    mockRemember.mockClear();
+    mockCreateTransfer.mockRejectedValueOnce(new Error('offline'));
+    await act(async () => {
+      result.current.openCreateTransaction();
+    });
+    await act(async () => {
+      result.current.setTitle('Rent');
+      result.current.setAmount('10');
+      result.current.setCreateMovementKind('transfer');
+      result.current.setTransferDestination({ kind: 'account', id: 'acc2' });
+    });
+    await act(async () => {
+      await result.current.handleCreate().catch(() => {});
+    });
+    expect(mockRemember).not.toHaveBeenCalled();
   });
 });

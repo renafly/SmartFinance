@@ -12,8 +12,6 @@ import { Ionicons } from "@expo/vector-icons";
 import { typography } from "@/theme/typography";
 import { useTheme } from "@/theme/ThemeProvider";
 import { useToast } from "@/providers/ToastProvider";
-import { TransactionCreateDialog } from "@/features/transactions/components/transaction-sheet/transaction-create-dialog";
-import { useTransactionCreateForm } from "@/features/transactions/components/transaction-sheet/use-transaction-create-form";
 import { radius } from "@/theme/radius";
 import { spacing } from "@/theme/spacing";
 import { useResponsiveMetrics } from "@/theme/responsive";
@@ -177,7 +175,7 @@ export default function TransactionsScreen() {
   const accountsQuery = useAccountsWithBalances();
   const membersQuery = useHouseholdMemberDetails();
   const setTransactionTags = useSetTransactionTags();
-  const form = useTransactionCreateForm({ firstAccountId: accountsQuery.data?.[0]?.id ?? "" });
+  const openAddSheet = () => router.push("/(protected)/add" as any);
   const updateTransaction = useUpdateTransaction();
   const bulkUpdateCategories = useBulkUpdateTransactionCategories();
   const bulkUpdateTransferCategories = useBulkUpdateTransferCategories();
@@ -587,7 +585,7 @@ export default function TransactionsScreen() {
     TRANSACTIONS_PAGE_SIZE,
   );
   const movementsSummaryQuery = useTransactionMovementsSummary(movementFilters);
-  const activeCategoryType = editTransaction?.type ?? form.type;
+  const activeCategoryType = editTransaction?.type ?? "expense";
   // A single fetch-all-types query, with every view-specific list (create
   // form, filter dropdown, transfer categories, bulk-edit) derived from it
   // client-side. Previously each of those was its own useCategories() call
@@ -1101,14 +1099,20 @@ export default function TransactionsScreen() {
     }
   }
 
-  // `/transactions?new=1` (the Dashboard quick action) opens the create form
+  // `/transactions?new=1` (the Dashboard quick action) opens the add sheet
   // once, then drops the param so going back doesn't reopen it.
-  const { new: openNew } = useLocalSearchParams<{ new?: string }>();
+  const { new: openNew, view: requestedView } = useLocalSearchParams<{ new?: string; view?: string }>();
+  // `?view=scheduled`: where the add sheet lands after a recurring transfer.
+  // Adjusted during render (not in an effect), once per request.
+  const [handledView, setHandledView] = useState<string | undefined>(undefined);
+  if (requestedView === "scheduled" && handledView !== requestedView) {
+    setHandledView(requestedView);
+    setActiveView("scheduled");
+  }
   useEffect(() => {
     if (openNew !== "1") return;
-    form.openCreateTransaction();
+    openAddSheet();
     router.setParams({ new: undefined });
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- run once per ?new=1
   }, [openNew]);
 
   function closeEditTransaction() {
@@ -1326,7 +1330,7 @@ export default function TransactionsScreen() {
       overlay={
         <Pressable
           accessibilityRole="button"
-          onPress={form.openCreateTransaction}
+          onPress={openAddSheet}
           style={({ pressed }) =>
             [styles.floatingCreateButton, pressed && styles.pressed] as any
           }
@@ -1742,19 +1746,6 @@ export default function TransactionsScreen() {
             </Section>
           </Card>
 
-          <TransactionCreateDialog
-            form={form}
-            accounts={accounts}
-            categories={categories}
-            membersQuery={membersQuery}
-            splitPots={splitPots}
-            currentUserId={currentUserId}
-            currentUserLabel={currentUserLabel}
-            memberLabelMap={memberLabelMap}
-            accountMemberOptions={accountMemberOptions}
-            styles={styles}
-            setActiveView={setActiveView}
-          />
 
           {movementsSummaryQuery.data ? (
             <>
@@ -1848,7 +1839,7 @@ export default function TransactionsScreen() {
                 />
                 <Button
                   label={t("transactions.addTransaction")}
-                  onPress={form.openCreateTransaction}
+                  onPress={openAddSheet}
                 />
               </View>
             }
@@ -2392,7 +2383,7 @@ export default function TransactionsScreen() {
                 description={t("transactions.latestSubtitle", { count: 0 })}
                 icon="receipt-outline"
                 actionLabel={t("transactions.addTransaction")}
-                onAction={form.openCreateTransaction}
+                onAction={openAddSheet}
               />
             )}
           </Section>
