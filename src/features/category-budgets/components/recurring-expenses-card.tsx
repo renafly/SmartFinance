@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { Ionicons } from '@expo/vector-icons';
 
 import { Section, Field, Button, Pill, formatCurrency } from '@/components/migrated-page';
+import { SegmentedControl } from '@/components/segmented-control';
 import { GroupedAccountSelect } from '@/components/grouped-account-select';
 import { CategoryPicker, type CategoryPickerCategory } from '@/components/category-picker';
 import { useTheme } from '@/theme/ThemeProvider';
@@ -43,12 +44,16 @@ function RecurrenceFields({ draft, onChange }: { draft: PlannedItemDraft; onChan
 
   return (
     <View style={{ gap: spacing(1) } as any}>
-      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: spacing(2) } as any}>
-        <Pill label={t('budget.recurringExpenses.recurrenceTypes.monthly')} active={draft.recurrenceType === 'monthly'} onPress={() => onChange({ recurrenceType: 'monthly' })} />
-        <Pill label={t('budget.recurringExpenses.recurrenceTypes.specific_months')} active={draft.recurrenceType === 'specific_months'} onPress={() => onChange({ recurrenceType: 'specific_months' })} />
-        <Pill label={t('budget.recurringExpenses.recurrenceTypes.interval')} active={draft.recurrenceType === 'interval'} onPress={() => onChange({ recurrenceType: 'interval' })} />
-        <Pill label={t('budget.incomeSources.recurrenceTypes.one_time')} active={draft.recurrenceType === 'one_time'} onPress={() => onChange({ recurrenceType: 'one_time' })} />
-      </View>
+      <SegmentedControl
+        value={draft.recurrenceType}
+        onChange={(recurrenceType) => onChange({ recurrenceType })}
+        options={[
+          { value: 'monthly', label: t('budget.recurringExpenses.recurrenceTypes.monthly') },
+          { value: 'specific_months', label: t('budget.recurringExpenses.recurrenceTypes.specific_months') },
+          { value: 'interval', label: t('budget.recurringExpenses.recurrenceTypes.interval') },
+          { value: 'one_time', label: t('budget.incomeSources.recurrenceTypes.one_time') },
+        ]}
+      />
 
       {draft.recurrenceType === 'specific_months' ? (
         <View style={{ gap: spacing(1) } as any}>

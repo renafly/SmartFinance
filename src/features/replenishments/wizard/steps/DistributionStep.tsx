@@ -2,7 +2,8 @@ import { useEffect, useMemo, useState } from "react";
 import { View, Text, StyleSheet } from "react-native";
 import { useTranslation } from "react-i18next";
 
-import { Card, Field, Pill, Section, formatCurrency } from "@/components/migrated-page";
+import { Card, Field, Section, formatCurrency } from "@/components/migrated-page";
+import { SegmentedControl } from "@/components/segmented-control";
 import { parseAmountInput } from "@/features/transactions/utils/transaction-draft";
 import { displayCurrency } from "@/shared/lib/mask-currency";
 import { usePrivacyStore } from "@/stores/privacyStore";
@@ -161,10 +162,15 @@ export function DistributionStep({
   const modeToggle = (
     <Card>
       <Section title={t("replenishments.distributionTitle")} subtitle={t("replenishments.modeSubtitle")}>
-        <View style={styles.modeRow} accessibilityRole="radiogroup">
-          <Pill label={t("replenishments.modeAuto")} active={mode === "auto"} onPress={() => onChangeMode("auto")} />
-          <Pill label={t("replenishments.modeManual")} active={mode === "manual"} onPress={() => onChangeMode("manual")} />
-        </View>
+        <SegmentedControl
+          accessibilityLabel={t("replenishments.distributionTitle")}
+          value={mode}
+          onChange={onChangeMode}
+          options={[
+            { value: "auto", label: t("replenishments.modeAuto") },
+            { value: "manual", label: t("replenishments.modeManual") },
+          ]}
+        />
       </Section>
     </Card>
   );
@@ -337,11 +343,6 @@ const styles = StyleSheet.create({
   sourceHint: {
     fontSize: typography.fontSize[12],
     marginTop: spacing(0.5),
-  },
-  modeRow: {
-    flexDirection: "row",
-    flexWrap: "wrap",
-    gap: spacing(2),
   },
   unitRow: {
     flexDirection: "row",

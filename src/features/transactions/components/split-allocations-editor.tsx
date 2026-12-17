@@ -4,6 +4,7 @@ import { useTranslation } from "react-i18next";
 import { Ionicons } from "@expo/vector-icons";
 
 import { Field, Pill, Button, formatCurrency } from "@/components/migrated-page";
+import { SegmentedControl } from "@/components/segmented-control";
 import { GroupedAccountSelect } from "@/components/grouped-account-select";
 import { DropdownField } from "@/features/transactions/components/dropdown-field";
 import { useTheme } from "@/theme/ThemeProvider";
@@ -306,18 +307,19 @@ export function SplitAllocationsEditor<T extends AllocationDraft = AllocationDra
     return (
       <>
         {!compact || pots.length > 0 || allocation.sourceType === "pot" ? (
-          <View style={{ flexDirection: "row", flexWrap: "wrap", gap: spacing(2) } as any}>
-            <Pill
-              label={t(`${copyPrefix}.sourceTypeAccount`)}
-              active={allocation.sourceType === "account"}
-              onPress={() => updateAllocation(allocation.id, { sourceType: "account", potId: null })}
-            />
-            <Pill
-              label={t(`${copyPrefix}.sourceTypePot`)}
-              active={allocation.sourceType === "pot"}
-              onPress={() => updateAllocation(allocation.id, { sourceType: "pot", accountId: null })}
-            />
-          </View>
+          <SegmentedControl
+            value={allocation.sourceType}
+            onChange={(sourceType) =>
+              updateAllocation(
+                allocation.id,
+                sourceType === "account" ? { sourceType, potId: null } : { sourceType, accountId: null },
+              )
+            }
+            options={[
+              { value: "account", label: t(`${copyPrefix}.sourceTypeAccount`) },
+              { value: "pot", label: t(`${copyPrefix}.sourceTypePot`) },
+            ]}
+          />
         ) : null}
 
         {allocation.sourceType === "account" ? (
@@ -493,18 +495,14 @@ export function SplitAllocationsEditor<T extends AllocationDraft = AllocationDra
       {enabled ? (
         <Fragment>
           {renderExtra ? renderExtra() : null}
-          <View style={{ flexDirection: "row", flexWrap: "wrap", gap: spacing(2) } as any}>
-            <Pill
-              label={t(`${copyPrefix}.inputModeValue`)}
-              active={inputMode === "value"}
-              onPress={() => onChangeInputMode("value")}
-            />
-            <Pill
-              label={t(`${copyPrefix}.inputModePercentage`)}
-              active={inputMode === "percentage"}
-              onPress={() => onChangeInputMode("percentage")}
-            />
-          </View>
+          <SegmentedControl
+            value={inputMode}
+            onChange={onChangeInputMode}
+            options={[
+              { value: "value", label: t(`${copyPrefix}.inputModeValue`) },
+              { value: "percentage", label: t(`${copyPrefix}.inputModePercentage`) },
+            ]}
+          />
 
           <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: spacing(2) } as any}>
             <Text style={{ color: colors.textSecondary, fontWeight: String(typography.fontWeight.semibold) } as any}>

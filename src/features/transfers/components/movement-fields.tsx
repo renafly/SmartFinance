@@ -7,6 +7,7 @@ import { GroupedAccountSelect } from '@/components/grouped-account-select';
 import { GroupedDestinationSelect } from '@/components/grouped-destination-select';
 import { HouseholdMemberSelect } from '@/components/household-member-select';
 import { Field, Pill } from '@/components/migrated-page';
+import { SegmentedControl } from '@/components/segmented-control';
 import { useTheme } from '@/theme/ThemeProvider';
 
 import { styles } from '../ui-styles';
@@ -97,16 +98,12 @@ export function MovementFields({
       {isScheduled ? (
         <View style={styles.fieldGroup}>
           <Text style={[styles.fieldLabel, { color: colors.textSecondary }]}>{t('transfers.frequency')}</Text>
-          <View style={styles.pillRow}>
-            {frequencies.map((frequency) => (
-              <Pill
-                key={frequency}
-                label={t(`recurring.frequencies.${frequency}`)}
-                active={value.frequency === frequency}
-                onPress={() => onChange({ frequency })}
-              />
-            ))}
-          </View>
+          <SegmentedControl
+            accessibilityLabel={t('transfers.frequency')}
+            value={value.frequency}
+            onChange={(frequency) => onChange({ frequency })}
+            options={frequencies.map((frequency) => ({ value: frequency, label: t(`recurring.frequencies.${frequency}`) }))}
+          />
         </View>
       ) : null}
       {isScheduled && value.frequency === 'custom' ? (
@@ -128,16 +125,12 @@ export function MovementFields({
       {isScheduled ? (
         <View style={styles.fieldGroup}>
           <Text style={[styles.fieldLabel, { color: colors.textSecondary }]}>{t('recurring.endCondition.label')}</Text>
-          <View style={styles.pillRow}>
-            {endConditions.map((endCondition) => (
-              <Pill
-                key={endCondition}
-                label={t(`recurring.endCondition.${endCondition}`)}
-                active={value.endCondition === endCondition}
-                onPress={() => onChange({ endCondition })}
-              />
-            ))}
-          </View>
+          <SegmentedControl
+            accessibilityLabel={t('recurring.endCondition.label')}
+            value={value.endCondition}
+            onChange={(endCondition) => onChange({ endCondition })}
+            options={endConditions.map((endCondition) => ({ value: endCondition, label: t(`recurring.endCondition.${endCondition}`) }))}
+          />
           {value.endCondition === 'count' ? (
             <Field
               label={t('recurring.endAfterOccurrencesLabel')}
@@ -220,36 +213,34 @@ export function MovementFields({
         <>
           <View style={styles.fieldGroup}>
             <Text style={[styles.fieldLabel, { color: colors.textSecondary }]}>{t('transfers.transactionType')}</Text>
-            <View style={styles.pillRow}>
-              {(['income', 'expense'] as MovementTransactionType[]).map((transactionType) => (
-                <Pill
-                  key={transactionType}
-                  label={t(`recurring.types.${transactionType}`)}
-                  active={value.transactionType === transactionType}
-                  onPress={() =>
-                    onChange({
-                      transactionType,
-                      categoryId: null,
-                      expenseKind: transactionType === 'expense' ? value.expenseKind : 'other',
-                    })
-                  }
-                />
-              ))}
-            </View>
+            <SegmentedControl
+              accessibilityLabel={t('transfers.transactionType')}
+              value={value.transactionType}
+              onChange={(transactionType) =>
+                onChange({
+                  transactionType,
+                  categoryId: null,
+                  expenseKind: transactionType === 'expense' ? value.expenseKind : 'other',
+                })
+              }
+              options={(['income', 'expense'] as MovementTransactionType[]).map((transactionType) => ({
+                value: transactionType,
+                label: t(`recurring.types.${transactionType}`),
+              }))}
+            />
           </View>
           {value.transactionType === 'expense' ? (
             <View style={styles.fieldGroup}>
               <Text style={[styles.fieldLabel, { color: colors.textSecondary }]}>{t('transfers.expenseKind')}</Text>
-              <View style={styles.pillRow}>
-                {(['subscription', 'bill', 'other'] as ExpenseKind[]).map((expenseKind) => (
-                  <Pill
-                    key={expenseKind}
-                    label={t(`transfers.expenseKinds.${expenseKind}`)}
-                    active={value.expenseKind === expenseKind}
-                    onPress={() => onChange({ expenseKind })}
-                  />
-                ))}
-              </View>
+              <SegmentedControl
+                accessibilityLabel={t('transfers.expenseKind')}
+                value={value.expenseKind}
+                onChange={(expenseKind) => onChange({ expenseKind })}
+                options={(['subscription', 'bill', 'other'] as ExpenseKind[]).map((expenseKind) => ({
+                  value: expenseKind,
+                  label: t(`transfers.expenseKinds.${expenseKind}`),
+                }))}
+              />
             </View>
           ) : null}
           <CategoryPicker

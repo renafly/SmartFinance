@@ -10,7 +10,7 @@ import { useResponsiveMetrics } from "@/theme/responsive";
 import { displayCurrency } from "@/shared/lib/mask-currency";
 import { usePrivacyStore } from "@/stores/privacyStore";
 
-import { Page, Section, Field, Button, Pill, formatCurrency } from "@/components/migrated-page";
+import { Page, Section, Field, Button, formatCurrency } from "@/components/migrated-page";
 import { DialogBackdrop } from "@/components/dialog-backdrop";
 import { Badge, EmptyState, Table, TableCell, TableRow } from "@/components/data-surface";
 import { HouseholdMemberSelect } from "@/components/household-member-select";
@@ -173,7 +173,7 @@ export default function AccountsScreen() {
   // card, so it naturally behaves as independent per-card toggling.
   const groupsPerRow = responsive.isDesktop ? 3 : 1;
   const accountGroupTones = [
-    { accent: colors.primary, surface: colors.primarySoft },
+    { accent: colors.financialInvested, surface: colors.financialInvestedSoft },
     { accent: colors.financialPositive, surface: colors.financialPositiveSoft },
     { accent: colors.financialNeutral, surface: colors.financialNeutralSoft },
     {
@@ -607,11 +607,16 @@ export default function AccountsScreen() {
               <Text style={styles.sectionLabel}>{t("accounts.filtersByUser")}</Text>
             </View>
             <View style={styles.pillWrap}>
-              <Pill label={t("accounts.allUsers")} active={ownerFilter === "all"} onPress={() => setOwnerFilter("all")} />
-              {members.map((member) => (
-                <Pill key={member.userId} label={memberLabelMap.get(member.userId) ?? member.userId} active={ownerFilter === member.userId} onPress={() => setOwnerFilter(member.userId)} />
-              ))}
-              <Pill label={t("dashboard.shared")} active={ownerFilter === "shared"} onPress={() => setOwnerFilter("shared")} />
+              <SegmentedControl
+                accessibilityLabel={t("accounts.filtersByUser")}
+                value={ownerFilter}
+                onChange={setOwnerFilter}
+                options={[
+                  { value: "all", label: t("accounts.allUsers") },
+                  ...members.map((member) => ({ value: member.userId, label: memberLabelMap.get(member.userId) ?? member.userId })),
+                  { value: "shared", label: t("dashboard.shared") },
+                ]}
+              />
             </View>
           </View>
 
@@ -780,17 +785,19 @@ export default function AccountsScreen() {
             ) : null}
             <Field label={t("accounts.name")} value={name} onChangeText={setName} placeholder={t("accounts.namePlaceholder")} />
             <Text style={styles.sectionLabel}>{t("accounts.typeLabel")}</Text>
-            <View style={styles.pillWrap}>
-              {accountTypes.map((item) => (
-                <Pill key={item} label={t(`accounts.types.${item}`)} active={type === item} onPress={() => setType(item)} />
-              ))}
-            </View>
+            <SegmentedControl
+              accessibilityLabel={t("accounts.typeLabel")}
+              value={type}
+              onChange={setType}
+              options={accountTypes.map((item) => ({ value: item, label: t(`accounts.types.${item}`) }))}
+            />
             <Text style={styles.sectionLabel}>{t("accounts.currency")}</Text>
-            <View style={styles.pillWrap}>
-              {currencyOptions.map((item) => (
-                <Pill key={item} label={item} active={currency === item} onPress={() => setCurrency(item)} />
-              ))}
-            </View>
+            <SegmentedControl
+              accessibilityLabel={t("accounts.currency")}
+              value={currency}
+              onChange={setCurrency}
+              options={currencyOptions.map((item) => ({ value: item, label: item }))}
+            />
             <HouseholdMemberSelect
               label={t("accounts.owner")}
               members={members}
@@ -893,17 +900,19 @@ export default function AccountsScreen() {
               <>
                 <Field label={t("accounts.name")} value={editAccount.name} onChangeText={(value) => setEditAccount((current) => (current ? { ...current, name: value } : current))} />
                 <Text style={styles.sectionLabel}>{t("accounts.typeLabel")}</Text>
-                <View style={styles.pillWrap}>
-                  {accountTypes.map((item) => (
-                    <Pill key={item} label={t(`accounts.types.${item}`)} active={editAccount.type === item} onPress={() => setEditAccount((current) => (current ? { ...current, type: item } : current))} />
-                  ))}
-                </View>
+                <SegmentedControl
+                  accessibilityLabel={t("accounts.typeLabel")}
+                  value={editAccount.type}
+                  onChange={(item) => setEditAccount((current) => (current ? { ...current, type: item } : current))}
+                  options={accountTypes.map((item) => ({ value: item, label: t(`accounts.types.${item}`) }))}
+                />
                 <Text style={styles.sectionLabel}>{t("accounts.currency")}</Text>
-                <View style={styles.pillWrap}>
-                  {currencyOptions.map((item) => (
-                    <Pill key={item} label={item} active={editAccount.currency === item} onPress={() => setEditAccount((current) => (current ? { ...current, currency: item } : current))} />
-                  ))}
-                </View>
+                <SegmentedControl
+                  accessibilityLabel={t("accounts.currency")}
+                  value={editAccount.currency}
+                  onChange={(item) => setEditAccount((current) => (current ? { ...current, currency: item } : current))}
+                  options={currencyOptions.map((item) => ({ value: item, label: item }))}
+                />
                 <HouseholdMemberSelect
                   label={t("accounts.owner")}
                   members={members}

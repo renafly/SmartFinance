@@ -27,13 +27,11 @@ import {
   Section,
   Field,
   Button,
-  Pill,
   formatCurrency,
   formatDate,
   formatDateTime,
 } from "@/components/migrated-page";
 import {
-  Badge,
   EmptyState,
   Table,
   TableCell,
@@ -89,7 +87,6 @@ import {
 import {
   movementAmountColor,
   movementAmountSign,
-  movementIconBackground,
   resolveMovementKind,
 } from "../../features/transactions/utils/transaction-amount";
 import {
@@ -788,7 +785,7 @@ export default function TransactionsScreen() {
     SHARED_ACCOUNT_OWNER_KEY,
   ];
   const ownerTones = [
-    { accent: colors.primary, surface: colors.primarySoft },
+    { accent: colors.financialInvested, surface: colors.financialInvestedSoft },
     { accent: colors.financialPositive, surface: colors.financialPositiveSoft },
     { accent: colors.financialNeutral, surface: colors.financialNeutralSoft },
     {
@@ -1856,33 +1853,24 @@ export default function TransactionsScreen() {
                       </Text>
                     </View>
                     <View style={styles.filterPills}>
-                      {(
-                        [
-                          "movements",
-                          "all",
-                          "income",
-                          "expense",
-                          "transfer",
-                        ] as const
-                      ).map(
-                        (item) => (
-                          <Pill
-                            key={item}
-                            label={t(`transactions.filters.${item}`)}
-                            active={filtersType === item}
-                            onPress={() => {
-                              setFiltersType(item);
-                              setCategoryFilter("all");
-                              if (item !== "transfer") {
-                                setSourceAccountFilter("all");
-                                setDestinationAccountFilter("all");
-                              } else {
-                                setAccountFilterIds([]);
-                              }
-                            }}
-                          />
-                        ),
-                      )}
+                      <SegmentedControl
+                        accessibilityLabel={t("transactions.filtersTitle")}
+                        value={filtersType}
+                        onChange={(item) => {
+                          setFiltersType(item);
+                          setCategoryFilter("all");
+                          if (item !== "transfer") {
+                            setSourceAccountFilter("all");
+                            setDestinationAccountFilter("all");
+                          } else {
+                            setAccountFilterIds([]);
+                          }
+                        }}
+                        options={(["movements", "all", "income", "expense", "transfer"] as const).map((item) => ({
+                          value: item,
+                          label: t(`transactions.filters.${item}`),
+                        }))}
+                      />
                     </View>
                   </View>
                   {filtersType === "transfer" ? (
@@ -1985,23 +1973,15 @@ export default function TransactionsScreen() {
                       </Text>
                     </View>
                     <View style={styles.filterPills}>
-                      {(
-                        [
-                          "newest",
-                          "oldest",
-                          "amount_desc",
-                          "amount_asc",
-                          "title_asc",
-                          "title_desc",
-                        ] as const
-                      ).map((item) => (
-                        <Pill
-                          key={item}
-                          label={t(`transactions.sorts.${item}`)}
-                          active={sortBy === item}
-                          onPress={() => setSortBy(item)}
-                        />
-                      ))}
+                      <SegmentedControl
+                        accessibilityLabel={t("transactions.sortBy")}
+                        value={sortBy}
+                        onChange={setSortBy}
+                        options={(["newest", "oldest", "amount_desc", "amount_asc", "title_asc", "title_desc"] as const).map((item) => ({
+                          value: item,
+                          label: t(`transactions.sorts.${item}`),
+                        }))}
+                      />
                     </View>
                   </View>
                   {filtersType !== "transfer" ? (
@@ -2219,23 +2199,10 @@ export default function TransactionsScreen() {
                         size={16}
                         color={colors.textSecondary}
                       />
-                      {(["income", "expense", "transfer"] as const).map(
-                        (item) => (
-                          <Pill
-                            key={item}
-                            label={t(
-                              item === "transfer"
-                                ? "transactions.movementKinds.transfer"
-                                : `transactions.types.${item}`,
-                            )}
-                            active={
-                              item === "transfer"
-                                ? createMovementKind === "transfer" ||
-                                  createMovementKind === "recurring-transfer"
-                                : createMovementKind === "transaction" &&
-                                  type === item
-                            }
-                            onPress={() => {
+                      <SegmentedControl
+                        accessibilityLabel={t("transfers.transactionType")}
+                        value={createMovementKind === "transaction" ? type : "transfer"}
+                        onChange={(item) => {
                               const isTransfer = item === "transfer";
                               setCreateMovementKind(
                                 isTransfer ? "transfer" : "transaction",
@@ -2258,10 +2225,12 @@ export default function TransactionsScreen() {
                                 setReimbursementTargetAmount("");
                                 setReimbursementInputMode("value");
                               }
-                            }}
-                          />
-                        ),
-                      )}
+                        }}
+                        options={(["income", "expense", "transfer"] as const).map((item) => ({
+                          value: item,
+                          label: t(item === "transfer" ? "transactions.movementKinds.transfer" : `transactions.types.${item}`),
+                        }))}
+                      />
                     </View>
                     {createMovementKind === "transfer" ||
                     createMovementKind === "recurring-transfer" ? (
@@ -2271,18 +2240,16 @@ export default function TransactionsScreen() {
                           size={16}
                           color={colors.textSecondary}
                         />
-                        <Pill
-                          label={t("transfers.types.oneOff")}
-                          active={createMovementKind === "transfer"}
-                          onPress={() => setCreateMovementKind("transfer")}
-                        />
-                        <Pill
-                          label={t("transfers.types.recurringTransfer")}
-                          active={createMovementKind === "recurring-transfer"}
-                          onPress={() => {
-                            setCreateMovementKind("recurring-transfer");
-                            setAttachment(null);
+                        <SegmentedControl
+                          value={createMovementKind === "recurring-transfer" ? "recurring-transfer" : "transfer"}
+                          onChange={(kind) => {
+                            setCreateMovementKind(kind);
+                            if (kind === "recurring-transfer") setAttachment(null);
                           }}
+                          options={[
+                            { value: "transfer", label: t("transfers.types.oneOff") },
+                            { value: "recurring-transfer", label: t("transfers.types.recurringTransfer") },
+                          ]}
                         />
                       </View>
                     ) : null}
@@ -3749,22 +3716,18 @@ export default function TransactionsScreen() {
                     typeSelector={
                       !editIsReimbursementIncome ? (
                         <View style={{ gap: spacing(1.5) } as any}>
-                        <View style={{ flexDirection: "row", gap: spacing(2) } as any}>
-                          {(["income", "expense"] as const).map((item) => (
-                            <Pill
-                              key={item}
-                              label={t(`transactions.types.${item}`)}
-                              active={editTransaction.type === item}
-                              onPress={() =>
-                                setEditTransaction((current) =>
-                                  current
-                                    ? { ...current, type: item, categoryId: null }
-                                    : current,
-                                )
-                              }
-                            />
-                          ))}
-                        </View>
+                        <SegmentedControl
+                          value={editTransaction.type}
+                          onChange={(item) =>
+                            setEditTransaction((current) =>
+                              current ? { ...current, type: item, categoryId: null } : current,
+                            )
+                          }
+                          options={(["income", "expense"] as const).map((item) => ({
+                            value: item,
+                            label: t(`transactions.types.${item}`),
+                          }))}
+                        />
                         {/* Next to the type it is about, not under the date. */}
                         {editTransaction.type !== "expense" &&
                         (editReimbursementsQuery.data?.length ?? 0) > 0 ? (

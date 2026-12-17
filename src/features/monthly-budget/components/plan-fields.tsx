@@ -2,6 +2,7 @@ import { Pressable, Text, TextInput, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 
 import { Pill } from '@/components/migrated-page';
+import { SegmentedControl } from '@/components/segmented-control';
 import { useTheme } from '@/theme/ThemeProvider';
 import { typography } from '@/theme/typography';
 import { radius } from '@/theme/radius';
@@ -79,12 +80,17 @@ export function ScheduleFields({
     <View style={{ gap: spacing(2.5) } as any}>
       <View style={{ gap: spacing(1.5) } as any}>
         <FieldLabel>{t('budget.plan.schedule')}</FieldLabel>
-        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: spacing(2) } as any}>
-          <Pill label={t('budget.plan.scheduleMonthly')} active={draft.recurrenceType === 'monthly'} onPress={() => setRecurrence('monthly')} />
-          <Pill label={t('budget.plan.scheduleSpecificMonths')} active={draft.recurrenceType === 'specific_months'} onPress={() => setRecurrence('specific_months')} />
-          <Pill label={t('budget.plan.scheduleInterval')} active={draft.recurrenceType === 'interval'} onPress={() => setRecurrence('interval')} />
-          <Pill label={t('budget.plan.scheduleOnce', { month: monthLabel })} active={draft.recurrenceType === 'one_time'} onPress={() => setRecurrence('one_time')} />
-        </View>
+        <SegmentedControl
+          accessibilityLabel={t('budget.plan.schedule')}
+          value={draft.recurrenceType}
+          onChange={setRecurrence}
+          options={[
+            { value: 'monthly', label: t('budget.plan.scheduleMonthly') },
+            { value: 'specific_months', label: t('budget.plan.scheduleSpecificMonths') },
+            { value: 'interval', label: t('budget.plan.scheduleInterval') },
+            { value: 'one_time', label: t('budget.plan.scheduleOnce', { month: monthLabel }) },
+          ]}
+        />
         {draft.recurrenceType === 'specific_months' ? (
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: spacing(1) } as any}>
             {MONTH_OPTIONS.map((option) => (
