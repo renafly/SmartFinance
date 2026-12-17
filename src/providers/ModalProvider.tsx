@@ -44,6 +44,7 @@ const ModalContext = createContext<ModalContextValue | null>(null);
 export function ModalProvider({ children }: PropsWithChildren) {
   const [content, setContent] = useState<ReactNode>(null);
   const insets = useSafeAreaInsets();
+  const { colors } = useTheme();
   // Resolves the pending confirm()/alert() promise, if the slot holds a dialog.
   const resolverRef = useRef<((value: boolean) => void) | null>(null);
 
@@ -99,7 +100,8 @@ export function ModalProvider({ children }: PropsWithChildren) {
             flex: 1,
             alignItems: 'center',
             justifyContent: 'center',
-            backgroundColor: 'rgba(0,0,0,0.4)',
+            // Same themed scrim as every other dialog (DialogBackdrop, SelectionShell).
+            backgroundColor: colors.overlay,
             paddingTop: insets.top,
             paddingBottom: insets.bottom,
             paddingLeft: insets.left,
@@ -144,7 +146,7 @@ function DialogCard({ title, message, confirmLabel, destructive, kind, onConfirm
         maxWidth: 440,
         gap: spacing(3),
         padding: spacing(5),
-        borderRadius: radius.lg,
+        borderRadius: radius.xl,
         borderWidth: 1,
         borderColor: colors.border,
         backgroundColor: colors.surface,
