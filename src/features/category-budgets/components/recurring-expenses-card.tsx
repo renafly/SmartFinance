@@ -422,10 +422,20 @@ export function RecurringExpensesCard({ accounts, accountsLoading = false, membe
                           </View>
                           <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing(4) } as any}>
                             <Text style={{ color: colors.text, fontSize: typography.fontSize[14] } as any}>{displayCurrency(formatCurrency(item.amount), hideValues)}</Text>
-                            <Pressable onPress={() => setActive.mutate({ id: item.id, isActive: !item.isActive })} hitSlop={8}>
+                            <Pressable
+                              accessibilityRole="button"
+                              accessibilityLabel={`${t(item.isActive ? 'budget.recurringExpenses.pause' : 'budget.recurringExpenses.resume')}: ${item.name}`}
+                              onPress={() => setActive.mutate({ id: item.id, isActive: !item.isActive })}
+                              hitSlop={8}
+                            >
                               <Ionicons name={item.isActive ? 'pause-outline' : 'play-outline'} size={18} color={colors.textSecondary} />
                             </Pressable>
-                            <Pressable onPress={() => void handleDelete(item.id)} hitSlop={8}>
+                            <Pressable
+                              accessibilityRole="button"
+                              accessibilityLabel={t('a11y.deleteItem', { name: item.name })}
+                              onPress={() => void handleDelete(item.id)}
+                              hitSlop={8}
+                            >
                               <Ionicons name="trash-outline" size={18} color={colors.destructive} />
                             </Pressable>
                           </View>

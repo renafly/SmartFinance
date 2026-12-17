@@ -1209,7 +1209,14 @@ function SeriesRows({
             </View>
           ) : null}
         </Pressable>
-        <Pressable hitSlop={8} onPress={() => onToggleHidden(item.key)} style={({ pressed }) => [styles.seriesRowEye, pressed && styles.pressed]}>
+        <Pressable
+          hitSlop={8}
+          accessibilityRole="button"
+          accessibilityState={{ selected: !isHidden }}
+          accessibilityLabel={t(isHidden ? 'a11y.showItem' : 'a11y.hideItem', { name: item.label })}
+          onPress={() => onToggleHidden(item.key)}
+          style={({ pressed }) => [styles.seriesRowEye, pressed && styles.pressed]}
+        >
           <Ionicons name={isHidden ? 'eye-off-outline' : 'eye-outline'} size={14} color={colors.textSecondary} />
         </Pressable>
       </View>
@@ -1255,7 +1262,14 @@ function SeriesRows({
                     >
                       <Text style={[styles.typeSectionLabel, groupSelected && styles.typeSectionLabelActive]}>{section.label}</Text>
                     </Pressable>
-                    <Pressable onPress={() => onToggleHiddenGroup(section.seriesKeys)} hitSlop={6} style={({ pressed }) => pressed && styles.pressed}>
+                    <Pressable
+                      onPress={() => onToggleHiddenGroup(section.seriesKeys)}
+                      hitSlop={6}
+                      accessibilityRole="button"
+                      accessibilityState={{ selected: !groupHidden }}
+                      accessibilityLabel={t(groupHidden ? 'a11y.showItem' : 'a11y.hideItem', { name: section.label })}
+                      style={({ pressed }) => pressed && styles.pressed}
+                    >
                       <Ionicons name={groupHidden ? 'eye-off-outline' : 'eye-outline'} size={13} color={colors.textSecondary} />
                     </Pressable>
                   </View>

@@ -2584,5 +2584,11 @@
       "import_batch_modified": "This import can't be undone because some of its transactions were changed afterwards.",
       "generic": "Something went wrong. Try again."
     }
+  },
+  "a11y": {
+    "actionsFor": "Actions for {{name}}",
+    "deleteItem": "Delete {{name}}",
+    "showItem": "Show {{name}}",
+    "hideItem": "Hide {{name}}"
   }
 }

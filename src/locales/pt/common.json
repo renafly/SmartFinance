@@ -2584,5 +2584,11 @@
       "import_batch_modified": "Esta importação não pode ser anulada porque alguns movimentos foram alterados depois.",
       "generic": "Algo correu mal. Tenta novamente."
     }
+  },
+  "a11y": {
+    "actionsFor": "Ações para {{name}}",
+    "deleteItem": "Eliminar {{name}}",
+    "showItem": "Mostrar {{name}}",
+    "hideItem": "Ocultar {{name}}"
   }
 }

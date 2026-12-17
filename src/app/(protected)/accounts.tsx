@@ -712,6 +712,9 @@ export default function AccountsScreen() {
                           </TableCell>
                           <TableCell flex={0.35} align="right" mobilePinned>
                             <Pressable
+                              accessibilityRole="button"
+                              accessibilityLabel={t("a11y.actionsFor", { name: account.name })}
+                              hitSlop={6}
                               onPress={(event: any) => {
                                 event.stopPropagation?.();
                                 setMenuAccount({
