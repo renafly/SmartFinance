@@ -1,4 +1,4 @@
-import { useEffect, useId, useMemo, useRef, useState } from 'react';
+import { useId, useMemo, useRef, useState } from 'react';
 import { Pressable, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import Svg, { Circle, Defs, G, Line, LinearGradient, Path, Stop, Text as SvgText } from 'react-native-svg';
 import { Ionicons } from '@expo/vector-icons';
@@ -268,13 +268,15 @@ export function ForecastGraphView({ normalized, periodMonths, onChangePeriod }: 
   // namespaces, and a different level can have a very different series
   // count) — reset them whenever the level changes instead of carrying
   // over a selection that no longer applies there.
-  useEffect(() => {
+  // Adjusted during render when the level changes (React's pattern for state that follows a prop), not in an effect.
+  const [prevLevel, setPrevLevel] = useState(level);
+  if (level !== prevLevel) {
+    setPrevLevel(level);
     setHiddenKeys(new Set());
     setHighlightedKey(null);
     setHighlightedGroupKey(null);
     setRowsExpanded(!responsive.isPhone || allSeries.length <= COLLAPSE_THRESHOLD);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [level]);
+  }
 
   // "Visible on graph" — highlighting a line never removes another line
   // from this set, it only changes how it's drawn (see isDimmed below).

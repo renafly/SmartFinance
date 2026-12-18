@@ -245,7 +245,8 @@ export default function BudgetScreen() {
     });
   }
 
-  const incomeIssues = useMemo(() => new Map(incomeRows.map((row) => [row.key, validateRow(row)])), [incomeRows]);
+  // Memoized by the React Compiler.
+  const incomeIssues = new Map(incomeRows.map((row) => [row.key, validateRow(row)]));
   const hasIssues = [...incomeIssues.values()].some((issues) => issues.length > 0);
 
   // ---- Summary / preview ----

@@ -1,4 +1,4 @@
-import { Fragment, useEffect, useState, type ReactNode } from "react";
+import { Fragment, useState, type ReactNode } from "react";
 import { Pressable, Switch, Text, TextInput, View } from "react-native";
 import { useTranslation } from "react-i18next";
 import { Ionicons } from "@expo/vector-icons";
@@ -214,13 +214,16 @@ function DecimalDraft({
   const format = (next: number) => (next ? String(next) : "");
   const [text, setText] = useState(() => format(value));
 
-  useEffect(() => {
+  // Reformat only when the value changed from outside, not while typing. Adjusted during render when the input changes (React's pattern for state that follows a prop), not in an effect.
+  const [prevValue, setPrevValue] = useState({ value, tolerance });
+  if (prevValue.value !== value || prevValue.tolerance !== tolerance) {
+    setPrevValue({ value, tolerance });
     setText((current) => {
       const parsed = parseAmountInput(current);
       const typed = Number.isFinite(parsed) ? parsed : 0;
       return Math.abs(typed - value) < tolerance ? current : format(value);
     });
-  }, [value, tolerance]);
+  }
 
   function onChangeText(next: string) {
     setText(next);

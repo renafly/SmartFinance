@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { fireEvent, render } from '@testing-library/react-native';
 
 import '@/config/i18n';
@@ -27,7 +27,9 @@ let latestSelection: string[] = [];
 
 function Harness() {
   const [selected, setSelected] = useState<Set<string>>(new Set());
-  latestSelection = [...selected];
+  useEffect(() => {
+    latestSelection = [...selected];
+  });
   const toggle = (id: string) =>
     setSelected((current) => {
       const next = new Set(current);

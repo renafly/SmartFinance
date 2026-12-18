@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useTranslation } from "react-i18next";
@@ -216,7 +216,10 @@ export function ReplenishmentWizard({
   const headerRemaining = mode === "manual" ? manualRemainingAmount : remainingAmount;
 
   // Units that left the selection drop their manual rows.
-  useEffect(() => {
+  // Adjusted during render when the input changes (React's pattern for state that follows a prop), not in an effect.
+  const [prevSelectedTransactions, setPrevSelectedTransactions] = useState(selectedTransactions);
+  if (selectedTransactions !== prevSelectedTransactions) {
+    setPrevSelectedTransactions(selectedTransactions);
     setManualRows((current) => {
       let changed = false;
       const next = new Map(current);
@@ -228,7 +231,7 @@ export function ReplenishmentWizard({
       }
       return changed ? next : current;
     });
-  }, [selectedTransactions]);
+  }
 
   function changeMode(next: DistributionMode) {
     if (next === mode) return;
@@ -441,7 +444,9 @@ export function ReplenishmentWizard({
   // would be a circular/invalid move (the same constraint the source picker
   // enforces going forward, applied retroactively to state from before the
   // account was added).
-  useEffect(() => {
+  const [prevReplenishAccountIds, setPrevReplenishAccountIds] = useState(replenishAccountIds);
+  if (replenishAccountIds !== prevReplenishAccountIds) {
+    setPrevReplenishAccountIds(replenishAccountIds);
     setSelectedTransactions((current) => {
       let changed = false;
       const next = new Map(current);
@@ -457,8 +462,7 @@ export function ReplenishmentWizard({
       const next = current.filter((source) => !replenishAccountIds.has(source.resolvedAccountId));
       return next.length === current.length ? current : next;
     });
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [replenishAccountIds]);
+  }
 
   async function persistDraft() {
     if (!householdId || !profile?.id) return null;

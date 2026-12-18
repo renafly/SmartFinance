@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { fireEvent, render } from '@testing-library/react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
@@ -24,7 +24,9 @@ let seq = 0;
 
 function Harness({ initial }: { initial: ManualRow[] }) {
   const [rows, setRows] = useState(initial);
-  latest = rows;
+  useEffect(() => {
+    latest = rows;
+  });
   return (
     <UnitSplitEditor
       unit={UNIT}

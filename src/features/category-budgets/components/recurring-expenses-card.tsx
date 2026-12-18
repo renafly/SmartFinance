@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import { Ionicons } from '@expo/vector-icons';
@@ -312,11 +312,12 @@ export function RecurringExpensesCard({ accounts, accountsLoading = false, membe
 
   // "Add" pressed before the accounts query resolved: fill in the default
   // once accounts arrive, rather than leaving the new draft without one.
-  useEffect(() => {
-    if (!newDraft || newDraft.sourceAccountId || accounts.length === 0) return;
-    const defaultId = pickDefaultSourceAccountId(accounts, currentProfileId);
-    if (defaultId) setNewDraft((current) => (current && !current.sourceAccountId ? { ...current, sourceAccountId: defaultId } : current));
-  }, [accounts, currentProfileId, newDraft]);
+  // Adjusted during render; stops once the draft has an account.
+  const pendingDefaultAccountId =
+    newDraft && !newDraft.sourceAccountId && accounts.length > 0 ? pickDefaultSourceAccountId(accounts, currentProfileId) : null;
+  if (pendingDefaultAccountId) {
+    setNewDraft((current) => (current && !current.sourceAccountId ? { ...current, sourceAccountId: pendingDefaultAccountId } : current));
+  }
 
   async function handleSaveNew() {
     if (!newDraft) return;

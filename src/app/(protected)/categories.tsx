@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
 import { Pressable, Text, useWindowDimensions, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import { Ionicons } from '@expo/vector-icons';
@@ -412,32 +412,38 @@ export default function CategoriesScreen() {
     return result;
   }
 
-  useEffect(() => {
-    if (!parentPickerOpen || !parentId) return;
-    const idSet = new Set(createParentOptions.map((node) => node.id));
-    const ancestors = ancestorIdsWithinList(parentId, idSet);
-    if (ancestors.length === 0) return;
-    setExpandedParentGroupIds((current) => {
-      const next = new Set(current);
-      ancestors.forEach((id) => next.add(id));
-      return next;
-    });
-    // Only re-run when the modal transitions open, not on every render.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [parentPickerOpen]);
+  // When a parent picker opens, expand the groups above the selected parent. Adjusted during render when the input changes (React's pattern for state that follows a prop), not in an effect.
+  const [prevParentPickerOpen, setPrevParentPickerOpen] = useState(parentPickerOpen);
+  if (parentPickerOpen !== prevParentPickerOpen) {
+    setPrevParentPickerOpen(parentPickerOpen);
+    const ancestors =
+      parentPickerOpen && parentId
+        ? ancestorIdsWithinList(parentId, new Set(createParentOptions.map((node) => node.id)))
+        : [];
+    if (ancestors.length > 0) {
+      setExpandedParentGroupIds((current) => {
+        const next = new Set(current);
+        ancestors.forEach((id) => next.add(id));
+        return next;
+      });
+    }
+  }
 
-  useEffect(() => {
-    if (!editParentPickerOpen || !editCategory?.parentId) return;
-    const idSet = new Set(editParentOptions.map((node) => node.id));
-    const ancestors = ancestorIdsWithinList(editCategory.parentId, idSet);
-    if (ancestors.length === 0) return;
-    setExpandedParentGroupIds((current) => {
-      const next = new Set(current);
-      ancestors.forEach((id) => next.add(id));
-      return next;
-    });
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [editParentPickerOpen]);
+  const [prevEditParentPickerOpen, setPrevEditParentPickerOpen] = useState(editParentPickerOpen);
+  if (editParentPickerOpen !== prevEditParentPickerOpen) {
+    setPrevEditParentPickerOpen(editParentPickerOpen);
+    const ancestors =
+      editParentPickerOpen && editCategory?.parentId
+        ? ancestorIdsWithinList(editCategory.parentId, new Set(editParentOptions.map((node) => node.id)))
+        : [];
+    if (ancestors.length > 0) {
+      setExpandedParentGroupIds((current) => {
+        const next = new Set(current);
+        ancestors.forEach((id) => next.add(id));
+        return next;
+      });
+    }
+  }
 
   // Recursively renders a level of the parent-category picker: each node is
   // a row (select this as the parent) plus, if it has children in this

@@ -107,6 +107,8 @@ export function DistributionStep({
     // Seed the text fields from the same shares. Clearing them instead let
     // the fill-in effect below run first with the old (zero) amounts, so
     // the fields stayed empty while the totals were already set.
+    // Seeded together with the parent's onChangeSources above, which can't run during render.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     setDrafts(
       Object.fromEntries(
         sources.map((source, index) => [source.resolvedAccountId, fromCents(shares[index] ?? 0).toFixed(2)]),
@@ -115,7 +117,8 @@ export function DistributionStep({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [sourceSignature, totalCents]);
 
-  useEffect(() => {
+  // A source without a draft yet gets one from its amount (adjusted during render; existing drafts are kept).
+  if (sources.some((source) => drafts[source.resolvedAccountId] === undefined)) {
     setDrafts((current) => {
       const next = { ...current };
       for (const source of sources) {
@@ -125,7 +128,7 @@ export function DistributionStep({
       }
       return next;
     });
-  }, [sources]);
+  }
 
   function updateAmount(resolvedAccountId: string, rawValue: string) {
     setDrafts((current) => ({ ...current, [resolvedAccountId]: rawValue }));

@@ -24,7 +24,9 @@ export function useNoteAutosave({
   const [status, setStatus] = useState<NoteSaveStatus>(initial ? "saved" : "idle");
   const [conflict, setConflict] = useState<{ latest: Note | null } | null>(null);
   const onSavedRef = useRef(onSaved);
-  onSavedRef.current = onSaved;
+  useEffect(() => {
+    onSavedRef.current = onSaved;
+  });
 
   // Created once per mount; `initial` changes are handled by remounting.
   const autosave = useMemo(

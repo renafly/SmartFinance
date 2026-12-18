@@ -47,11 +47,13 @@ export function HouseholdSetupCard() {
   const [householdName, setHouseholdName] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [completed, setCompleted] = useState(false);
+  // The ref blocks a double tap synchronously; the state is what renders.
   const submittingRef = useRef(false);
+  const [submitting, setSubmitting] = useState(false);
 
   const invitations = (invitationsQuery.data ?? []) as MyHouseholdInvitation[];
   const existingHouseholds = householdsQuery.data ?? [];
-  const isBusy = createHousehold.isPending || acceptInvitation.isPending || submittingRef.current;
+  const isBusy = createHousehold.isPending || acceptInvitation.isPending || submitting;
   // Don't allow creating until the secondary membership check has answered,
   // so a slow/racing session refresh can't lead to a second household.
   const membershipCheckPending = householdsQuery.isPending && householdsQuery.fetchStatus === 'fetching';
@@ -68,6 +70,7 @@ export function HouseholdSetupCard() {
   async function runOnce(action: () => Promise<unknown>) {
     if (submittingRef.current) return;
     submittingRef.current = true;
+    setSubmitting(true);
     setError(null);
     try {
       await action();
@@ -76,6 +79,7 @@ export function HouseholdSetupCard() {
       setError(errorMessage(nextError, t('householdSetup.genericError')));
     } finally {
       submittingRef.current = false;
+      setSubmitting(false);
     }
   }
 

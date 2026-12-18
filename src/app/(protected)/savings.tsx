@@ -1,7 +1,7 @@
 import { useTheme } from "@/theme/ThemeProvider";
 import { radius } from "@/theme/radius";
 import { spacing } from "@/theme/spacing";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import {
   Pressable,
@@ -200,7 +200,7 @@ export default function SavingsScreen() {
     [assignmentsQuery.data],
   );
   const collapsedGroupsKey = householdId ? `kintally:savings:collapsed-groups:${householdId}` : null;
-  const hydratedCollapsedGroupsKey = useRef<string | null>(null);
+  const [hydratedCollapsedGroupsKey, setHydratedCollapsedGroupsKey] = useState<string | null>(null);
   const createSelectedAccountsLabel =
     createSelectedAccountIds.length > 0
       ? t("savings.selectedAccountsSummary", { count: createSelectedAccountIds.length })
@@ -211,10 +211,8 @@ export default function SavingsScreen() {
       ? t("savings.selectedAccountsSummary", { count: editingDraft.accountIds.length })
       : t("savings.noAccountsSelected");
 
-  useEffect(() => {
-    if (!collapsedGroupsKey) return;
-    if (hydratedCollapsedGroupsKey.current === collapsedGroupsKey) return;
-
+  // Load the saved collapsed groups once per storage key. Adjusted during render when the input changes (React's pattern for state that follows a prop), not in an effect.
+  if (collapsedGroupsKey && hydratedCollapsedGroupsKey !== collapsedGroupsKey) {
     const raw = getPersistentString(collapsedGroupsKey);
     if (raw) {
       try {
@@ -229,9 +227,9 @@ export default function SavingsScreen() {
       setCollapsedGroupKeys([]);
     }
 
-    hydratedCollapsedGroupsKey.current = collapsedGroupsKey;
+    setHydratedCollapsedGroupsKey(collapsedGroupsKey);
     setHasLoadedCollapsedGroups(true);
-  }, [collapsedGroupsKey]);
+  }
 
   useEffect(() => {
     if (!collapsedGroupsKey || !hasLoadedCollapsedGroups) return;

@@ -233,16 +233,15 @@ export function WageFlowChart({
   const rightX = width - WAGE_FLOW_PAD - WAGE_FLOW_BAR_WIDTH;
   const midX = (leftX + WAGE_FLOW_BAR_WIDTH + rightX) / 2;
 
-  let leftCursor = plotTop;
-  let rightCursor = plotTop;
-  const ribbons = segments.map((segment) => {
-    const height = (Math.max(0, segment.amount) / denominator) * availableHeight;
-    const leftTop = leftCursor;
-    const leftBottom = leftCursor + height;
-    const rightTop = rightCursor;
-    const rightBottom = rightCursor + height;
-    leftCursor = leftBottom;
-    rightCursor = rightBottom + gap;
+  const heights = segments.map((segment) => (Math.max(0, segment.amount) / denominator) * availableHeight);
+  const ribbons = segments.map((segment, index) => {
+    const height = heights[index];
+    // Each ribbon starts below the ones before it; on the right they are also spaced by `gap`.
+    const above = heights.slice(0, index).reduce((sum, previous) => sum + previous, 0);
+    const leftTop = plotTop + above;
+    const leftBottom = leftTop + height;
+    const rightTop = plotTop + above + index * gap;
+    const rightBottom = rightTop + height;
     const d = buildRibbonPath({
       leftX: leftX + WAGE_FLOW_BAR_WIDTH,
       leftTop,

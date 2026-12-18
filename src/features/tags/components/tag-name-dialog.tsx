@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { Text, View } from "react-native";
 import { useTranslation } from "react-i18next";
 
@@ -37,9 +37,13 @@ export function TagNameDialog({
   const { colors } = useTheme();
   const [name, setName] = useState(initialName);
 
-  useEffect(() => {
+  // Reset the name each time the dialog opens or its starting name changes. Adjusted during render when the input changes (React's pattern for state that follows a prop), not in an effect.
+  const openKey = visible ? `open:${initialName}` : "closed";
+  const [prevOpenKey, setPrevOpenKey] = useState(openKey);
+  if (openKey !== prevOpenKey) {
+    setPrevOpenKey(openKey);
     if (visible) setName(initialName);
-  }, [visible, initialName]);
+  }
 
   const canSubmit = name.trim().length > 0 && !submitting;
 

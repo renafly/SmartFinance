@@ -318,10 +318,8 @@ export default function TransactionsScreen() {
   //    effect. Now the controls show a loading line and the switches are
   //    disabled until `editPaymentReady`.
   const [editAllocationsSyncedId, setEditAllocationsSyncedId] = useState<string | null>(null);
-  useEffect(() => {
-    if (!editTransaction) return;
-    if (editAllocationsSyncedId === editTransaction.id) return;
-    if (editAllocationsQuery.isFetching) return;
+  // Adjusted during render, once per opened transaction (no effect: avoids a frame of stale values).
+  if (editTransaction && editAllocationsSyncedId !== editTransaction.id && !editAllocationsQuery.isFetching) {
     const rows = editAllocationsQuery.data ?? [];
     if (rows.length > 0) {
       setEditSplitEnabled(true);
@@ -342,12 +340,7 @@ export default function TransactionsScreen() {
     }
     setEditSplitInputMode("value");
     setEditAllocationsSyncedId(editTransaction.id);
-  }, [
-    editTransaction,
-    editAllocationsSyncedId,
-    editAllocationsQuery.data,
-    editAllocationsQuery.isFetching,
-  ]);
+  }
   // Reimbursements in the edit modal are staged like the split editor next
   // to them: loaded once per opened transaction, edited locally, and only
   // written (as a diff against `editReimbursementsOriginal`) when the user
@@ -362,21 +355,14 @@ export default function TransactionsScreen() {
   const [editReimbursementEnabled, setEditReimbursementEnabled] = useState(false);
   const [editReimbursementsSyncedId, setEditReimbursementsSyncedId] = useState<string | null>(null);
   // Same fresh-data rule as the allocations sync above.
-  useEffect(() => {
-    if (!editTransaction) return;
-    if (editReimbursementsSyncedId === editTransaction.id) return;
-    if (editReimbursementsQuery.isFetching) return;
+  // Adjusted during render, once per opened transaction (no effect: avoids a frame of stale values).
+  if (editTransaction && editReimbursementsSyncedId !== editTransaction.id && !editReimbursementsQuery.isFetching) {
     const rows = (editReimbursementsQuery.data ?? []).map((row: any) => stagedReimbursementFromRow(row));
     setEditReimbursements(rows);
     setEditReimbursementsOriginal(rows);
     setEditReimbursementEnabled(rows.length > 0);
     setEditReimbursementsSyncedId(editTransaction.id);
-  }, [
-    editTransaction,
-    editReimbursementsSyncedId,
-    editReimbursementsQuery.data,
-    editReimbursementsQuery.isFetching,
-  ]);
+  }
   const editPaymentReady =
     !!editTransaction &&
     editAllocationsSyncedId === editTransaction.id &&
@@ -390,9 +376,8 @@ export default function TransactionsScreen() {
   // user changes it, so a stored funding the effective view can't express
   // (a pot slice, legacy data) never blocks saving the title or category.
   const [editFundingBaseline, setEditFundingBaseline] = useState<string | null>(null);
-  useEffect(() => {
-    if (!editTransaction || !editPaymentReady) return;
-    if (editFundingNormalizedId === editTransaction.id) return;
+  // Adjusted during render, once per opened transaction (no effect: avoids a frame of stale values).
+  if (editTransaction && editPaymentReady && editFundingNormalizedId !== editTransaction.id) {
     let allocations = editSplitAllocations;
     if (editSplitAllocations.length > 0 && editReimbursements.length > 0) {
       const effective = toEffectiveAllocations(editSplitAllocations, editReimbursements);
@@ -411,15 +396,7 @@ export default function TransactionsScreen() {
       }),
     );
     setEditFundingNormalizedId(editTransaction.id);
-  }, [
-    editTransaction,
-    editPaymentReady,
-    editFundingNormalizedId,
-    editSplitAllocations,
-    editSplitEnabled,
-    editReimbursements,
-    editReimbursementEnabled,
-  ]);
+  }
   const editIsFundingExpense = editTransaction?.type === "expense" && !editIsReimbursementIncome;
   const editSplitAccountIds = editSplitEnabled
     ? editSplitAllocations.flatMap((allocation) =>
@@ -755,7 +732,8 @@ export default function TransactionsScreen() {
   // once the filter panel is collapsed, plus a single "Clear all" action --
   // otherwise a forgotten narrow filter (e.g. a stale date range) silently
   // hides transactions with no visible explanation.
-  const activeFilterChips = useMemo(() => {
+  // Memoized by the React Compiler.
+  const activeFilterChips = (() => {
     const chips: { key: string; label: string; onClear: () => void }[] = [];
     if (sortBy !== "newest") {
       chips.push({
@@ -852,24 +830,7 @@ export default function TransactionsScreen() {
       });
     }
     return chips;
-  }, [
-    filtersType,
-    sortBy,
-    accountFilterIds,
-    sourceAccountFilter,
-    destinationAccountFilter,
-    categoryFilter,
-    createdByFilter,
-    dateFrom,
-    dateTo,
-    searchFilter,
-    minAmountFilter,
-    maxAmountFilter,
-    accounts,
-    filterCategories,
-    selectedCreatorLabel,
-    t,
-  ]);
+  })();
 
   function clearAllFilters() {
     setFiltersType("all");

@@ -35,32 +35,26 @@ export function OnboardingProvider({ children, persistenceAdapter }: OnboardingP
   const [progress, setProgress] = useState<OnboardingProgress>(emptyProgress);
   const [currentGuide, setCurrentGuide] = useState<OnboardingGuide | null>(null);
   const [currentStepIndex, setCurrentStepIndex] = useState(0);
-  const [isLoadingAdapter, setIsLoadingAdapter] = useState(Boolean(persistenceAdapter));
-  const [loadedAdapter, setLoadedAdapter] = useState<OnboardingPersistenceAdapter | undefined>(persistenceAdapter);
-  const isLoading = isLoadingAdapter || (Boolean(persistenceAdapter) && loadedAdapter !== persistenceAdapter);
+  // Loading until the current adapter's progress has been read (or failed to be).
+  const [loadedAdapter, setLoadedAdapter] = useState<OnboardingPersistenceAdapter | undefined>(undefined);
+  const isLoading = Boolean(persistenceAdapter) && loadedAdapter !== persistenceAdapter;
 
   useEffect(() => {
     let isActive = true;
 
     if (!persistenceAdapter) {
-      setIsLoadingAdapter(false);
-      setLoadedAdapter(undefined);
       return () => {
         isActive = false;
       };
     }
 
-    setIsLoadingAdapter(true);
-
     void persistenceAdapter.load().then((savedProgress) => {
       if (!isActive) return;
       setProgress(savedProgress ?? emptyProgress());
       setLoadedAdapter(persistenceAdapter);
-      setIsLoadingAdapter(false);
     }).catch(() => {
       if (!isActive) return;
       setLoadedAdapter(persistenceAdapter);
-      setIsLoadingAdapter(false);
     });
 
     return () => {

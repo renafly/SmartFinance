@@ -1,3 +1,4 @@
+const { Buffer } = require("node:buffer");
 const { timingSafeEqual } = require("node:crypto");
 
 function hasValidCronSecret(authorization, expectedSecret) {

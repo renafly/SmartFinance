@@ -93,6 +93,8 @@ export function useNotificationInbox({ householdId, userId, accounts }: { househ
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [accountByKey, householdId, mappingsQuery.isSuccess, mutate, queryClient, scope, usableAccountIds, userId]);
 
+  // Syncs with the native capture module and the server: an effect is the right place.
+  // eslint-disable-next-line react-hooks/set-state-in-effect
   useEffect(sync, [sync]);
 
   const mapAccountMutation = useMutation({
