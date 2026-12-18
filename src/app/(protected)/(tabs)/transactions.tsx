@@ -51,7 +51,7 @@ import { useCategories } from "../../../features/categories/hooks";
 import { translateCategoryName } from "@/features/categories/category-names";
 import { CategoryPicker } from "@/components/category-picker";
 import { useHouseholdMemberDetails } from "../../../features/households/hooks";
-import { useTransactionMovementsInfinite, useTransactionMovementsSummary } from "../../../features/transactions/hooks/useTransactions";
+import { useTransaction, useTransactionMovementsInfinite, useTransactionMovementsSummary } from "../../../features/transactions/hooks/useTransactions";
 import { TagPicker } from "@/features/tags/components/tag-picker";
 import { useSetTransactionTags, useTransactionTagIds } from "@/features/tags/hooks/useTags";
 import { useDeleteTransaction } from "../../../features/transactions/hooks/useDeleteTransaction";
@@ -90,7 +90,7 @@ import {
   buildAccountShadeIndexMap,
   getAccountShadeTone,
 } from "../../../features/accounts/account-shades";
-import { TransfersContent } from "../transfers";
+import { TransfersContent } from "@/features/transfers/components/transfers-content";
 import { createStyles } from "@/features/transactions/ui-styles";
 import { DropdownField } from "@/features/transactions/components/dropdown-field";
 import { DateFilterField, DatePickerField } from "@/features/transactions/components/transaction-date-field";
@@ -1101,7 +1101,11 @@ export default function TransactionsScreen() {
 
   // `/transactions?new=1` (the Dashboard quick action) opens the add sheet
   // once, then drops the param so going back doesn't reopen it.
-  const { new: openNew, view: requestedView } = useLocalSearchParams<{ new?: string; view?: string }>();
+  const { new: openNew, view: requestedView, edit: requestedEditId } = useLocalSearchParams<{
+    new?: string;
+    view?: string;
+    edit?: string;
+  }>();
   // `?view=scheduled`: where the add sheet lands after a recurring transfer.
   // Adjusted during render (not in an effect), once per request.
   const [handledView, setHandledView] = useState<string | undefined>(undefined);
@@ -1138,6 +1142,16 @@ export default function TransactionsScreen() {
       createdById:
         item.created_by_profile?.id ?? item.created_by ?? profile?.id ?? "",
     });
+  }
+
+  // `?edit=<id>` (from /transactions/[id]): open that transaction's edit
+  // dialog once it has loaded. Adjusted during render, once per id.
+  const deepLinkedTransaction = useTransaction(requestedEditId).data;
+  const [handledEditId, setHandledEditId] = useState<string | undefined>(undefined);
+  if (deepLinkedTransaction && requestedEditId && handledEditId !== requestedEditId) {
+    setHandledEditId(requestedEditId);
+    // shortcut: transfer legs use the transfer dialog (keyed by group), so a link to one opens nothing; add when transfers get links.
+    if (!(deepLinkedTransaction as any).transfer_group_id) openEditTransaction(deepLinkedTransaction);
   }
 
   async function handleDeleteEditedTransaction() {

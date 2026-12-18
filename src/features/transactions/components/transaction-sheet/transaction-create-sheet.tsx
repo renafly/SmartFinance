@@ -5,8 +5,6 @@ import { useTranslation } from "react-i18next";
 import { KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
-// The recurring-transfer form still lives with the Transfers screen.
-import { RecurringTransferCreateForm } from "@/app/(protected)/transfers";
 import { AttachmentPreview } from "@/components/attachment-preview";
 import { CategoryPicker } from "@/components/category-picker";
 import { GroupedAccountSelect } from "@/components/grouped-account-select";
@@ -27,6 +25,7 @@ import { DatePickerField } from "@/features/transactions/components/transaction-
 import { EssentialsSection, MoreDetailsSection } from "@/features/transactions/components/transaction-form-sections";
 import { createStyles } from "@/features/transactions/ui-styles";
 import { receivedByAccount, receivingAccountKeys } from "@/features/transactions/utils/funding";
+import { RecurringTransferCreateForm } from "@/features/transfers/components/transfers-content";
 import { useAuth } from "@/providers/AuthProvider";
 import { spacing } from "@/theme/spacing";
 import { useTheme } from "@/theme/ThemeProvider";
@@ -82,7 +81,7 @@ export function TransactionCreateSheet() {
 
   const leave = useCallback(() => {
     if (router.canGoBack()) router.back();
-    else router.replace("/(protected)/transactions" as any);
+    else router.replace("/(protected)/(tabs)/transactions");
   }, []);
   // Open (and reset) the form once; leave when a save closes it.
   const wasOpen = useRef(false);
@@ -277,7 +276,7 @@ export function TransactionCreateSheet() {
               {createMovementKind === "recurring-transfer" ? (
                 <RecurringTransferCreateForm
                   onCreated={() => {
-                    router.replace("/(protected)/transactions?view=scheduled" as any);
+                    router.replace("/(protected)/(tabs)/transactions?view=scheduled");
                   }}
                 />
               ) : (

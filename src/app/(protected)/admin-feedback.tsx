@@ -117,7 +117,7 @@ export default function AdminFeedbackScreen() {
     items.find((item) => item.id === selectedId) ?? items[0] ?? null;
 
   if (accessQuery.isLoading) return null;
-  if (!accessQuery.data) return <Redirect href="/(protected)" />;
+  if (!accessQuery.data) return <Redirect href="/(protected)/(tabs)" />;
 
   async function updateItem(changes: Record<string, string | null>) {
     if (!selected) return;

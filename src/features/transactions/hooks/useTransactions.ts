@@ -178,3 +178,12 @@ export function useTransactionsInfinite(
     enabled: (options?.enabled ?? true) && !!householdId && !isLoading,
   });
 }
+
+/** One transaction with its relations, for links to a single record (/transactions/[id]). */
+export function useTransaction(id: string | undefined) {
+  return useQuery({
+    queryKey: ["transaction", id],
+    enabled: !!id,
+    queryFn: () => transactionsService.getTransaction(id as string),
+  });
+}

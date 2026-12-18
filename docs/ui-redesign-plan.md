@@ -131,7 +131,7 @@ The public site (`(public)/`) is out of scope; it already has its own audit (`pu
 | 4 | Extract transaction form (done, no visual change: `useTransactionCreateForm` + `TransactionCreateDialog` in `features/transactions/components/transaction-sheet/`, pinned by hook tests) | — | M |
 | 5 | Add sheet redesign + transfer tab (done: `/add` modal route opened by the centre ＋ tab and every Add button; amount first using the platform number keyboard rather than a custom keypad; last-used account per user; success haptic; Undo on income/expense toasts; the old create dialog is gone) | 2, 3, 4 | L |
 | 6 | Activity feed + To review + bulk select (done, smaller than planned: the screen already had day grouping, search, filter chips and Select. Added: type chips above the list, day net totals, a filter count, and a "To review · N" chip that opens the notification inbox rather than confirming captures inline; the duplicate Add buttons are gone) | 2, 3 | M |
-| 7 | Transaction detail route; retire old transactions/transfers screens | 5, 6 | M |
+| 7 | Transaction detail route; retire old transactions/transfers screens (done, as a deep link: `/transactions/[id]` opens that transaction's existing edit dialog, no separate read-only page; the Transfers components moved to `features/transfers`, `/transfers` stays a redirect. Also fixed links PR 3 broke: hrefs to screens moved into `(tabs)`, including the post-login default, now use `/(protected)/(tabs)/…`) | 5, 6 | M |
 | 8 | Extract `useHouseholdPosition` (pinned by tests) | — | S |
 | 9 | Home | 2, 3, 8 | M |
 | 10 | Wealth + account detail | 2, 3 | L |

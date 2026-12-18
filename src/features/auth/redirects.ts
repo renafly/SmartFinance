@@ -1,5 +1,5 @@
 const PENDING_REDIRECT_KEY = 'kintally.pendingRedirectTo';
-const DEFAULT_AUTH_REDIRECT = '/(protected)';
+const DEFAULT_AUTH_REDIRECT = '/(protected)/(tabs)';
 
 function canUseSessionStorage() {
   return typeof window !== 'undefined' && Boolean(window.sessionStorage);
