@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { fireEvent, render } from '@testing-library/react-native';
 
 import '@/config/i18n';
@@ -26,7 +26,9 @@ let latest: string[] = [];
 
 function Harness({ initial = [] as string[] }) {
   const [values, setValues] = useState<string[]>(initial);
-  latest = values;
+  useEffect(() => {
+    latest = values;
+  });
   return (
     <GroupedAccountFilterSelect
       label="Account"

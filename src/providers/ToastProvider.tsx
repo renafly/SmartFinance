@@ -1,5 +1,5 @@
 import { createContext, useCallback, useContext, useState, type PropsWithChildren } from 'react';
-import { Text, View } from 'react-native';
+import { Pressable, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useTheme } from '@/theme/ThemeProvider';
@@ -7,10 +7,12 @@ import { radius } from '@/theme/radius';
 import { spacing } from '@/theme/spacing';
 import { typography } from '@/theme/typography';
 
-type Toast = { id: number; message: string };
+export type ToastAction = { label: string; onPress: () => void };
+
+type Toast = { id: number; message: string; action?: ToastAction };
 
 type ToastContextValue = {
-  show: (message: string) => void;
+  show: (message: string, action?: ToastAction) => void;
 };
 
 const ToastContext = createContext<ToastContextValue | null>(null);
@@ -29,12 +31,13 @@ export function ToastProvider({ children }: PropsWithChildren) {
   const insets = useSafeAreaInsets();
   const { colors } = useTheme();
 
-  const show = useCallback((message: string) => {
+  const show = useCallback((message: string, action?: ToastAction) => {
     const id = Date.now();
-    setToast({ id, message });
+    setToast({ id, message, action });
+    // An action needs time to be reached; a plain message doesn't.
     setTimeout(() => {
       setToast((current) => (current?.id === id ? null : current));
-    }, 2500);
+    }, action ? 5000 : 2500);
   }, []);
 
   return (
@@ -60,9 +63,27 @@ export function ToastProvider({ children }: PropsWithChildren) {
             paddingHorizontal: spacing(4),
           }}
         >
-          <Text style={{ color: colors.background, textAlign: 'center', fontSize: typography.fontSize[14] }}>
-            {toast.message}
-          </Text>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing(3) }}>
+            <Text style={{ flex: 1, color: colors.background, textAlign: toast.action ? 'left' : 'center', fontSize: typography.fontSize[14] }}>
+              {toast.message}
+            </Text>
+            {toast.action ? (
+              <Pressable
+                accessibilityRole="button"
+                onPress={() => {
+                  const action = toast.action;
+                  setToast(null);
+                  action?.onPress();
+                }}
+                hitSlop={8}
+                style={{ minHeight: 44, justifyContent: 'center', paddingHorizontal: spacing(2) }}
+              >
+                <Text style={{ color: colors.background, fontWeight: '700', fontSize: typography.fontSize[14] }}>
+                  {toast.action.label}
+                </Text>
+              </Pressable>
+            ) : null}
+          </View>
         </View>
       )}
     </ToastContext.Provider>

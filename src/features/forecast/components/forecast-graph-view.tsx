@@ -1,4 +1,4 @@
-import { useEffect, useId, useMemo, useRef, useState } from 'react';
+import { useId, useMemo, useRef, useState } from 'react';
 import { Pressable, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import Svg, { Circle, Defs, G, Line, LinearGradient, Path, Stop, Text as SvgText } from 'react-native-svg';
 import { Ionicons } from '@expo/vector-icons';
@@ -268,13 +268,15 @@ export function ForecastGraphView({ normalized, periodMonths, onChangePeriod }: 
   // namespaces, and a different level can have a very different series
   // count) — reset them whenever the level changes instead of carrying
   // over a selection that no longer applies there.
-  useEffect(() => {
+  // Adjusted during render when the level changes (React's pattern for state that follows a prop), not in an effect.
+  const [prevLevel, setPrevLevel] = useState(level);
+  if (level !== prevLevel) {
+    setPrevLevel(level);
     setHiddenKeys(new Set());
     setHighlightedKey(null);
     setHighlightedGroupKey(null);
     setRowsExpanded(!responsive.isPhone || allSeries.length <= COLLAPSE_THRESHOLD);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [level]);
+  }
 
   // "Visible on graph" — highlighting a line never removes another line
   // from this set, it only changes how it's drawn (see isDimmed below).
@@ -1209,7 +1211,14 @@ function SeriesRows({
             </View>
           ) : null}
         </Pressable>
-        <Pressable hitSlop={8} onPress={() => onToggleHidden(item.key)} style={({ pressed }) => [styles.seriesRowEye, pressed && styles.pressed]}>
+        <Pressable
+          hitSlop={8}
+          accessibilityRole="button"
+          accessibilityState={{ selected: !isHidden }}
+          accessibilityLabel={t(isHidden ? 'a11y.showItem' : 'a11y.hideItem', { name: item.label })}
+          onPress={() => onToggleHidden(item.key)}
+          style={({ pressed }) => [styles.seriesRowEye, pressed && styles.pressed]}
+        >
           <Ionicons name={isHidden ? 'eye-off-outline' : 'eye-outline'} size={14} color={colors.textSecondary} />
         </Pressable>
       </View>
@@ -1255,7 +1264,14 @@ function SeriesRows({
                     >
                       <Text style={[styles.typeSectionLabel, groupSelected && styles.typeSectionLabelActive]}>{section.label}</Text>
                     </Pressable>
-                    <Pressable onPress={() => onToggleHiddenGroup(section.seriesKeys)} hitSlop={6} style={({ pressed }) => pressed && styles.pressed}>
+                    <Pressable
+                      onPress={() => onToggleHiddenGroup(section.seriesKeys)}
+                      hitSlop={6}
+                      accessibilityRole="button"
+                      accessibilityState={{ selected: !groupHidden }}
+                      accessibilityLabel={t(groupHidden ? 'a11y.showItem' : 'a11y.hideItem', { name: section.label })}
+                      style={({ pressed }) => pressed && styles.pressed}
+                    >
                       <Ionicons name={groupHidden ? 'eye-off-outline' : 'eye-outline'} size={13} color={colors.textSecondary} />
                     </Pressable>
                   </View>

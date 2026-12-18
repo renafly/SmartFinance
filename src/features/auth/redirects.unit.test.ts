@@ -73,7 +73,7 @@ describe("auth redirect helpers", () => {
 
     expect(storePendingRedirectTo("/google-auth")).toBeNull();
     expect(sessionStorage.setItem).not.toHaveBeenCalled();
-    expect(consumePendingRedirectTo("/login")).toBe("/(protected)");
+    expect(consumePendingRedirectTo("/login")).toBe("/(protected)/(tabs)");
   });
 
   it("builds the current redirect from window location or route params", () => {

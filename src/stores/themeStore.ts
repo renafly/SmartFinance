@@ -2,7 +2,7 @@ import { Platform } from "react-native";
 import { create } from "zustand";
 import { isPreferenceStorageAllowed } from "@/features/cookie-consent/core/storage";
 
-export type ThemeMode = "light" | "dark" | "blue" | "ultra" | "system";
+export type ThemeMode = "light" | "dark" | "system";
 
 type ThemeState = {
   mode: ThemeMode;
@@ -32,15 +32,13 @@ function getNativeStorage() {
 }
 
 export function normalizeTheme(value: string | null | undefined): ThemeMode | null {
-  if (
-    value === "light" ||
-    value === "dark" ||
-    value === "blue" ||
-    value === "ultra" ||
-    value === "system"
-  ) {
+  if (value === "light" || value === "dark" || value === "system") {
     return value;
   }
+
+  // The "blue" and "ultra" themes were retired in the 2026-12 redesign; keep
+  // their users on a dark theme instead of resetting them to the default.
+  if (value === "blue" || value === "ultra") return "dark";
 
   return null;
 }

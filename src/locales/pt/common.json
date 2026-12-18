@@ -25,6 +25,9 @@
     "empty": "Nada para rever.",
     "confirm": "Confirmar {{count}}",
     "dismiss": "Descartar selecionadas e bloqueadas",
+    "dismissTitle": "Descartar notificações?",
+    "dismissMessage_one": "Remover 1 notificação da caixa? Não é possível anular.",
+    "dismissMessage_other": "Remover {{count}} notificações da caixa? Não é possível anular.",
     "promptTitle": "Ler as notificações do banco?",
     "notNow": "Agora não",
     "reviewAlert": "Movimentos para rever: {{count}}",
@@ -152,7 +155,8 @@
     "overview": "Visão geral",
     "moneyMovement": "Movimento de dinheiro",
     "administration": "Administração",
-    "openMenu": "Abrir menu"
+    "openMenu": "Abrir menu",
+    "menu": "Menu"
   },
   "diagnostics": {
     "capture": {
@@ -223,6 +227,7 @@
     }
   },
   "cancel": "Cancelar",
+  "undo": "Anular",
   "ok": "OK",
   "delete": "Eliminar",
   "clear": "Limpar",
@@ -693,8 +698,6 @@
     "themeSubtitle": "Escolha o tema da aplicação.",
     "themeDark": "Escuro",
     "themeWhite": "Branco",
-    "themeBlue": "Azul",
-    "themeUltra": "Ultra",
     "themeSystem": "Sistema",
     "currency": "Moeda",
     "currencySubtitle": "Escolha a moeda usada em toda a aplicação.",
@@ -974,6 +977,7 @@
     "filtersTitle": "Filtros",
     "filtersSubtitle": "Combine filtros de tipo, categoria, conta, criador, data e ordenação.",
     "filtersCollapsed": "Abra os filtros para restringir a lista.",
+    "toReview": "Por rever · {{count}}",
     "showFilters": "Mostrar filtros",
     "hideFilters": "Ocultar filtros",
     "filterType": "Tipo de movimento",
@@ -2481,6 +2485,8 @@
     "loginDescription": "O Google inicia a sua sessão através do Supabase, para a aplicação carregar os seus dados.",
     "continueWith": "Continuar com",
     "continueWithGoogle": "Continuar com Google",
+    "appleSignInErrorTitle": "Não foi possível entrar com a Apple",
+    "appleSignInErrorMessage": "Tente novamente ou continue com a Google.",
     "googleSignInErrorTitle": "Início de sessão Google indisponível",
     "googleSignInErrorMessage": "Tente novamente daqui a pouco.",
     "completingGoogleSignIn": "A concluir o início de sessão com Google...",
@@ -2583,5 +2589,34 @@
       "import_batch_modified": "Esta importação não pode ser anulada porque alguns movimentos foram alterados depois.",
       "generic": "Algo correu mal. Tenta novamente."
     }
+  },
+  "a11y": {
+    "actionsFor": "Ações para {{name}}",
+    "deleteItem": "Eliminar {{name}}",
+    "showItem": "Mostrar {{name}}",
+    "hideItem": "Ocultar {{name}}"
+  },
+  "investments": {
+    "title": "Investimentos",
+    "subtitle": "Dinheiro investido, o último valor registado e o retorno.",
+    "putIn": "Investido",
+    "value": "Valor",
+    "valueAsOf": "Valor em {{date}}",
+    "noValue": "Ainda sem valor",
+    "return": "Retorno",
+    "updateValue": "Atualizar valor",
+    "valueHint": "Quanto vale a conta hoje, segundo a sua corretora.",
+    "currentValue": "Valor atual",
+    "saveValue": "Guardar valor",
+    "saved": "Valor guardado"
+  },
+  "firstRun": {
+    "title": "Vamos configurar o Kintally",
+    "subtitle": "Dois passos e o dinheiro da sua casa fica num só lugar.",
+    "done": "Feito",
+    "householdDone": "Casa criada",
+    "addAccount": "Adicione a conta que mais usa",
+    "addAccountHint": "Com o saldo de hoje. Depois pode importar os extratos ou registar o que entra e sai.",
+    "addAccountAction": "Adicionar conta"
   }
 }

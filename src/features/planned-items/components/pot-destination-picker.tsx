@@ -3,6 +3,7 @@ import { Text, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 
 import { Pill } from '@/components/migrated-page';
+import { SegmentedControl } from '@/components/segmented-control';
 import { useTheme } from '@/theme/ThemeProvider';
 import { typography } from '@/theme/typography';
 import { spacing } from '@/theme/spacing';
@@ -112,9 +113,13 @@ export function AccountBrowseModeToggle({
 }) {
   const { t } = useTranslation('common');
   return (
-    <View style={{ flexDirection: 'row', gap: spacing(1.5) } as any}>
-      <Pill label={t('budget.plannedItems.browseAccounts')} active={mode === 'accounts'} onPress={() => onChange('accounts')} />
-      <Pill label={t('budget.plannedItems.browsePots')} active={mode === 'pots'} onPress={() => onChange('pots')} />
-    </View>
+    <SegmentedControl
+      value={mode}
+      onChange={onChange}
+      options={[
+        { value: 'accounts', label: t('budget.plannedItems.browseAccounts') },
+        { value: 'pots', label: t('budget.plannedItems.browsePots') },
+      ]}
+    />
   );
 }

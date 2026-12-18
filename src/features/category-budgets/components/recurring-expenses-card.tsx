@@ -1,9 +1,10 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import { Ionicons } from '@expo/vector-icons';
 
 import { Section, Field, Button, Pill, formatCurrency } from '@/components/migrated-page';
+import { SegmentedControl } from '@/components/segmented-control';
 import { GroupedAccountSelect } from '@/components/grouped-account-select';
 import { CategoryPicker, type CategoryPickerCategory } from '@/components/category-picker';
 import { useTheme } from '@/theme/ThemeProvider';
@@ -43,12 +44,16 @@ function RecurrenceFields({ draft, onChange }: { draft: PlannedItemDraft; onChan
 
   return (
     <View style={{ gap: spacing(1) } as any}>
-      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: spacing(2) } as any}>
-        <Pill label={t('budget.recurringExpenses.recurrenceTypes.monthly')} active={draft.recurrenceType === 'monthly'} onPress={() => onChange({ recurrenceType: 'monthly' })} />
-        <Pill label={t('budget.recurringExpenses.recurrenceTypes.specific_months')} active={draft.recurrenceType === 'specific_months'} onPress={() => onChange({ recurrenceType: 'specific_months' })} />
-        <Pill label={t('budget.recurringExpenses.recurrenceTypes.interval')} active={draft.recurrenceType === 'interval'} onPress={() => onChange({ recurrenceType: 'interval' })} />
-        <Pill label={t('budget.incomeSources.recurrenceTypes.one_time')} active={draft.recurrenceType === 'one_time'} onPress={() => onChange({ recurrenceType: 'one_time' })} />
-      </View>
+      <SegmentedControl
+        value={draft.recurrenceType}
+        onChange={(recurrenceType) => onChange({ recurrenceType })}
+        options={[
+          { value: 'monthly', label: t('budget.recurringExpenses.recurrenceTypes.monthly') },
+          { value: 'specific_months', label: t('budget.recurringExpenses.recurrenceTypes.specific_months') },
+          { value: 'interval', label: t('budget.recurringExpenses.recurrenceTypes.interval') },
+          { value: 'one_time', label: t('budget.incomeSources.recurrenceTypes.one_time') },
+        ]}
+      />
 
       {draft.recurrenceType === 'specific_months' ? (
         <View style={{ gap: spacing(1) } as any}>
@@ -307,11 +312,12 @@ export function RecurringExpensesCard({ accounts, accountsLoading = false, membe
 
   // "Add" pressed before the accounts query resolved: fill in the default
   // once accounts arrive, rather than leaving the new draft without one.
-  useEffect(() => {
-    if (!newDraft || newDraft.sourceAccountId || accounts.length === 0) return;
-    const defaultId = pickDefaultSourceAccountId(accounts, currentProfileId);
-    if (defaultId) setNewDraft((current) => (current && !current.sourceAccountId ? { ...current, sourceAccountId: defaultId } : current));
-  }, [accounts, currentProfileId, newDraft]);
+  // Adjusted during render; stops once the draft has an account.
+  const pendingDefaultAccountId =
+    newDraft && !newDraft.sourceAccountId && accounts.length > 0 ? pickDefaultSourceAccountId(accounts, currentProfileId) : null;
+  if (pendingDefaultAccountId) {
+    setNewDraft((current) => (current && !current.sourceAccountId ? { ...current, sourceAccountId: pendingDefaultAccountId } : current));
+  }
 
   async function handleSaveNew() {
     if (!newDraft) return;
@@ -422,10 +428,20 @@ export function RecurringExpensesCard({ accounts, accountsLoading = false, membe
                           </View>
                           <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing(4) } as any}>
                             <Text style={{ color: colors.text, fontSize: typography.fontSize[14] } as any}>{displayCurrency(formatCurrency(item.amount), hideValues)}</Text>
-                            <Pressable onPress={() => setActive.mutate({ id: item.id, isActive: !item.isActive })} hitSlop={8}>
+                            <Pressable
+                              accessibilityRole="button"
+                              accessibilityLabel={`${t(item.isActive ? 'budget.recurringExpenses.pause' : 'budget.recurringExpenses.resume')}: ${item.name}`}
+                              onPress={() => setActive.mutate({ id: item.id, isActive: !item.isActive })}
+                              hitSlop={8}
+                            >
                               <Ionicons name={item.isActive ? 'pause-outline' : 'play-outline'} size={18} color={colors.textSecondary} />
                             </Pressable>
-                            <Pressable onPress={() => void handleDelete(item.id)} hitSlop={8}>
+                            <Pressable
+                              accessibilityRole="button"
+                              accessibilityLabel={t('a11y.deleteItem', { name: item.name })}
+                              onPress={() => void handleDelete(item.id)}
+                              hitSlop={8}
+                            >
                               <Ionicons name="trash-outline" size={18} color={colors.destructive} />
                             </Pressable>
                           </View>

@@ -1,4 +1,5 @@
 import { Ionicons } from '@expo/vector-icons';
+import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
@@ -12,13 +13,14 @@ import { useTheme } from '@/theme/ThemeProvider';
 import { movementAmountColor, movementIconBackground } from '../utils/transaction-amount';
 
 /** "Today" / "Yesterday" / "Mon 1 Dec" divider between date groups in the activity list. */
-export function TransactionDateHeading({ label }: { label: string }) {
+export function TransactionDateHeading({ label, total }: { label: string; total?: ReactNode }) {
   const { colors } = useTheme();
   return (
-    <View style={styles.dateHeading}>
+    <View style={[styles.dateHeading, total ? styles.dateHeadingWithTotal : null]}>
       <Text accessibilityRole="header" style={[styles.dateHeadingLabel, { color: colors.textSecondary }]}>
         {label}
       </Text>
+      {total}
     </View>
   );
 }
@@ -86,6 +88,11 @@ const styles = StyleSheet.create({
     paddingHorizontal: spacing(3),
     paddingTop: spacing(3),
     paddingBottom: spacing(1.5),
+  },
+  dateHeadingWithTotal: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
   },
   dateHeadingLabel: {
     ...textStyles.caption,

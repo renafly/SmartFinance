@@ -5,10 +5,13 @@ import type { TextStyle } from 'react-native';
 // unused everywhere except one call site (now migrated) and duplicated the
 // numeric keys 1:1, so they've been dropped rather than kept in sync.
 export const typography = {
+  // Family names are the keys loaded by useFonts in src/app/_layout.tsx.
   fontFamily: {
-    regular: 'System',
-    medium: 'System',
-    semibold: 'System',
+    regular: 'Geist_400Regular',
+    medium: 'Geist_500Medium',
+    semibold: 'Geist_600SemiBold',
+    mono: 'GeistMono_400Regular',
+    monoMedium: 'GeistMono_500Medium',
   },
   fontWeight: {
     regular: 400,

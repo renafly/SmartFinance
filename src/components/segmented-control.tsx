@@ -1,4 +1,5 @@
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import * as Haptics from 'expo-haptics';
+import { Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { radius } from '@/theme/radius';
 import { spacing } from '@/theme/spacing';
@@ -39,7 +40,11 @@ export function SegmentedControl<T extends string>({
               key={option.value}
               accessibilityRole="radio"
               accessibilityState={{ checked: selected }}
-              onPress={() => onChange(option.value)}
+              onPress={() => {
+                // Tick only on a real change; web has no meaningful haptics.
+                if (!selected && Platform.OS !== 'web') void Haptics.selectionAsync().catch(() => {});
+                onChange(option.value);
+              }}
               hitSlop={{ top: 6, bottom: 6 }}
               style={[
                 styles.segment,

@@ -80,3 +80,13 @@ export function summarizeSelection(rows: ImportPreviewRow[], selectedRows: Set<n
   summary.netCents = summary.incomeCents - summary.expenseCents + summary.investmentCents;
   return summary;
 }
+
+// What needs a decision first, then what will import, then what won't.
+const REVIEW_ORDER: ImportPreviewRow['status'][] = ['probable_duplicate', 'ready', 'own_transfer', 'reposition', 'exact_duplicate', 'invalid'];
+
+/** Preview rows grouped by status in review order; empty groups are left out and file order is kept within a group. */
+export function groupRowsForReview(rows: ImportPreviewRow[]) {
+  return REVIEW_ORDER.map((status) => ({ status, rows: rows.filter((row) => row.status === status) })).filter(
+    (group) => group.rows.length > 0,
+  );
+}

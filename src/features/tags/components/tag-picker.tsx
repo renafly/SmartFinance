@@ -61,7 +61,7 @@ export function TagPicker({ selectedIds, onChange, disabled }: TagPickerProps) {
         : t("tags.picker.moreSelected", { first: selectedNames[0], count: selectedNames.length - 1 });
 
   const normalizedQuery = normalizeTagName(query);
-  const visibleTags = useMemo(() => filterTags(tags, query), [tags, query]);
+  const visibleTags = filterTags(tags, query);
   const hasExactMatch = tags.some((tag) => tagNameKey(tag.name) === tagNameKey(normalizedQuery));
   const canOfferCreate = normalizedQuery.length > 0 && !hasExactMatch;
 

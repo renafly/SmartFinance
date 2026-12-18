@@ -7,6 +7,7 @@ import { useLocalSearchParams } from "expo-router";
 import { useTranslation } from "react-i18next";
 import { Platform, StyleSheet, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { AppleSignInButton } from "./apple-sign-in-button";
 import GoogleSignInButton from "./google-sign-in-button";
 
 export function GoogleLoginScreen() {
@@ -73,8 +74,9 @@ export function GoogleLoginScreen() {
           <Text style={[styles.cardLabel, { color: colors.textSecondary }]}>
             {t("auth.continueWith")}
           </Text>
-          <View style={{ alignSelf: "center" }}>
+          <View style={{ alignSelf: "center", alignItems: "center", gap: 12 }}>
             <GoogleSignInButton redirectTo={redirectTo} />
+            <AppleSignInButton redirectTo={redirectTo} />
           </View>
           <Text style={[styles.caption, { color: colors.textSecondary }]}>
             {t("auth.loginDescription")}

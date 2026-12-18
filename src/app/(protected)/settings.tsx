@@ -63,8 +63,6 @@ const currencyOptions: { value: AppCurrency; labelKey: string }[] = [
 const themeOptions: { value: ThemeMode; labelKey: string }[] = [
   { value: "dark", labelKey: "settings.themeDark" },
   { value: "light", labelKey: "settings.themeWhite" },
-  { value: "blue", labelKey: "settings.themeBlue" },
-  { value: "ultra", labelKey: "settings.themeUltra" },
   { value: "system", labelKey: "settings.themeSystem" },
 ];
 
@@ -146,11 +144,7 @@ export default function SettingsScreen() {
         ? ("moon-outline" as const)
         : item.value === "light"
           ? ("sunny-outline" as const)
-          : item.value === "blue"
-            ? ("water-outline" as const)
-            : item.value === "ultra"
-              ? ("sparkles-outline" as const)
-              : ("settings-outline" as const),
+          : ("settings-outline" as const),
     onPress: () => void handleSelectTheme(item.value),
   })) as any[];
 

@@ -38,6 +38,8 @@ export function CaptureDebugSection({ capture }: { capture: NotificationCaptureM
     });
   }, [capture]);
 
+  // Reads the native capture module, an outside system: an effect is the right place.
+  // eslint-disable-next-line react-hooks/set-state-in-effect
   useEffect(refresh, [refresh]);
 
   if (!capture || !snapshot) return null;

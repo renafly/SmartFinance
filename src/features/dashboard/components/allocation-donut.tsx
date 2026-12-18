@@ -29,7 +29,6 @@ export function AllocationDonut({ segments, total, centerValue, centerLabel, rou
   const visibleSegments = total > 0
     ? segments.filter((segment) => Number.isFinite(segment.value) && segment.value > 0)
     : [];
-  let offset = 0;
 
   return (
     <View style={styles.donutWrap}>
@@ -42,12 +41,12 @@ export function AllocationDonut({ segments, total, centerValue, centerLabel, rou
           strokeWidth={strokeWidth}
           fill="transparent"
         />
-        {visibleSegments.map((segment) => {
-          const share = segment.value / total;
-          const dashLength = Math.max(circumference * share, 0);
+        {visibleSegments.map((segment, index) => {
+          const arcLength = (value: number) => Math.max((circumference * value) / total, 0);
+          const dashLength = arcLength(segment.value);
           const gapLength = Math.max(circumference - dashLength, 0);
-          const dashOffset = -offset;
-          offset += dashLength;
+          // Each arc starts where the ones before it end.
+          const dashOffset = -visibleSegments.slice(0, index).reduce((sum, previous) => sum + arcLength(previous.value), 0);
 
           return (
             <Circle

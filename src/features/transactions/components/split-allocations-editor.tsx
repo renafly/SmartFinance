@@ -1,9 +1,10 @@
-import { Fragment, useEffect, useState, type ReactNode } from "react";
+import { Fragment, useState, type ReactNode } from "react";
 import { Pressable, Switch, Text, TextInput, View } from "react-native";
 import { useTranslation } from "react-i18next";
 import { Ionicons } from "@expo/vector-icons";
 
 import { Field, Pill, Button, formatCurrency } from "@/components/migrated-page";
+import { SegmentedControl } from "@/components/segmented-control";
 import { GroupedAccountSelect } from "@/components/grouped-account-select";
 import { DropdownField } from "@/features/transactions/components/dropdown-field";
 import { useTheme } from "@/theme/ThemeProvider";
@@ -213,13 +214,16 @@ function DecimalDraft({
   const format = (next: number) => (next ? String(next) : "");
   const [text, setText] = useState(() => format(value));
 
-  useEffect(() => {
+  // Reformat only when the value changed from outside, not while typing. Adjusted during render when the input changes (React's pattern for state that follows a prop), not in an effect.
+  const [prevValue, setPrevValue] = useState({ value, tolerance });
+  if (prevValue.value !== value || prevValue.tolerance !== tolerance) {
+    setPrevValue({ value, tolerance });
     setText((current) => {
       const parsed = parseAmountInput(current);
       const typed = Number.isFinite(parsed) ? parsed : 0;
       return Math.abs(typed - value) < tolerance ? current : format(value);
     });
-  }, [value, tolerance]);
+  }
 
   function onChangeText(next: string) {
     setText(next);
@@ -306,18 +310,19 @@ export function SplitAllocationsEditor<T extends AllocationDraft = AllocationDra
     return (
       <>
         {!compact || pots.length > 0 || allocation.sourceType === "pot" ? (
-          <View style={{ flexDirection: "row", flexWrap: "wrap", gap: spacing(2) } as any}>
-            <Pill
-              label={t(`${copyPrefix}.sourceTypeAccount`)}
-              active={allocation.sourceType === "account"}
-              onPress={() => updateAllocation(allocation.id, { sourceType: "account", potId: null })}
-            />
-            <Pill
-              label={t(`${copyPrefix}.sourceTypePot`)}
-              active={allocation.sourceType === "pot"}
-              onPress={() => updateAllocation(allocation.id, { sourceType: "pot", accountId: null })}
-            />
-          </View>
+          <SegmentedControl
+            value={allocation.sourceType}
+            onChange={(sourceType) =>
+              updateAllocation(
+                allocation.id,
+                sourceType === "account" ? { sourceType, potId: null } : { sourceType, accountId: null },
+              )
+            }
+            options={[
+              { value: "account", label: t(`${copyPrefix}.sourceTypeAccount`) },
+              { value: "pot", label: t(`${copyPrefix}.sourceTypePot`) },
+            ]}
+          />
         ) : null}
 
         {allocation.sourceType === "account" ? (
@@ -493,18 +498,14 @@ export function SplitAllocationsEditor<T extends AllocationDraft = AllocationDra
       {enabled ? (
         <Fragment>
           {renderExtra ? renderExtra() : null}
-          <View style={{ flexDirection: "row", flexWrap: "wrap", gap: spacing(2) } as any}>
-            <Pill
-              label={t(`${copyPrefix}.inputModeValue`)}
-              active={inputMode === "value"}
-              onPress={() => onChangeInputMode("value")}
-            />
-            <Pill
-              label={t(`${copyPrefix}.inputModePercentage`)}
-              active={inputMode === "percentage"}
-              onPress={() => onChangeInputMode("percentage")}
-            />
-          </View>
+          <SegmentedControl
+            value={inputMode}
+            onChange={onChangeInputMode}
+            options={[
+              { value: "value", label: t(`${copyPrefix}.inputModeValue`) },
+              { value: "percentage", label: t(`${copyPrefix}.inputModePercentage`) },
+            ]}
+          />
 
           <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: spacing(2) } as any}>
             <Text style={{ color: colors.textSecondary, fontWeight: String(typography.fontWeight.semibold) } as any}>

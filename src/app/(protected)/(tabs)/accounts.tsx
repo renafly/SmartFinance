@@ -1,3 +1,4 @@
+import { useLocalSearchParams } from "expo-router";
 import { useCallback, useMemo, useState } from "react";
 import { Platform, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { useTranslation } from "react-i18next";
@@ -10,27 +11,31 @@ import { useResponsiveMetrics } from "@/theme/responsive";
 import { displayCurrency } from "@/shared/lib/mask-currency";
 import { usePrivacyStore } from "@/stores/privacyStore";
 
-import { Page, Section, Field, Button, Pill, formatCurrency } from "@/components/migrated-page";
+import { Amount } from "@/components/amount";
+import { InvestmentsCard } from "@/features/accounts/components/investments-card";
+import { DashboardNetworkCard } from "@/features/dashboard/components/dashboard-network-card";
+import { WageFlowCard } from "@/features/financial-insights/components/wage-flow-card";
+import { Page, Section, Field, Button, formatCurrency } from "@/components/migrated-page";
 import { DialogBackdrop } from "@/components/dialog-backdrop";
 import { Badge, EmptyState, Table, TableCell, TableRow } from "@/components/data-surface";
 import { HouseholdMemberSelect } from "@/components/household-member-select";
 import { CategoryPicker } from "@/components/category-picker";
-import { useCategories } from "../../features/categories/hooks";
+import { useCategories } from "../../../features/categories/hooks";
 import { useToast } from "@/providers/ToastProvider";
-import { useAuth } from "../../providers/AuthProvider";
-import { useAccountsWithBalances, useCreateAccount, useArchiveAccount, useUnarchiveAccount, useDeleteAccount, useUpdateAccount } from "../../features/accounts/hooks";
-import { useHouseholdMemberDetails, useMyHouseholds } from "../../features/households/hooks";
-import { useSavingPotAccountAssignments, useSavingPotBalances } from "../../features/saving-pots/hooks";
+import { useAuth } from "../../../providers/AuthProvider";
+import { useAccountsWithBalances, useCreateAccount, useArchiveAccount, useUnarchiveAccount, useDeleteAccount, useUpdateAccount } from "../../../features/accounts/hooks";
+import { useHouseholdMemberDetails, useMyHouseholds } from "../../../features/households/hooks";
+import { useSavingPotAccountAssignments, useSavingPotBalances } from "../../../features/saving-pots/hooks";
 import { usePreferencesStore, type AppCurrency } from "@/stores/preferencesStore";
 import { textStyles, typography } from "@/theme/typography";
 import { SegmentedControl } from "@/components/segmented-control";
-import { useAccountLedgerInfinite } from "../../features/transactions/hooks/useTransactions";
-import { ACCOUNT_TYPE_ORDER, SHARED_ACCOUNT_OWNER_KEY, compareAccountsByOwnerThenType, getAccountOwnerKey } from "../../features/accounts/account-ordering";
-import { useAccountBalanceForecasts, usePotBalanceForecasts } from "../../features/forecast/hooks";
-import { BalanceForecastPanel, CombinedForecastPanel, type CombinedForecastEntity, type ForecastViewMode } from "../../features/forecast/components";
-import { DEFAULT_FORECAST_PERIOD_MONTHS, type ForecastPeriodMonths } from "../../features/forecast/ui-utils";
-import type { BalanceForecast } from "../../features/forecast/services/balance-forecast.service";
-import { useTags, useTransactionTagMap } from "../../features/tags/hooks/useTags";
+import { useAccountLedgerInfinite } from "../../../features/transactions/hooks/useTransactions";
+import { ACCOUNT_TYPE_ORDER, SHARED_ACCOUNT_OWNER_KEY, compareAccountsByOwnerThenType, getAccountOwnerKey } from "../../../features/accounts/account-ordering";
+import { useAccountBalanceForecasts, usePotBalanceForecasts } from "../../../features/forecast/hooks";
+import { BalanceForecastPanel, CombinedForecastPanel, type CombinedForecastEntity, type ForecastViewMode } from "../../../features/forecast/components";
+import { DEFAULT_FORECAST_PERIOD_MONTHS, type ForecastPeriodMonths } from "../../../features/forecast/ui-utils";
+import type { BalanceForecast } from "../../../features/forecast/services/balance-forecast.service";
+import { useTags, useTransactionTagMap } from "../../../features/tags/hooks/useTags";
 
 const accountTypes = ACCOUNT_TYPE_ORDER;
 const currencyOptions: AppCurrency[] = ["EUR", "USD", "GBP"];
@@ -79,6 +84,11 @@ export default function AccountsScreen() {
   const [menuAccount, setMenuAccount] = useState<EditMode | null>(null);
   const [accountHistory, setAccountHistory] = useState<AccountHistoryMode | null>(null);
   const [accountHistoryTab, setAccountHistoryTab] = useState<"history" | "forecast">("history");
+  // `?account=<id>` (from /accounts/[id]) opens that account's history once
+  // the accounts have loaded. Adjusted during render, once per id.
+  const { account: requestedAccountId, create: requestedCreate } = useLocalSearchParams<{ account?: string; create?: string }>();
+  const [handledCreate, setHandledCreate] = useState(false);
+  const [handledAccountId, setHandledAccountId] = useState<string | undefined>(undefined);
   const [accountForecastPeriod, setAccountForecastPeriod] = useState<ForecastPeriodMonths>(DEFAULT_FORECAST_PERIOD_MONTHS);
   const [accountForecastViewMode, setAccountForecastViewMode] = useState<ForecastViewMode>("monthly");
   const [editAccount, setEditAccount] = useState<{
@@ -105,9 +115,18 @@ export default function AccountsScreen() {
     () => (accountsQuery.data ?? []) as any[],
     [accountsQuery.data],
   );
+  if (requestedAccountId && handledAccountId !== requestedAccountId && accountsQuery.data) {
+    setHandledAccountId(requestedAccountId);
+    const linked = accounts.find((account) => account.id === requestedAccountId);
+    if (linked) {
+      setAccountHistory({ id: linked.id, name: linked.name });
+      setAccountHistoryTab("history");
+    }
+  }
   const members = (membersQuery.data ?? []).filter((member) => member.status === "accepted");
   const currentUserLabel = profile?.full_name?.trim() || profile?.email?.trim() || t("settings.you");
-  const memberLabelMap = new Map(members.map((member) => [member.userId, member.fullName?.trim() || member.email || member.userId]));
+  // Every member, not only accepted ones: an owner who left still owns their accounts.
+  const memberLabelMap = new Map((membersQuery.data ?? []).map((member) => [member.userId, member.fullName?.trim() || member.email || member.userId]));
   const householdName = (householdsQuery.data ?? []).find((item: any) => item.id === householdId)?.name?.trim() || t("settings.currentHouseholdLabel");
   const getOwnerLabel = (ownerProfileId?: string | null) => (ownerProfileId === profile?.id ? currentUserLabel : (memberLabelMap.get(ownerProfileId ?? "") ?? t("dashboard.shared", { defaultValue: householdName })));
   const getAccountTypeIcon = (accountType: (typeof accountTypes)[number]) => {
@@ -173,7 +192,7 @@ export default function AccountsScreen() {
   // card, so it naturally behaves as independent per-card toggling.
   const groupsPerRow = responsive.isDesktop ? 3 : 1;
   const accountGroupTones = [
-    { accent: colors.primary, surface: colors.primarySoft },
+    { accent: colors.financialInvested, surface: colors.financialInvestedSoft },
     { accent: colors.financialPositive, surface: colors.financialPositiveSoft },
     { accent: colors.financialNeutral, surface: colors.financialNeutralSoft },
     {
@@ -398,6 +417,11 @@ export default function AccountsScreen() {
     setOwnerProfileId(profile?.id ?? "");
     setCreateDialogOpen(true);
   }
+  // `?create=1` (from the first-run card on Home) opens the create dialog once.
+  if (requestedCreate === "1" && !handledCreate) {
+    setHandledCreate(true);
+    openCreateDialog();
+  }
 
   function resetFilters() {
     setOwnerFilter("all");
@@ -607,11 +631,16 @@ export default function AccountsScreen() {
               <Text style={styles.sectionLabel}>{t("accounts.filtersByUser")}</Text>
             </View>
             <View style={styles.pillWrap}>
-              <Pill label={t("accounts.allUsers")} active={ownerFilter === "all"} onPress={() => setOwnerFilter("all")} />
-              {members.map((member) => (
-                <Pill key={member.userId} label={memberLabelMap.get(member.userId) ?? member.userId} active={ownerFilter === member.userId} onPress={() => setOwnerFilter(member.userId)} />
-              ))}
-              <Pill label={t("dashboard.shared")} active={ownerFilter === "shared"} onPress={() => setOwnerFilter("shared")} />
+              <SegmentedControl
+                accessibilityLabel={t("accounts.filtersByUser")}
+                value={ownerFilter}
+                onChange={setOwnerFilter}
+                options={[
+                  { value: "all", label: t("accounts.allUsers") },
+                  ...members.map((member) => ({ value: member.userId, label: memberLabelMap.get(member.userId) ?? member.userId })),
+                  { value: "shared", label: t("dashboard.shared") },
+                ]}
+              />
             </View>
           </View>
 
@@ -671,18 +700,20 @@ export default function AccountsScreen() {
                       const isArchived = Boolean(account.is_archived);
 
                       return (
-                        <TableRow
-                          key={account.id}
-                          onPress={() => {
-                            setAccountHistory({
-                              id: account.id,
-                              name: account.name,
-                            });
-                            setAccountHistoryTab("history");
-                          }}
-                        >
+                        <TableRow key={account.id}>
                           <TableCell flex={1.6}>
-                            <View style={styles.accountIdentity}>
+                            {/* The name opens the history; a pressable row would nest the menu button inside another button. */}
+                            <Pressable
+                              accessibilityRole="button"
+                              onPress={() => {
+                                setAccountHistory({
+                                  id: account.id,
+                                  name: account.name,
+                                });
+                                setAccountHistoryTab("history");
+                              }}
+                              style={({ pressed }) => [styles.accountIdentity, pressed && styles.pressed]}
+                            >
                               <View
                                 style={{
                                   flexDirection: "row",
@@ -697,7 +728,7 @@ export default function AccountsScreen() {
                                 </View>
                               </View>
                               {isArchived ? <Badge label={t("accounts.archived")} tone="neutral" /> : null}
-                            </View>
+                            </Pressable>
                           </TableCell>
                           <TableCell flex={1}>
                             <Badge
@@ -708,10 +739,13 @@ export default function AccountsScreen() {
                             />
                           </TableCell>
                           <TableCell align="right">
-                            <Text style={styles.accountBalance}>{displayCurrency(formatCurrency(balance), hideValues)}</Text>
+                            <Amount value={balance} style={styles.accountBalance} />
                           </TableCell>
                           <TableCell flex={0.35} align="right" mobilePinned>
                             <Pressable
+                              accessibilityRole="button"
+                              accessibilityLabel={t("a11y.actionsFor", { name: account.name })}
+                              hitSlop={6}
                               onPress={(event: any) => {
                                 event.stopPropagation?.();
                                 setMenuAccount({
@@ -756,6 +790,12 @@ export default function AccountsScreen() {
         />
       </Section>
 
+      <InvestmentsCard accounts={accounts} />
+
+      <DashboardNetworkCard />
+
+      <WageFlowCard />
+
       <DialogBackdrop visible={createDialogOpen} onClose={() => setCreateDialogOpen(false)}>
           <View style={styles.modalCard}>
             <Text style={styles.modalTitle}>{t("accounts.createTitle")}</Text>
@@ -777,17 +817,19 @@ export default function AccountsScreen() {
             ) : null}
             <Field label={t("accounts.name")} value={name} onChangeText={setName} placeholder={t("accounts.namePlaceholder")} />
             <Text style={styles.sectionLabel}>{t("accounts.typeLabel")}</Text>
-            <View style={styles.pillWrap}>
-              {accountTypes.map((item) => (
-                <Pill key={item} label={t(`accounts.types.${item}`)} active={type === item} onPress={() => setType(item)} />
-              ))}
-            </View>
+            <SegmentedControl
+              accessibilityLabel={t("accounts.typeLabel")}
+              value={type}
+              onChange={setType}
+              options={accountTypes.map((item) => ({ value: item, label: t(`accounts.types.${item}`) }))}
+            />
             <Text style={styles.sectionLabel}>{t("accounts.currency")}</Text>
-            <View style={styles.pillWrap}>
-              {currencyOptions.map((item) => (
-                <Pill key={item} label={item} active={currency === item} onPress={() => setCurrency(item)} />
-              ))}
-            </View>
+            <SegmentedControl
+              accessibilityLabel={t("accounts.currency")}
+              value={currency}
+              onChange={setCurrency}
+              options={currencyOptions.map((item) => ({ value: item, label: item }))}
+            />
             <HouseholdMemberSelect
               label={t("accounts.owner")}
               members={members}
@@ -836,9 +878,10 @@ export default function AccountsScreen() {
                 // state instead of always archiving (which used to make the
                 // "Unarchive" menu item silently re-archive the account).
                 const mutation = account.is_archived ? unarchiveAccount : archiveAccount;
-                void mutation.mutateAsync({ id: account.id }).then(() => {
-                  show(account.is_archived ? t("accounts.unarchiveSuccess") : t("accounts.archiveSuccess"));
-                });
+                void mutation.mutateAsync({ id: account.id }).then(
+                  () => show(account.is_archived ? t("accounts.unarchiveSuccess") : t("accounts.archiveSuccess")),
+                  (error) => show(error instanceof Error ? error.message : t("unknownError")),
+                );
                 setMenuAccount(null);
               }}
               style={({ pressed }) => [styles.menuItem, pressed && styles.pressed]}
@@ -849,9 +892,10 @@ export default function AccountsScreen() {
             <Pressable
               onPress={() => {
                 if (!menuAccount) return;
-                void deleteAccount.mutateAsync(menuAccount.id).then(() => {
-                  show(t("accounts.deleteSuccess"));
-                });
+                void deleteAccount.mutateAsync(menuAccount.id).then(
+                  () => show(t("accounts.deleteSuccess")),
+                  (error) => show(error instanceof Error ? error.message : t("unknownError")),
+                );
                 setMenuAccount(null);
               }}
               style={({ pressed }) => [styles.menuItemDanger, pressed && styles.pressed]}
@@ -890,17 +934,19 @@ export default function AccountsScreen() {
               <>
                 <Field label={t("accounts.name")} value={editAccount.name} onChangeText={(value) => setEditAccount((current) => (current ? { ...current, name: value } : current))} />
                 <Text style={styles.sectionLabel}>{t("accounts.typeLabel")}</Text>
-                <View style={styles.pillWrap}>
-                  {accountTypes.map((item) => (
-                    <Pill key={item} label={t(`accounts.types.${item}`)} active={editAccount.type === item} onPress={() => setEditAccount((current) => (current ? { ...current, type: item } : current))} />
-                  ))}
-                </View>
+                <SegmentedControl
+                  accessibilityLabel={t("accounts.typeLabel")}
+                  value={editAccount.type}
+                  onChange={(item) => setEditAccount((current) => (current ? { ...current, type: item } : current))}
+                  options={accountTypes.map((item) => ({ value: item, label: t(`accounts.types.${item}`) }))}
+                />
                 <Text style={styles.sectionLabel}>{t("accounts.currency")}</Text>
-                <View style={styles.pillWrap}>
-                  {currencyOptions.map((item) => (
-                    <Pill key={item} label={item} active={editAccount.currency === item} onPress={() => setEditAccount((current) => (current ? { ...current, currency: item } : current))} />
-                  ))}
-                </View>
+                <SegmentedControl
+                  accessibilityLabel={t("accounts.currency")}
+                  value={editAccount.currency}
+                  onChange={(item) => setEditAccount((current) => (current ? { ...current, currency: item } : current))}
+                  options={currencyOptions.map((item) => ({ value: item, label: item }))}
+                />
                 <HouseholdMemberSelect
                   label={t("accounts.owner")}
                   members={members}
@@ -1078,11 +1124,11 @@ export default function AccountsScreen() {
                         </Text>
                       </TableCell>
                       <TableCell align="right">
-                        <Text style={styles.accountBalance}>
-                          {item.running_balance == null
-                            ? "—"
-                            : displayCurrency(formatCurrency(item.running_balance), hideValues)}
-                        </Text>
+                        {item.running_balance == null ? (
+                          <Text style={[styles.accountBalance, { color: colors.text }]}>—</Text>
+                        ) : (
+                          <Amount value={item.running_balance} style={styles.accountBalance} />
+                        )}
                       </TableCell>
                     </TableRow>
                   ))}
@@ -1169,8 +1215,6 @@ function createStyles(colors: any) {
       marginTop: spacing(1),
     },
     accountBalance: {
-      color: colors.primary,
-      fontWeight: String(typography.fontWeight.bold),
       fontSize: typography.fontSize[18],
     },
     accountIdentity: {

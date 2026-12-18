@@ -1,9 +1,10 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
 import { Pressable, Text, useWindowDimensions, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import { Ionicons } from '@expo/vector-icons';
 
-import { Page, Card, Section, Field, Button, Pill } from '@/components/migrated-page';
+import { Page, Card, Section, Field, Button } from '@/components/migrated-page';
+import { SegmentedControl } from '@/components/segmented-control';
 import { useTheme } from '@/theme/ThemeProvider';
 import { typography } from '@/theme/typography';
 import { radius } from '@/theme/radius';
@@ -411,32 +412,38 @@ export default function CategoriesScreen() {
     return result;
   }
 
-  useEffect(() => {
-    if (!parentPickerOpen || !parentId) return;
-    const idSet = new Set(createParentOptions.map((node) => node.id));
-    const ancestors = ancestorIdsWithinList(parentId, idSet);
-    if (ancestors.length === 0) return;
-    setExpandedParentGroupIds((current) => {
-      const next = new Set(current);
-      ancestors.forEach((id) => next.add(id));
-      return next;
-    });
-    // Only re-run when the modal transitions open, not on every render.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [parentPickerOpen]);
+  // When a parent picker opens, expand the groups above the selected parent. Adjusted during render when the input changes (React's pattern for state that follows a prop), not in an effect.
+  const [prevParentPickerOpen, setPrevParentPickerOpen] = useState(parentPickerOpen);
+  if (parentPickerOpen !== prevParentPickerOpen) {
+    setPrevParentPickerOpen(parentPickerOpen);
+    const ancestors =
+      parentPickerOpen && parentId
+        ? ancestorIdsWithinList(parentId, new Set(createParentOptions.map((node) => node.id)))
+        : [];
+    if (ancestors.length > 0) {
+      setExpandedParentGroupIds((current) => {
+        const next = new Set(current);
+        ancestors.forEach((id) => next.add(id));
+        return next;
+      });
+    }
+  }
 
-  useEffect(() => {
-    if (!editParentPickerOpen || !editCategory?.parentId) return;
-    const idSet = new Set(editParentOptions.map((node) => node.id));
-    const ancestors = ancestorIdsWithinList(editCategory.parentId, idSet);
-    if (ancestors.length === 0) return;
-    setExpandedParentGroupIds((current) => {
-      const next = new Set(current);
-      ancestors.forEach((id) => next.add(id));
-      return next;
-    });
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [editParentPickerOpen]);
+  const [prevEditParentPickerOpen, setPrevEditParentPickerOpen] = useState(editParentPickerOpen);
+  if (editParentPickerOpen !== prevEditParentPickerOpen) {
+    setPrevEditParentPickerOpen(editParentPickerOpen);
+    const ancestors =
+      editParentPickerOpen && editCategory?.parentId
+        ? ancestorIdsWithinList(editCategory.parentId, new Set(editParentOptions.map((node) => node.id)))
+        : [];
+    if (ancestors.length > 0) {
+      setExpandedParentGroupIds((current) => {
+        const next = new Set(current);
+        ancestors.forEach((id) => next.add(id));
+        return next;
+      });
+    }
+  }
 
   // Recursively renders a level of the parent-category picker: each node is
   // a row (select this as the parent) plus, if it has children in this
@@ -780,19 +787,15 @@ export default function CategoriesScreen() {
             <Text style={{ color: colors.textSecondary, fontWeight: typography.fontWeight.semibold } as any}>
               {t('categories.selectedType')}
             </Text>
-            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: spacing(2) } as any}>
-              {types.map((item) => (
-                <Pill
-                  key={item}
-                  label={t(`categories.types.${item}`)}
-                  active={createType === item}
-                  onPress={() => {
-                    setCreateType(item);
-                    setParentId('');
-                  }}
-                />
-              ))}
-            </View>
+            <SegmentedControl
+              accessibilityLabel={t('categories.selectedType')}
+              value={createType}
+              onChange={(item) => {
+                setCreateType(item);
+                setParentId('');
+              }}
+              options={types.map((item) => ({ value: item, label: t(`categories.types.${item}`) }))}
+            />
           </View>
 
           <Field label={t('categories.name')} value={name} onChangeText={setName} />
@@ -845,18 +848,14 @@ export default function CategoriesScreen() {
               <Text style={{ color: colors.textSecondary, fontWeight: typography.fontWeight.semibold } as any}>
                 {t('categories.selectedType')}
               </Text>
-              <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: spacing(2) } as any}>
-                {types.map((item) => (
-                  <Pill
-                    key={item}
-                    label={t(`categories.types.${item}`)}
-                    active={editCategory.type === item}
-                    onPress={() =>
-                      setEditCategory((current) => (current ? { ...current, type: item, parentId: '' } : current))
-                    }
-                  />
-                ))}
-              </View>
+              <SegmentedControl
+                accessibilityLabel={t('categories.selectedType')}
+                value={editCategory.type}
+                onChange={(item) =>
+                  setEditCategory((current) => (current ? { ...current, type: item, parentId: '' } : current))
+                }
+                options={types.map((item) => ({ value: item, label: t(`categories.types.${item}`) }))}
+              />
             </View>
 
             <SelectionTrigger
@@ -885,22 +884,17 @@ export default function CategoriesScreen() {
                 <Text style={{ color: colors.textSecondary, fontWeight: typography.fontWeight.semibold } as any}>
                   {t('categories.discretionary')}
                 </Text>
-                <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: spacing(2) } as any}>
-                  <Pill
-                    label={t('categories.discretionaryOn')}
-                    active={editCategory.isDiscretionary}
-                    onPress={() =>
-                      setEditCategory((current) => (current ? { ...current, isDiscretionary: true } : current))
-                    }
-                  />
-                  <Pill
-                    label={t('categories.discretionaryOff')}
-                    active={!editCategory.isDiscretionary}
-                    onPress={() =>
-                      setEditCategory((current) => (current ? { ...current, isDiscretionary: false } : current))
-                    }
-                  />
-                </View>
+                <SegmentedControl
+                  accessibilityLabel={t('categories.discretionary')}
+                  value={editCategory.isDiscretionary ? 'on' : 'off'}
+                  onChange={(next) =>
+                    setEditCategory((current) => (current ? { ...current, isDiscretionary: next === 'on' } : current))
+                  }
+                  options={[
+                    { value: 'on', label: t('categories.discretionaryOn') },
+                    { value: 'off', label: t('categories.discretionaryOff') },
+                  ]}
+                />
                 <Text style={{ color: colors.textSecondary, fontSize: typography.fontSize[12] } as any}>
                   {t('categories.discretionaryHint')}
                 </Text>

@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next';
 
 import { SelectionTrigger, MultiSelectShell } from '@/components/selection-shell';
 import { Pill } from '@/components/migrated-page';
+import { SegmentedControl } from '@/components/segmented-control';
 import { useTheme } from '@/theme/ThemeProvider';
 import { typography } from '@/theme/typography';
 import { radius } from '@/theme/radius';
@@ -196,8 +197,14 @@ export function CombinedForecastPanel({ entities, members, getAccountTypeLabel, 
       {selectedEntities.length > 0 ? (
         <>
           <View style={styles.viewToggleRow}>
-            <Pill label={t('forecast.viewList')} active={viewMode === 'list'} onPress={() => setViewMode('list')} />
-            <Pill label={t('forecast.viewGraph')} active={viewMode === 'graph'} onPress={() => setViewMode('graph')} />
+            <SegmentedControl
+              value={viewMode}
+              onChange={setViewMode}
+              options={[
+                { value: 'list', label: t('forecast.viewList') },
+                { value: 'graph', label: t('forecast.viewGraph') },
+              ]}
+            />
           </View>
           {/* Both presentations stay mounted at all times and are only
               shown/hidden via style — switching back to List and returning

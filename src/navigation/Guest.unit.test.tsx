@@ -37,7 +37,7 @@ describe('Guest', () => {
       </Guest>,
     );
 
-    expect(view.getByTestId('redirect').props.children).toBe('/(protected)');
+    expect(view.getByTestId('redirect').props.children).toBe('/(protected)/(tabs)');
     expect(view.queryByText('Login')).toBeNull();
   });
 

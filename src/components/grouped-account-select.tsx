@@ -122,7 +122,7 @@ function buildGroupedAccounts(accounts: AccountLike[], members: MemberLike[], op
 function useGroupTones() {
   const { colors } = useTheme();
   return [
-    { accent: colors.primary, surface: colors.primarySoft },
+    { accent: colors.financialInvested, surface: colors.financialInvestedSoft },
     { accent: colors.financialPositive, surface: colors.financialPositiveSoft },
     { accent: colors.financialNeutral, surface: colors.financialNeutralSoft },
     { accent: colors.financialAttention, surface: colors.financialAttentionSoft },

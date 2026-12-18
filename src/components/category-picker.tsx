@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import { Pressable, Text, View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 
@@ -66,19 +66,20 @@ export function CategoryPicker({
   // Auto-expand the group containing the current selection every time the
   // picker opens, so reopening it never hides the active choice behind a
   // collapsed group. Doesn't reset expansions the user opened manually.
-  useEffect(() => {
-    if (!open) return;
-    const groupId = selected && selectedRootId !== selected.id ? selectedRootId : null;
-    if (!groupId) return;
-    setExpandedIds((current) => {
-      if (current.has(groupId)) return current;
-      const next = new Set(current);
-      next.add(groupId);
-      return next;
-    });
-    // Only re-run when the modal transitions open, not on every render.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [open]);
+  // Adjusted during render when the input changes (React's pattern for state that follows a prop), not in an effect.
+  const [prevOpen, setPrevOpen] = useState(open);
+  if (open !== prevOpen) {
+    setPrevOpen(open);
+    const groupId = open && selected && selectedRootId !== selected.id ? selectedRootId : null;
+    if (groupId) {
+      setExpandedIds((current) => {
+        if (current.has(groupId)) return current;
+        const next = new Set(current);
+        next.add(groupId);
+        return next;
+      });
+    }
+  }
 
   function toggleExpanded(id: string) {
     setExpandedIds((current) => {

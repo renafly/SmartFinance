@@ -25,6 +25,9 @@
     "empty": "Nothing to review.",
     "confirm": "Confirm {{count}}",
     "dismiss": "Dismiss selected and blocked",
+    "dismissTitle": "Dismiss notifications?",
+    "dismissMessage_one": "Remove 1 notification from the inbox? This can't be undone.",
+    "dismissMessage_other": "Remove {{count}} notifications from the inbox? This can't be undone.",
     "promptTitle": "Read bank notifications?",
     "notNow": "Not now",
     "reviewAlert": "Movements to review: {{count}}",
@@ -152,7 +155,8 @@
     "overview": "Overview",
     "moneyMovement": "Money movement",
     "administration": "Administration",
-    "openMenu": "Open menu"
+    "openMenu": "Open menu",
+    "menu": "Menu"
   },
   "diagnostics": {
     "capture": {
@@ -223,6 +227,7 @@
     }
   },
   "cancel": "Cancel",
+  "undo": "Undo",
   "ok": "OK",
   "delete": "Delete",
   "clear": "Clear",
@@ -693,8 +698,6 @@
     "themeSubtitle": "Choose the app theme.",
     "themeDark": "Dark",
     "themeWhite": "White",
-    "themeBlue": "Blue",
-    "themeUltra": "Ultra",
     "themeSystem": "System",
     "currency": "Currency",
     "currencySubtitle": "Choose the currency used across the app.",
@@ -974,6 +977,7 @@
     "filtersTitle": "Filters",
     "filtersSubtitle": "Combine type, category, account, creator, date, and sorting filters.",
     "filtersCollapsed": "Open filters to narrow down the list.",
+    "toReview": "To review · {{count}}",
     "showFilters": "Show filters",
     "hideFilters": "Hide filters",
     "filterType": "Movement type",
@@ -2481,6 +2485,8 @@
     "loginDescription": "Google signs you in through Supabase so the app can load your session.",
     "continueWith": "Continue with",
     "continueWithGoogle": "Continue with Google",
+    "appleSignInErrorTitle": "Couldn't sign in with Apple",
+    "appleSignInErrorMessage": "Please try again, or continue with Google.",
     "googleSignInErrorTitle": "Google sign-in unavailable",
     "googleSignInErrorMessage": "Please try again in a moment.",
     "completingGoogleSignIn": "Completing your Google sign-in...",
@@ -2583,5 +2589,34 @@
       "import_batch_modified": "This import can't be undone because some of its transactions were changed afterwards.",
       "generic": "Something went wrong. Try again."
     }
+  },
+  "a11y": {
+    "actionsFor": "Actions for {{name}}",
+    "deleteItem": "Delete {{name}}",
+    "showItem": "Show {{name}}",
+    "hideItem": "Hide {{name}}"
+  },
+  "investments": {
+    "title": "Investments",
+    "subtitle": "Money put in, the latest value you recorded, and the return.",
+    "putIn": "Put in",
+    "value": "Value",
+    "valueAsOf": "Value on {{date}}",
+    "noValue": "No value yet",
+    "return": "Return",
+    "updateValue": "Update value",
+    "valueHint": "What the account is worth today, as shown by your broker.",
+    "currentValue": "Current value",
+    "saveValue": "Save value",
+    "saved": "Value saved"
+  },
+  "firstRun": {
+    "title": "Let's set up Kintally",
+    "subtitle": "Two steps and your household's money is in one place.",
+    "done": "Done",
+    "householdDone": "Household created",
+    "addAccount": "Add the account you use most",
+    "addAccountHint": "With its balance today. Once it exists you can import its statements or record what comes in and goes out.",
+    "addAccountAction": "Add account"
   }
 }

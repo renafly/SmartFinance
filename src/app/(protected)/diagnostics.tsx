@@ -184,7 +184,7 @@ export default function DiagnosticsScreen() {
   ];
 
   if (isLoading) return null;
-  if (!canViewDiagnostics) return <Redirect href="/(protected)" />;
+  if (!canViewDiagnostics) return <Redirect href="/(protected)/(tabs)" />;
 
   async function runLiveChecks() {
     setIsChecking(true);

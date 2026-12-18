@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useState } from 'react';
 import { AccessibilityInfo, Animated, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 
@@ -23,7 +23,7 @@ type SkeletonRowsProps = {
 export function SkeletonRows({ count = 3, rowHeight = 44, label }: SkeletonRowsProps) {
   const { colors } = useTheme();
   const { t } = useTranslation('common');
-  const opacity = useRef(new Animated.Value(1)).current;
+  const [opacity] = useState(() => new Animated.Value(1));
 
   useEffect(() => {
     let loop: Animated.CompositeAnimation | null = null;
