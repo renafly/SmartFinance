@@ -25,6 +25,8 @@
     "empty": "Nothing to review.",
     "confirm": "Confirm {{count}}",
     "dismiss": "Dismiss selected and blocked",
+    "promptTitle": "Read bank notifications?",
+    "notNow": "Not now",
     "reviewAlert": "Movements to review: {{count}}",
     "category": "Category",
     "noCategory": "No category",
