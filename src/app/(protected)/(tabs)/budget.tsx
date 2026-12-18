@@ -6,6 +6,7 @@ import { useTranslation } from 'react-i18next';
 import { Ionicons } from '@expo/vector-icons';
 import Animated, { FadeInDown } from 'react-native-reanimated';
 
+import { router } from 'expo-router';
 import { Page, Card, Section, Button, formatCurrency } from '@/components/migrated-page';
 import { MonthSwitcher } from '@/components/month-switcher';
 import { useTheme } from '@/theme/ThemeProvider';
@@ -502,6 +503,12 @@ export default function BudgetScreen() {
         // DS v2: the month is page context, so it lives in the header.
         <View style={{ gap: spacing(2), alignItems: responsive.isPhone ? 'stretch' : 'flex-end' } as any}>
           <MonthSwitcher label={t('budget.month')} value={month} onChange={setMonth} />
+          {/* The rest of planning lives one tap away from the budget. */}
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: spacing(2) }}>
+            <Button variant="secondary" icon="pie-chart-outline" label={t('drawer.categoryBudgets')} onPress={() => router.push('/(protected)/category-budgets')} />
+            <Button variant="secondary" icon="file-tray-full-outline" label={t('drawer.savings')} onPress={() => router.push('/(protected)/savings')} />
+            <Button variant="secondary" icon="document-text-outline" label={t('drawer.notes')} onPress={() => router.push('/(protected)/notes')} />
+          </View>
             {isMonthSaved ? (
               <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing(1.5), paddingHorizontal: spacing(3), paddingVertical: spacing(2), borderRadius: radius.full, backgroundColor: colors.successSoft } as any}>
                 <Ionicons name="checkmark-circle" size={16} color={colors.success} />

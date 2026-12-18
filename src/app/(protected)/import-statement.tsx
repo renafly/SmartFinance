@@ -11,7 +11,7 @@ import { useHouseholdMemberDetails } from '@/features/households/hooks';
 import { fromCents } from '@/features/replenishments/algorithm/money';
 import { ImportPreviewRowItem } from '@/features/transaction-import/components/ImportPreviewRowItem';
 import { importErrorCode, useStatementImport } from '@/features/transaction-import/hooks/useStatementImport';
-import { summarizeSelection, validateImportSelection } from '@/features/transaction-import/statements/preview';
+import { groupRowsForReview, summarizeSelection, validateImportSelection } from '@/features/transaction-import/statements/preview';
 import type { ImportPreview } from '@/features/transaction-import/types';
 import { useAuth } from '@/providers/AuthProvider';
 import { displayCurrency } from '@/shared/lib/mask-currency';
@@ -199,14 +199,21 @@ export default function ImportStatementScreen() {
 
           <Section title={t('statementImport.selectedCount', { selected: summary.selected, total: summary.total })}>
             <Card>
-              {preview.rows.map((row) => (
-                <ImportPreviewRowItem
-                  key={row.sourceRow}
-                  row={row}
-                  selected={selectedRows.has(row.sourceRow)}
-                  onToggle={() => toggle(row.sourceRow)}
-                  investmentAccountName={investmentAccountName}
-                />
+              {groupRowsForReview(preview.rows).map((group) => (
+                <View key={group.status}>
+                  <Text accessibilityRole="header" style={[mutedStyle, styles.groupHeading]}>
+                    {t(`statementImport.status.${group.status}`)} · {group.rows.length}
+                  </Text>
+                  {group.rows.map((row) => (
+                    <ImportPreviewRowItem
+                      key={row.sourceRow}
+                      row={row}
+                      selected={selectedRows.has(row.sourceRow)}
+                      onToggle={() => toggle(row.sourceRow)}
+                      investmentAccountName={investmentAccountName}
+                    />
+                  ))}
+                </View>
               ))}
             </Card>
           </Section>
@@ -238,6 +245,7 @@ function Stat({ label, value }: { label: string; value: string }) {
 }
 
 const styles = StyleSheet.create({
+  groupHeading: { fontWeight: '600', marginTop: 12, marginBottom: 4 },
   actions: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing(2), marginTop: spacing(3) },
   inline: { flexDirection: 'row', alignItems: 'center', gap: spacing(2), marginTop: spacing(3) },
   small: { fontSize: typography.fontSize[13], marginTop: spacing(2) },

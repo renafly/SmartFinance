@@ -6,7 +6,7 @@ import { useQuery } from '@tanstack/react-query';
 import { Ionicons } from '@expo/vector-icons';
 
 import { Amount } from '@/components/amount';
-import { Card, Page, Section, formatCurrency, Button } from '@/components/migrated-page';
+import { Card, Page, Section, formatCurrency, formatDate, Button } from '@/components/migrated-page';
 import { Badge, EmptyState, MetricCard } from '@/components/data-surface';
 import { SelectionOptionRow, SelectionShell, SelectionTrigger } from '@/components/selection-shell';
 import { AuthLoadingTransition } from '@/features/auth/components/auth-loading-transition';
@@ -28,7 +28,13 @@ import { accountsService } from '../../../features/accounts/services/accounts.se
 import { transactionsService } from '../../../features/transactions/services/transaction.service';
 import { savingPotsService } from '../../../features/saving-pots/services/saving-pots.service';
 import { useSavingPotAccountAssignments } from '../../../features/saving-pots/hooks';
-import { useAllTransactions } from '../../../features/transactions/hooks/useTransactions';
+import {
+  useAllTransactions,
+  useTransactionMovementsInfinite,
+  useTransactionMovementsSummary,
+} from '../../../features/transactions/hooks/useTransactions';
+import { usePendingCaptures } from '@/features/notification-capture/hooks/useNotificationInbox';
+import { resolveMovementKind } from '@/features/transactions/utils/transaction-amount';
 import { useHouseholdReimbursements } from '../../../features/transactions/hooks/useTransactionReimbursements';
 import { transactionAllocationsService } from '../../../features/transactions/services/transaction-allocations.service';
 import {
@@ -295,6 +301,15 @@ export default function DashboardScreen() {
   );
 
   const netWorthTotal = investmentTotal + savingsAccountTotal;
+  // This month's money in and out, same numbers as the Activity summary;
+  // transfers move money between the household's own accounts, so they're left out.
+  const monthSummary = useTransactionMovementsSummary({
+    from: currentMonthBounds.start,
+    to: currentMonthBounds.end,
+    excludeTransfers: true,
+  }).data;
+  const latestMovements = (useTransactionMovementsInfinite({}, 3).data?.pages[0] ?? []).slice(0, 3) as any[];
+  const pendingCaptureCount = usePendingCaptures(householdId ?? '', profile?.id ?? '').data?.length ?? 0;
   // Month-to-date movement of the same accounts that make up net worth.
   const netWorthMonthlyChange = investmentMonthlyChange + savingsMonthlyChange;
   // With values hidden, don't leak the direction through color or icon either.
@@ -310,18 +325,18 @@ export default function DashboardScreen() {
         key: 'invested',
         label: t('dashboard.invested'),
         value: investmentTotal,
-        color: colors.primary,
+        color: colors.financialInvested,
         icon: 'trending-up-outline',
       },
       {
         key: 'savings',
         label: t('dashboard.savingsAccounts'),
         value: savingsAccountTotal,
-        color: colors.success,
+        color: colors.financialGoal,
         icon: 'file-tray-full-outline',
       },
     ],
-    [colors.primary, colors.success, investmentTotal, savingsAccountTotal, t],
+    [colors.financialInvested, colors.financialGoal, investmentTotal, savingsAccountTotal, t],
   );
 
   const accountAccentPalette = useMemo(
@@ -811,6 +826,66 @@ export default function DashboardScreen() {
         </View>
       </View>
 
+      {pendingCaptureCount > 0 ? (
+        <Pressable
+          accessibilityRole="link"
+          onPress={() => router.push('/(protected)/notification-inbox')}
+          style={({ pressed }) => [styles.reviewBanner, { backgroundColor: colors.warningSoft }, pressed && { opacity: 0.85 }]}
+        >
+          <Ionicons name="notifications-outline" size={18} color={colors.warning} />
+          <Text style={[styles.reviewBannerText, { color: colors.warning }]}>{t('transactions.toReview', { count: pendingCaptureCount })}</Text>
+          <Ionicons name="chevron-forward" size={16} color={colors.warning} />
+        </Pressable>
+      ) : null}
+
+      <Card>
+        <Section title={t('budget.plannedItems.thisMonth')}>
+          <View style={styles.monthRow}>
+            <View style={styles.monthCell}>
+              <Text style={[styles.monthLabel, { color: colors.textSecondary }]}>{t('transactions.summary.income')}</Text>
+              <Amount value={monthSummary?.income_total ?? 0} tone="income" size="title" />
+            </View>
+            <View style={styles.monthCell}>
+              <Text style={[styles.monthLabel, { color: colors.textSecondary }]}>{t('transactions.summary.expense')}</Text>
+              <Amount value={monthSummary?.expense_total ?? 0} tone="expense" size="title" />
+            </View>
+            <View style={styles.monthCell}>
+              <Text style={[styles.monthLabel, { color: colors.textSecondary }]}>{t('transactions.summary.net')}</Text>
+              <Amount value={(monthSummary?.income_total ?? 0) - (monthSummary?.expense_total ?? 0)} size="title" />
+            </View>
+          </View>
+        </Section>
+      </Card>
+
+      {latestMovements.length > 0 ? (
+        <Card>
+          <Section title={t('transactions.latestTitle')}>
+            {latestMovements.map((item) => {
+              const kind = resolveMovementKind(item);
+              return (
+                <Pressable
+                  key={item.id}
+                  accessibilityRole="link"
+                  // Transfer legs have no edit link of their own yet; they open the list.
+                  onPress={() =>
+                    kind === 'transfer'
+                      ? router.push('/(protected)/(tabs)/transactions')
+                      : router.push({ pathname: '/(protected)/transactions/[id]', params: { id: item.id } })
+                  }
+                  style={({ pressed }) => [styles.latestRow, { borderColor: colors.border }, pressed && { opacity: 0.85 }]}
+                >
+                  <View style={styles.latestCopy}>
+                    <Text numberOfLines={1} style={[styles.latestTitle, { color: colors.text }]}>{item.title}</Text>
+                    <Text style={[styles.monthLabel, { color: colors.textSecondary }]}>{formatDate(item.transaction_date)}</Text>
+                  </View>
+                  <Amount value={item.amount} tone={kind} />
+                </Pressable>
+              );
+            })}
+          </Section>
+        </Card>
+      ) : null}
+
       {/* On desktop the network diagram has a lot of empty space around it
           (it's capped at a square ~460px), so the 5 metric cards move into
           a rail beside it instead of a full-width row underneath — better
@@ -982,6 +1057,14 @@ export default function DashboardScreen() {
 }
 
 const styles = StyleSheet.create({
+  reviewBanner: { flexDirection: 'row', alignItems: 'center', gap: spacing(3), minHeight: 52, paddingHorizontal: spacing(4), borderRadius: 16 },
+  reviewBannerText: { flex: 1, fontSize: 14, fontWeight: '600' },
+  monthRow: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing(5) },
+  monthCell: { gap: spacing(1), minWidth: 96 },
+  monthLabel: { fontSize: 13 },
+  latestRow: { flexDirection: 'row', alignItems: 'center', gap: spacing(3), minHeight: 56, borderBottomWidth: StyleSheet.hairlineWidth },
+  latestCopy: { flex: 1, minWidth: 0, gap: 2 },
+  latestTitle: { fontSize: 15, fontWeight: '500' },
   heroCard: {
     width: '100%',
     alignSelf: 'stretch',

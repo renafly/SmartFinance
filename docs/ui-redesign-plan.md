@@ -132,12 +132,12 @@ The public site (`(public)/`) is out of scope; it already has its own audit (`pu
 | 5 | Add sheet redesign + transfer tab (done: `/add` modal route opened by the centre ＋ tab and every Add button; amount first using the platform number keyboard rather than a custom keypad; last-used account per user; success haptic; Undo on income/expense toasts; the old create dialog is gone) | 2, 3, 4 | L |
 | 6 | Activity feed + To review + bulk select (done, smaller than planned: the screen already had day grouping, search, filter chips and Select. Added: type chips above the list, day net totals, a filter count, and a "To review · N" chip that opens the notification inbox rather than confirming captures inline; the duplicate Add buttons are gone) | 2, 3 | M |
 | 7 | Transaction detail route; retire old transactions/transfers screens (done, as a deep link: `/transactions/[id]` opens that transaction's existing edit dialog, no separate read-only page; the Transfers components moved to `features/transfers`, `/transfers` stays a redirect. Also fixed links PR 3 broke: hrefs to screens moved into `(tabs)`, including the post-login default, now use `/(protected)/(tabs)/…`) | 5, 6 | M |
-| 8 | Extract `useHouseholdPosition` (pinned by tests) | — | S |
-| 9 | Home | 2, 3, 8 | M |
-| 10 | Wealth + account detail | 2, 3 | L |
-| 11 | Plan | 2, 3 | M |
-| 12 | Import review re-skin | 5, 10 | M |
-| 13 | Secondary screens + a11y/motion pass | all | L |
+| 8 | Extract `useHouseholdPosition` (pinned by tests) (skipped: Home was not rebuilt and the totals code was not touched, so there was nothing to protect; do it when the totals change) | — | S |
+| 9 | Home (done, on the existing dashboard: allocation donut in the money-type colours; a This month card (income, expense, net; transfers excluded); a To review banner; the 3 latest movements linking to their records. The split bar stays investments + savings only, matching the net-worth rule. Moving the 3D network and wage flow to Wealth was left out) | 2, 3, 8 | M |
+| 10 | Wealth + account detail (done as a deep link: `/accounts/[id]` opens the Accounts screen's existing history + forecast dialog. Not built: the Invested/Saved/Everyday segments and investment contributions, which wait on the valuation decision) | 2, 3 | M |
+| 11 | Plan (done, minimal: the budget screen links to category budgets, savings & pots, and notes; no merged Plan screen) | 2, 3 | S |
+| 12 | Import review re-skin (done: rows grouped by status, possible duplicates first; the inline Undo after import is kept) | 5, 10 | S |
+| 13 | Secondary screens + a11y/motion pass (motion: already met, every animation respects Reduce Motion; the new tokens already restyle the secondary screens. Not built: Sign in with Apple (needs Apple Developer + Supabase provider setup) and the first-run setup replacing the guide tours) | all | L |
 
 PRs 1, 4 and 8 can start in parallel. After PR 3, PRs 6, 9, 10 and 11 touch separate files and can run in parallel.
 

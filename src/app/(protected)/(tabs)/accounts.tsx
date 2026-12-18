@@ -1,3 +1,4 @@
+import { useLocalSearchParams } from "expo-router";
 import { useCallback, useMemo, useState } from "react";
 import { Platform, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { useTranslation } from "react-i18next";
@@ -80,6 +81,10 @@ export default function AccountsScreen() {
   const [menuAccount, setMenuAccount] = useState<EditMode | null>(null);
   const [accountHistory, setAccountHistory] = useState<AccountHistoryMode | null>(null);
   const [accountHistoryTab, setAccountHistoryTab] = useState<"history" | "forecast">("history");
+  // `?account=<id>` (from /accounts/[id]) opens that account's history once
+  // the accounts have loaded. Adjusted during render, once per id.
+  const { account: requestedAccountId } = useLocalSearchParams<{ account?: string }>();
+  const [handledAccountId, setHandledAccountId] = useState<string | undefined>(undefined);
   const [accountForecastPeriod, setAccountForecastPeriod] = useState<ForecastPeriodMonths>(DEFAULT_FORECAST_PERIOD_MONTHS);
   const [accountForecastViewMode, setAccountForecastViewMode] = useState<ForecastViewMode>("monthly");
   const [editAccount, setEditAccount] = useState<{
@@ -106,6 +111,14 @@ export default function AccountsScreen() {
     () => (accountsQuery.data ?? []) as any[],
     [accountsQuery.data],
   );
+  if (requestedAccountId && handledAccountId !== requestedAccountId && accountsQuery.data) {
+    setHandledAccountId(requestedAccountId);
+    const linked = accounts.find((account) => account.id === requestedAccountId);
+    if (linked) {
+      setAccountHistory({ id: linked.id, name: linked.name });
+      setAccountHistoryTab("history");
+    }
+  }
   const members = (membersQuery.data ?? []).filter((member) => member.status === "accepted");
   const currentUserLabel = profile?.full_name?.trim() || profile?.email?.trim() || t("settings.you");
   const memberLabelMap = new Map(members.map((member) => [member.userId, member.fullName?.trim() || member.email || member.userId]));
