@@ -28,6 +28,8 @@
     "dismissTitle": "Dismiss notifications?",
     "dismissMessage_one": "Remove 1 notification from the inbox? This can't be undone.",
     "dismissMessage_other": "Remove {{count}} notifications from the inbox? This can't be undone.",
+    "promptTitle": "Read bank notifications?",
+    "notNow": "Not now",
     "reviewAlert": "Movements to review: {{count}}",
     "category": "Category",
     "noCategory": "No category",

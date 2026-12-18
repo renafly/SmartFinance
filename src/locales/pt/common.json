@@ -28,6 +28,8 @@
     "dismissTitle": "Descartar notificações?",
     "dismissMessage_one": "Remover 1 notificação da caixa? Não é possível anular.",
     "dismissMessage_other": "Remover {{count}} notificações da caixa? Não é possível anular.",
+    "promptTitle": "Ler as notificações do banco?",
+    "notNow": "Agora não",
     "reviewAlert": "Movimentos para rever: {{count}}",
     "category": "Categoria",
     "noCategory": "Sem categoria",
