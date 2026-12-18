@@ -12,6 +12,8 @@ import { displayCurrency } from "@/shared/lib/mask-currency";
 import { usePrivacyStore } from "@/stores/privacyStore";
 
 import { Amount } from "@/components/amount";
+import { DashboardNetworkCard } from "@/features/dashboard/components/dashboard-network-card";
+import { WageFlowCard } from "@/features/financial-insights/components/wage-flow-card";
 import { Page, Section, Field, Button, formatCurrency } from "@/components/migrated-page";
 import { DialogBackdrop } from "@/components/dialog-backdrop";
 import { Badge, EmptyState, Table, TableCell, TableRow } from "@/components/data-surface";
@@ -777,6 +779,10 @@ export default function AccountsScreen() {
           sharedLabel={t("dashboard.shared")}
         />
       </Section>
+
+      <DashboardNetworkCard />
+
+      <WageFlowCard />
 
       <DialogBackdrop visible={createDialogOpen} onClose={() => setCreateDialogOpen(false)}>
           <View style={styles.modalCard}>
