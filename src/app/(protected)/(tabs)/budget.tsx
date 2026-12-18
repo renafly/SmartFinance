@@ -7,6 +7,7 @@ import { Ionicons } from '@expo/vector-icons';
 import Animated, { FadeInDown } from 'react-native-reanimated';
 
 import { router } from 'expo-router';
+import { getLocalCalendarDate } from '@/features/transactions/utils/transaction-create-form';
 import { Page, Card, Section, Button, formatCurrency } from '@/components/migrated-page';
 import { MonthSwitcher } from '@/components/month-switcher';
 import { useTheme } from '@/theme/ThemeProvider';
@@ -164,7 +165,8 @@ export default function BudgetScreen() {
   }, [accountCategoriesQuery.data, expenseCategoriesQuery.data]);
 
   // ---- Month ----
-  const [month, setMonth] = useState(new Date().toISOString().slice(0, 7));
+  // Local month: toISOString() is UTC, which is still last month just after local midnight east of UTC.
+  const [month, setMonth] = useState(() => getLocalCalendarDate().slice(0, 7));
   const normalizedMonth = monthKey(month);
   const monthLabel = useMemo(() => {
     const [year, monthNumber] = normalizedMonth.split('-').map(Number);

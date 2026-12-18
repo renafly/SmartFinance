@@ -101,6 +101,7 @@ export function RecurringTransferCreateForm({
     profile?.id &&
     draft.sourceAccountId &&
     draft.destination &&
+    draft.destination.id !== draft.sourceAccountId &&
     draft.title.trim() &&
     Number.isFinite(movementAmount(draft)) &&
     movementAmount(draft) > 0 &&
@@ -275,7 +276,7 @@ export function TransfersContent({
       Number.isFinite(amount) &&
       amount > 0 &&
       /^\d{4}-\d{2}-\d{2}$/.test(value.nextRun) &&
-      (!requiredDestination || value.destination) &&
+      (!requiredDestination || (value.destination && value.destination.id !== value.sourceAccountId)) &&
       isEndConditionValid(value),
     );
   }

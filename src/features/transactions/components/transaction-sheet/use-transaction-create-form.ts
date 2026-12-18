@@ -177,11 +177,14 @@ export function useTransactionCreateForm({ firstAccountId }: { firstAccountId: s
   // reimbursement can be partial or exceed the expense -- reusing
   // validateAllocations with minAllocations: 1 plus the payer-name check,
   // see validateReimbursementAllocations.
-  const parsedReimbursementTarget = Number(reimbursementTargetAmount.replace(",", "."));
+  const parsedReimbursementTarget = parseAmountInput(reimbursementTargetAmount);
+  // An unreadable total (e.g. "1,000.50") must block saving, not skip validation.
   const reimbursementValidationErrors = useMemo(
     () =>
-      reimbursementEnabled && type === "expense" && Number.isFinite(parsedReimbursementTarget)
-        ? validateReimbursementAllocations(parsedReimbursementTarget, reimbursementRowsForAccount)
+      reimbursementEnabled && type === "expense"
+        ? Number.isFinite(parsedReimbursementTarget)
+          ? validateReimbursementAllocations(parsedReimbursementTarget, reimbursementRowsForAccount)
+          : ["invalid_total"]
         : [],
     [reimbursementEnabled, type, parsedReimbursementTarget, reimbursementRowsForAccount],
   );

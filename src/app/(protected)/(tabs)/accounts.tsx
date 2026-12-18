@@ -125,7 +125,8 @@ export default function AccountsScreen() {
   }
   const members = (membersQuery.data ?? []).filter((member) => member.status === "accepted");
   const currentUserLabel = profile?.full_name?.trim() || profile?.email?.trim() || t("settings.you");
-  const memberLabelMap = new Map(members.map((member) => [member.userId, member.fullName?.trim() || member.email || member.userId]));
+  // Every member, not only accepted ones: an owner who left still owns their accounts.
+  const memberLabelMap = new Map((membersQuery.data ?? []).map((member) => [member.userId, member.fullName?.trim() || member.email || member.userId]));
   const householdName = (householdsQuery.data ?? []).find((item: any) => item.id === householdId)?.name?.trim() || t("settings.currentHouseholdLabel");
   const getOwnerLabel = (ownerProfileId?: string | null) => (ownerProfileId === profile?.id ? currentUserLabel : (memberLabelMap.get(ownerProfileId ?? "") ?? t("dashboard.shared", { defaultValue: householdName })));
   const getAccountTypeIcon = (accountType: (typeof accountTypes)[number]) => {
@@ -877,9 +878,10 @@ export default function AccountsScreen() {
                 // state instead of always archiving (which used to make the
                 // "Unarchive" menu item silently re-archive the account).
                 const mutation = account.is_archived ? unarchiveAccount : archiveAccount;
-                void mutation.mutateAsync({ id: account.id }).then(() => {
-                  show(account.is_archived ? t("accounts.unarchiveSuccess") : t("accounts.archiveSuccess"));
-                });
+                void mutation.mutateAsync({ id: account.id }).then(
+                  () => show(account.is_archived ? t("accounts.unarchiveSuccess") : t("accounts.archiveSuccess")),
+                  (error) => show(error instanceof Error ? error.message : t("unknownError")),
+                );
                 setMenuAccount(null);
               }}
               style={({ pressed }) => [styles.menuItem, pressed && styles.pressed]}
@@ -890,9 +892,10 @@ export default function AccountsScreen() {
             <Pressable
               onPress={() => {
                 if (!menuAccount) return;
-                void deleteAccount.mutateAsync(menuAccount.id).then(() => {
-                  show(t("accounts.deleteSuccess"));
-                });
+                void deleteAccount.mutateAsync(menuAccount.id).then(
+                  () => show(t("accounts.deleteSuccess")),
+                  (error) => show(error instanceof Error ? error.message : t("unknownError")),
+                );
                 setMenuAccount(null);
               }}
               style={({ pressed }) => [styles.menuItemDanger, pressed && styles.pressed]}

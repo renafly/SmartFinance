@@ -932,9 +932,10 @@ export default function TransactionsScreen() {
         ? t("transactions.filters.transfer")
         : t("transactions.uncategorized");
     }
-    const category = (categories as any[]).find((c) => c.id === item.category.id);
+    // All types: `categories` is filtered to the edit dialog's type, which would miss income/transfer rows.
+    const category = (allCategories as any[]).find((c) => c.id === item.category.id);
     const parent = category?.parent_id
-      ? (categories as any[]).find((c) => c.id === category.parent_id)
+      ? (allCategories as any[]).find((c) => c.id === category.parent_id)
       : null;
     // `categories` (useCategories) is already localized; the joined
     // item.category name is the raw database value, so translate it too.

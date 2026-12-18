@@ -175,4 +175,13 @@ describe('useTransactionCreateForm', () => {
     });
     expect(mockRemember).not.toHaveBeenCalled();
   });
+
+  it('blocks saving when the reimbursement total cannot be read', async () => {
+    const { result } = await openFilledForm();
+    await act(async () => {
+      result.current.setReimbursementEnabled(true);
+      result.current.setReimbursementTargetAmount('1,000.50');
+    });
+    expect(result.current.canCreateMovement).toBe(false);
+  });
 });
