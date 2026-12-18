@@ -30,6 +30,7 @@ import type { AllocationSegment } from '../../../features/dashboard/types';
 
 
 import { useDashboardData } from '@/features/dashboard/hooks/useDashboardData';
+import { FirstRunCard } from '@/features/onboarding/first-run-card';
 function formatSignedCurrency(value: number) {
   return `${value > 0 ? '+' : ''}${formatCurrency(value)}`;
 }
@@ -157,6 +158,8 @@ export default function DashboardScreen() {
         )
       }
     >
+      {accountsQuery.data?.length === 0 ? <FirstRunCard /> : null}
+
       <View style={[styles.heroCard, { backgroundColor: colors.surface, borderColor: colors.border, flexDirection: responsive.isPhone ? 'column' : 'row', padding: responsive.isPhone ? spacing(4) : spacing(5) }]}>
         <View style={styles.heroCopy}>
           <Badge label={t('dashboard.netWorthScope')} tone="primary" />
@@ -255,13 +258,13 @@ export default function DashboardScreen() {
               const kind = resolveMovementKind(item);
               return (
                 <Pressable
-                  key={item.id}
+                  key={item.movement_id}
                   accessibilityRole="link"
                   // Transfer legs have no edit link of their own yet; they open the list.
                   onPress={() =>
                     kind === 'transfer'
                       ? router.push('/(protected)/(tabs)/transactions')
-                      : router.push({ pathname: '/(protected)/transactions/[id]', params: { id: item.id } })
+                      : router.push({ pathname: '/(protected)/transactions/[id]', params: { id: item.transaction_id } })
                   }
                   style={({ pressed }) => [styles.latestRow, { borderColor: colors.border }, pressed && { opacity: 0.85 }]}
                 >

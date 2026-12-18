@@ -10,7 +10,8 @@
     "ios": {
       "bundleIdentifier": "com.kintally",
       "icon": "./assets/expo.icon",
-      "buildNumber": "1"
+      "buildNumber": "1",
+      "usesAppleSignIn": true
     },
     "android": {
       "adaptiveIcon": {
@@ -46,7 +47,8 @@
         {
           "defaultChannel": "default"
         }
-      ]
+      ],
+      "expo-apple-authentication"
     ],
     "experiments": {
       "typedRoutes": true,

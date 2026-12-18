@@ -2483,6 +2483,8 @@
     "loginDescription": "O Google inicia a sua sessão através do Supabase, para a aplicação carregar os seus dados.",
     "continueWith": "Continuar com",
     "continueWithGoogle": "Continuar com Google",
+    "appleSignInErrorTitle": "Não foi possível entrar com a Apple",
+    "appleSignInErrorMessage": "Tente novamente ou continue com a Google.",
     "googleSignInErrorTitle": "Início de sessão Google indisponível",
     "googleSignInErrorMessage": "Tente novamente daqui a pouco.",
     "completingGoogleSignIn": "A concluir o início de sessão com Google...",
@@ -2591,5 +2593,28 @@
     "deleteItem": "Eliminar {{name}}",
     "showItem": "Mostrar {{name}}",
     "hideItem": "Ocultar {{name}}"
+  },
+  "investments": {
+    "title": "Investimentos",
+    "subtitle": "Dinheiro investido, o último valor registado e o retorno.",
+    "putIn": "Investido",
+    "value": "Valor",
+    "valueAsOf": "Valor em {{date}}",
+    "noValue": "Ainda sem valor",
+    "return": "Retorno",
+    "updateValue": "Atualizar valor",
+    "valueHint": "Quanto vale a conta hoje, segundo a sua corretora.",
+    "currentValue": "Valor atual",
+    "saveValue": "Guardar valor",
+    "saved": "Valor guardado"
+  },
+  "firstRun": {
+    "title": "Vamos configurar o Kintally",
+    "subtitle": "Dois passos e o dinheiro da sua casa fica num só lugar.",
+    "done": "Feito",
+    "householdDone": "Casa criada",
+    "addAccount": "Adicione a conta que mais usa",
+    "addAccountHint": "Com o saldo de hoje. Depois pode importar os extratos ou registar o que entra e sai.",
+    "addAccountAction": "Adicionar conta"
   }
 }

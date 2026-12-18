@@ -2483,6 +2483,8 @@
     "loginDescription": "Google signs you in through Supabase so the app can load your session.",
     "continueWith": "Continue with",
     "continueWithGoogle": "Continue with Google",
+    "appleSignInErrorTitle": "Couldn't sign in with Apple",
+    "appleSignInErrorMessage": "Please try again, or continue with Google.",
     "googleSignInErrorTitle": "Google sign-in unavailable",
     "googleSignInErrorMessage": "Please try again in a moment.",
     "completingGoogleSignIn": "Completing your Google sign-in...",
@@ -2591,5 +2593,28 @@
     "deleteItem": "Delete {{name}}",
     "showItem": "Show {{name}}",
     "hideItem": "Hide {{name}}"
+  },
+  "investments": {
+    "title": "Investments",
+    "subtitle": "Money put in, the latest value you recorded, and the return.",
+    "putIn": "Put in",
+    "value": "Value",
+    "valueAsOf": "Value on {{date}}",
+    "noValue": "No value yet",
+    "return": "Return",
+    "updateValue": "Update value",
+    "valueHint": "What the account is worth today, as shown by your broker.",
+    "currentValue": "Current value",
+    "saveValue": "Save value",
+    "saved": "Value saved"
+  },
+  "firstRun": {
+    "title": "Let's set up Kintally",
+    "subtitle": "Two steps and your household's money is in one place.",
+    "done": "Done",
+    "householdDone": "Household created",
+    "addAccount": "Add the account you use most",
+    "addAccountHint": "With its balance today. Once it exists you can import its statements or record what comes in and goes out.",
+    "addAccountAction": "Add account"
   }
 }

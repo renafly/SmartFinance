@@ -12,6 +12,7 @@ import { displayCurrency } from "@/shared/lib/mask-currency";
 import { usePrivacyStore } from "@/stores/privacyStore";
 
 import { Amount } from "@/components/amount";
+import { InvestmentsCard } from "@/features/accounts/components/investments-card";
 import { DashboardNetworkCard } from "@/features/dashboard/components/dashboard-network-card";
 import { WageFlowCard } from "@/features/financial-insights/components/wage-flow-card";
 import { Page, Section, Field, Button, formatCurrency } from "@/components/migrated-page";
@@ -85,7 +86,8 @@ export default function AccountsScreen() {
   const [accountHistoryTab, setAccountHistoryTab] = useState<"history" | "forecast">("history");
   // `?account=<id>` (from /accounts/[id]) opens that account's history once
   // the accounts have loaded. Adjusted during render, once per id.
-  const { account: requestedAccountId } = useLocalSearchParams<{ account?: string }>();
+  const { account: requestedAccountId, create: requestedCreate } = useLocalSearchParams<{ account?: string; create?: string }>();
+  const [handledCreate, setHandledCreate] = useState(false);
   const [handledAccountId, setHandledAccountId] = useState<string | undefined>(undefined);
   const [accountForecastPeriod, setAccountForecastPeriod] = useState<ForecastPeriodMonths>(DEFAULT_FORECAST_PERIOD_MONTHS);
   const [accountForecastViewMode, setAccountForecastViewMode] = useState<ForecastViewMode>("monthly");
@@ -414,6 +416,11 @@ export default function AccountsScreen() {
     setOwnerProfileId(profile?.id ?? "");
     setCreateDialogOpen(true);
   }
+  // `?create=1` (from the first-run card on Home) opens the create dialog once.
+  if (requestedCreate === "1" && !handledCreate) {
+    setHandledCreate(true);
+    openCreateDialog();
+  }
 
   function resetFilters() {
     setOwnerFilter("all");
@@ -692,18 +699,20 @@ export default function AccountsScreen() {
                       const isArchived = Boolean(account.is_archived);
 
                       return (
-                        <TableRow
-                          key={account.id}
-                          onPress={() => {
-                            setAccountHistory({
-                              id: account.id,
-                              name: account.name,
-                            });
-                            setAccountHistoryTab("history");
-                          }}
-                        >
+                        <TableRow key={account.id}>
                           <TableCell flex={1.6}>
-                            <View style={styles.accountIdentity}>
+                            {/* The name opens the history; a pressable row would nest the menu button inside another button. */}
+                            <Pressable
+                              accessibilityRole="button"
+                              onPress={() => {
+                                setAccountHistory({
+                                  id: account.id,
+                                  name: account.name,
+                                });
+                                setAccountHistoryTab("history");
+                              }}
+                              style={({ pressed }) => [styles.accountIdentity, pressed && styles.pressed]}
+                            >
                               <View
                                 style={{
                                   flexDirection: "row",
@@ -718,7 +727,7 @@ export default function AccountsScreen() {
                                 </View>
                               </View>
                               {isArchived ? <Badge label={t("accounts.archived")} tone="neutral" /> : null}
-                            </View>
+                            </Pressable>
                           </TableCell>
                           <TableCell flex={1}>
                             <Badge
@@ -779,6 +788,8 @@ export default function AccountsScreen() {
           sharedLabel={t("dashboard.shared")}
         />
       </Section>
+
+      <InvestmentsCard accounts={accounts} />
 
       <DashboardNetworkCard />
 
