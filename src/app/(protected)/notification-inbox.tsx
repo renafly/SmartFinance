@@ -19,6 +19,8 @@ import type { PendingCapture } from '@/features/notification-capture/types';
 import { TagPicker } from '@/features/tags/components/tag-picker';
 import { ImportPreviewRowItem } from '@/features/transaction-import/components/ImportPreviewRowItem';
 import { importErrorCode } from '@/features/transaction-import/hooks/useStatementImport';
+import { defaultSelectedRows, defaultTransferChoice } from '@/features/transaction-import/transfer-choice';
+import type { TransferChoice } from '@/features/transaction-import/types';
 import { useAuth } from '@/providers/AuthProvider';
 import { useDialog } from '@/providers/ModalProvider';
 import { spacing } from '@/theme/spacing';
@@ -57,6 +59,8 @@ export function Inbox() {
   );
   const inbox = useNotificationInbox({ householdId: householdId ?? '', userId: profile?.id ?? '', accounts });
   const [picked, setPicked] = useState<Record<string, boolean>>({});
+  // Transfer decisions by notification id; absent means the row's default.
+  const [transferChoices, setTransferChoices] = useState<Record<string, TransferChoice>>({});
   const [result, setResult] = useState<
     { batchId: string; imported: number; ids: string[]; taggedTransactionIds: string[]; tagsFailed: boolean; undone: boolean } | null
   >(null);
@@ -163,8 +167,10 @@ export function Inbox() {
       {inbox.inbox.groups.map((group) => {
         const isSelected = (index: number) => {
           const row = group.rows[index];
-          return !LOCKED.includes(row.status) && (picked[group.items[index].id] ?? row.status === 'ready');
+          return !LOCKED.includes(row.status) && (picked[group.items[index].id] ?? defaultSelectedRows([row]).size > 0);
         };
+        const choiceFor = (index: number) => transferChoices[group.items[index].id] ?? defaultTransferChoice(group.rows[index]);
+        const otherAccounts = accounts.filter((account) => account.id !== group.accountId).map((account) => ({ id: account.id, name: account.name }));
         const selectedIds = group.items.filter((_, index) => isSelected(index)).map((item) => item.id);
         // Rows that can never be imported (already imported, other currency) are cleared with the selection.
         const dismissIds = group.items.filter((_, index) => isSelected(index) || LOCKED.includes(group.rows[index].status)).map((item) => item.id);
@@ -178,6 +184,15 @@ export function Inbox() {
                     selected={isSelected(index)}
                     onToggle={() => setPicked({ ...picked, [group.items[index].id]: !isSelected(index) })}
                     investmentAccountName={null}
+                    transfer={{
+                      choice: choiceFor(index),
+                      accounts: otherAccounts,
+                      onChange: (choice) => {
+                        setTransferChoices({ ...transferChoices, [group.items[index].id]: choice });
+                        // Deciding that a row is a transfer means importing it.
+                        if (choice.kind !== 'none') setPicked({ ...picked, [group.items[index].id]: true });
+                      },
+                    }}
                   />
                   {!LOCKED.includes(row.status) ? (
                     <RowReview
@@ -200,7 +215,13 @@ export function Inbox() {
                   label={t('notificationInbox.confirm', { count: selectedIds.length })}
                   disabled={selectedIds.length === 0 || inbox.isConfirming}
                   onPress={() => void run(async () => {
-                    const done = await inbox.confirm({ accountId: group.accountId, ids: selectedIds });
+                    const choices = new Map(
+                      group.items.flatMap((item, index) => {
+                        const choice = transferChoices[item.id];
+                        return choice ? [[group.rows[index].sourceRow, choice] as const] : [];
+                      }),
+                    );
+                    const done = await inbox.confirm({ accountId: group.accountId, ids: selectedIds, transferChoices: choices });
                     setResult({ ...done, undone: false });
                   })}
                 />

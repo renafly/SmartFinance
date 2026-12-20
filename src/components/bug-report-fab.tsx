@@ -21,16 +21,13 @@ import { spacing } from "@/theme/spacing";
  * only a faster entry point (one tap, `kind=bug` preselected), not a
  * second bug-report mechanism.
  *
- * Positioning is route-aware because this app already has two screens with
- * their own fixed bottom overlay (found by grepping for `overlay=`, the
- * prop `Page` uses for a per-screen bottom-right FAB or full-width bottom
- * bar -- see the comment on `PrivacyToggle` in migrated-page.tsx, which
- * hit this same conflict and solved it by moving to top-right instead):
- *  - /replenishments renders a *full-width* bottom action bar (buttons
- *    that can wrap to multiple rows), whose height isn't knowable from
- *    source alone -- there's no safe fixed offset that's guaranteed to
- *    clear it, so this FAB simply doesn't render there. The avatar menu
- *    still reaches Feedback.
+ * Positioning is route-aware because a screen can have its own fixed
+ * bottom overlay (`overlay=`, the prop `Page` uses for a per-screen
+ * bottom-right FAB or full-width bottom bar -- see the comment on
+ * `PrivacyToggle` in migrated-page.tsx). A full-width bar's height isn't
+ * knowable from source alone, so the FAB doesn't render on such routes; the
+ * avatar menu still reaches Feedback. None has one today (the replenishment
+ * wizard that did was retired).
  * If a future screen adds its own `overlay`, add it to
  * FULL_WIDTH_BOTTOM_BAR_ROUTES below rather than guessing a taller offset.
  *
@@ -48,7 +45,7 @@ import { spacing } from "@/theme/spacing";
  */
 const HIDDEN_ROUTES = ["/feedback"];
 const TAB_ROUTES = ["/transactions", "/accounts", "/budget"];
-const FULL_WIDTH_BOTTOM_BAR_ROUTES = ["/replenishments"];
+const FULL_WIDTH_BOTTOM_BAR_ROUTES: string[] = [];
 
 /** Whether the FAB shows on this route. "/" (the dashboard tab) needs an exact match. */
 export function shouldShowBugReportFab(pathname: string | null | undefined) {

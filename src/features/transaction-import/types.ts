@@ -21,7 +21,32 @@ export type ImportTransactionCandidate = {
   /** ETF buy/sell: imported as a transfer to/from the chosen investment account. */
   investment: boolean;
   sourceFingerprint: string;
+  /** Own-account transfer: an existing plain row on another account becomes the other leg. */
+  pairTransactionId?: string | null;
+  /** Own-account transfer: the other leg is created on this account (or is the paired row's account). */
+  counterpartAccountId?: string | null;
 };
+
+/**
+ * The other half of an own-account transfer found for a row: an existing plain transaction on
+ * another account (transactionId), or another pending notification (captureId). High confidence
+ * means one match plus a transfer-like title or the account holder's name; otherwise possible.
+ */
+export type TransferMatch = {
+  accountId: string;
+  title: string;
+  date: string;
+  amount: number;
+  confidence: 'high' | 'possible';
+  transactionId: string | null;
+  captureId: string | null;
+};
+
+/** What the reviewer decided for a row: pair with the match, create the other leg on an account, or not a transfer. */
+export type TransferChoice =
+  | { kind: 'pair'; transactionId: string; accountId: string }
+  | { kind: 'new'; accountId: string }
+  | { kind: 'none' };
 
 export type ExistingTransactionMatch = {
   id: string;
@@ -39,13 +64,16 @@ export type MatchedTransaction = { id: string; title: string; date: string; amou
 
 export type ImportPreviewRow = {
   sourceRow: number;
-  status: 'ready' | 'invalid' | 'exact_duplicate' | 'probable_duplicate' | 'reposition' | 'own_transfer';
+  /** transfer_counterpart: another pending notification already covers this row as the other leg of a transfer. */
+  status: 'ready' | 'invalid' | 'exact_duplicate' | 'probable_duplicate' | 'reposition' | 'own_transfer' | 'transfer_counterpart';
   candidate: ImportTransactionCandidate | null;
   errors: string[];
   duplicateTransactionId: string | null;
   duplicateSourceRow: number | null;
   matchedTransaction: MatchedTransaction | null;
   matchedReposition: ExpectedReposition | null;
+  /** Set only when a likely other leg was found (absent otherwise). */
+  transferMatch?: TransferMatch;
 };
 
 export type ImportPreview = {

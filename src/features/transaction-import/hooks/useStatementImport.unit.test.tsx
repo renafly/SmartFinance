@@ -11,10 +11,14 @@ jest.mock('@/repositories/transaction-import.repository', () => ({
   transactionImportRepository: {
     listDuplicateCandidates: jest.fn(async () => ({ data: [], error: null })),
     listRepositionRuns: jest.fn(async () => ({ data: [], error: null })),
+    listTransferCounterparts: jest.fn(async () => ({ data: [], error: null })),
     createBatch: jest.fn(),
     importRows: jest.fn(),
     rollbackBatch: jest.fn(),
   },
+}));
+jest.mock('@/repositories/transaction-automation.repository', () => ({
+  transactionAutomationRepository: { listActiveRules: jest.fn(async () => ({ data: [], error: null })) },
 }));
 jest.mock('@/repositories', () => ({
   repositories: {

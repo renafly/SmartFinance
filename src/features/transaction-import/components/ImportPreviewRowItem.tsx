@@ -9,7 +9,9 @@ import { spacing } from '@/theme/spacing';
 import { useTheme } from '@/theme/ThemeProvider';
 import { typography } from '@/theme/typography';
 
+import { hasTransferHint } from '../preview';
 import type { ImportPreviewRow } from '../types';
+import { TransferChoiceLine, type TransferChoiceProps } from './TransferChoiceLine';
 
 const LOCKED = new Set<ImportPreviewRow['status']>(['exact_duplicate', 'reposition', 'invalid']);
 
@@ -19,10 +21,12 @@ type Props = {
   onToggle: () => void;
   /** Name of the chosen investment account, shown on ETF rows. */
   investmentAccountName: string | null;
+  /** Own-account transfer decision for this row; omit where the screen offers none. */
+  transfer?: TransferChoiceProps;
 };
 
 /** One statement row in the import preview: checkbox, date, title, kind, amount, status and why. */
-export function ImportPreviewRowItem({ row, selected, onToggle, investmentAccountName }: Props) {
+export function ImportPreviewRowItem({ row, selected, onToggle, investmentAccountName, transfer }: Props) {
   const { t } = useTranslation('common');
   const { colors } = useTheme();
   const hideValues = usePrivacyStore((state) => state.hideValues);
@@ -32,15 +36,19 @@ export function ImportPreviewRowItem({ row, selected, onToggle, investmentAccoun
   const status = t(`statementImport.status.${row.status}`);
   const amount = candidate ? displayCurrency(formatCurrency(candidate.amount), hideValues) : '';
 
-  const account = investmentAccountName ?? t('statementImport.kind.anInvestmentAccount');
+  const transferAccountId = transfer?.choice && transfer.choice.kind !== 'none' ? transfer.choice.accountId : null;
+  const asTransfer = !!candidate && (candidate.investment || !!transferAccountId);
+  const account = candidate?.investment
+    ? investmentAccountName ?? t('statementImport.kind.anInvestmentAccount')
+    : transfer?.accounts.find((a) => a.id === transferAccountId)?.name ?? '';
   const kind = !candidate
     ? null
-    : candidate.investment
+    : asTransfer
       ? t(candidate.type === 'income' ? 'statementImport.kind.transferFrom' : 'statementImport.kind.transferTo', { account })
       : t(candidate.type === 'income' ? 'statementImport.kind.income' : 'statementImport.kind.expense');
-  // Investments are transfers: neutral colour and no sign, so they never read as income or spending.
-  const amountText = !candidate || candidate.investment ? amount : `${candidate.type === 'income' ? '+' : '−'}${amount}`;
-  const amountColor = !candidate || candidate.investment
+  // Transfers (investments included): neutral colour and no sign, so they never read as income or spending.
+  const amountText = !candidate || asTransfer ? amount : `${candidate.type === 'income' ? '+' : '−'}${amount}`;
+  const amountColor = !candidate || asTransfer
     ? colors.text
     : candidate.type === 'income' ? colors.financialPositive : colors.financialNegative;
 
@@ -86,12 +94,18 @@ export function ImportPreviewRowItem({ row, selected, onToggle, investmentAccoun
         <View style={styles.metaLine}>
           {candidate ? <Text style={[styles.meta, { color: colors.textSecondary }]}>{formatDate(candidate.transactionDate)}</Text> : null}
           {kind ? <Text style={[styles.meta, { color: colors.textSecondary }]}>{kind}</Text> : null}
-          {candidate?.categoryName ? <Text style={[styles.meta, { color: colors.textSecondary }]}>{candidate.categoryName}</Text> : null}
+          {candidate?.categoryName && !asTransfer ? <Text style={[styles.meta, { color: colors.textSecondary }]}>{candidate.categoryName}</Text> : null}
         </View>
         <View style={styles.line}>
           <Text style={[styles.badge, badgeTone]}>{status}</Text>
         </View>
         {reason ? <Text style={[styles.meta, { color: colors.textSecondary }]}>{reason}</Text> : null}
+        {transfer && candidate && !candidate.investment && !locked && (
+          row.transferMatch || row.status === 'own_transfer' || row.status === 'transfer_counterpart'
+          || (transfer.choice && transfer.choice.kind !== 'none') || hasTransferHint(candidate.title)
+        ) ? (
+          <TransferChoiceLine row={row} {...transfer} />
+        ) : null}
       </View>
     </View>
   );

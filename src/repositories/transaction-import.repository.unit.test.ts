@@ -32,7 +32,7 @@ describe('TransactionImportRepository', () => {
     await expect(repo.importRows('batch-1', [candidate], 'inv-1')).resolves.toEqual({ data: 1, error: null });
     expect(client.rpc).toHaveBeenCalledWith('import_statement_batch', {
       p_batch_id: 'batch-1',
-      p_rows: [{ source_row: 2, fingerprint: candidate.sourceFingerprint, title: 'LIDL AGRADECE', notes: null, amount: 5.07, type: 'expense', transaction_date: '2026-12-06', category_id: 'cat-1', investment: false }],
+      p_rows: [{ source_row: 2, fingerprint: candidate.sourceFingerprint, title: 'LIDL AGRADECE', notes: null, amount: 5.07, type: 'expense', transaction_date: '2026-12-06', category_id: 'cat-1', investment: false, pair_transaction_id: null, counterpart_account_id: null }],
       p_investment_account_id: 'inv-1',
     });
     expect(client.from).not.toHaveBeenCalled();

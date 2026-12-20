@@ -42,7 +42,7 @@ describe('transaction import', () => {
     });
     expect(preview.rows.map((row) => row.status)).toEqual(['exact_duplicate', 'exact_duplicate', 'probable_duplicate', 'ready', 'invalid']);
     expect(preview.rows[1].duplicateSourceRow).toBe(2);
-    expect(preview.counts).toEqual({ ready: 1, invalid: 1, exact_duplicate: 2, probable_duplicate: 1, reposition: 0, own_transfer: 0 });
+    expect(preview.counts).toEqual({ ready: 1, invalid: 1, exact_duplicate: 2, probable_duplicate: 1, reposition: 0, own_transfer: 0, transfer_counterpart: 0 });
   });
 
   test('keeps same amount/date/title on another account importable', () => {

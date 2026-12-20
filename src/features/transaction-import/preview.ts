@@ -68,7 +68,7 @@ export function buildImportPreview(input: {
 }
 
 export function countStatuses(rows: ImportPreviewRow[]): ImportPreview['counts'] {
-  const counts = { ready: 0, invalid: 0, exact_duplicate: 0, probable_duplicate: 0, reposition: 0, own_transfer: 0 };
+  const counts = { ready: 0, invalid: 0, exact_duplicate: 0, probable_duplicate: 0, reposition: 0, own_transfer: 0, transfer_counterpart: 0 };
   rows.forEach((row) => { counts[row.status] += 1; });
   return counts;
 }
@@ -77,20 +77,35 @@ function invalidRow(sourceRow: number, errors: string[]): ImportPreviewRow {
   return { sourceRow, status: 'invalid', candidate: null, errors, duplicateTransactionId: null, duplicateSourceRow: null, matchedTransaction: null, matchedReposition: null };
 }
 
+// Words a bank puts in the description of a transfer (normalised: no accents, lower case).
+const TRANSFER_HINTS = ['transferencia', 'transfer', 'trf'];
+
+/** True when the description reads like a transfer between accounts. */
+export function hasTransferHint(title: string): boolean {
+  const words = ` ${normalizeImportText(title)} `;
+  return TRANSFER_HINTS.some((hint) => words.includes(` ${hint}`));
+}
+
 /**
  * Classifies valid candidates in row order; the first matching rule wins and each existing
- * transaction / expected reposition is claimed at most once:
+ * transaction / expected reposition / transfer counterpart is claimed at most once:
  * within-file duplicate → exact duplicate → reposition → probable duplicate → own transfer → ready.
+ *
+ * Own transfer: an opposite row of the same amount on another of the household's accounts
+ * (`counterparts`, plain rows only) within 3 days. One such match plus a transfer-like title or
+ * the account holder's name is `high` (status own_transfer); anything else found is `possible`
+ * and stays ready, only carrying the suggestion. The holder's name alone still means own_transfer.
  */
 export function classifyImportCandidates(
   candidates: ImportTransactionCandidate[],
   accountId: string,
   existing: ExistingTransactionMatch[],
-  options: { expectedRepositions?: ExpectedReposition[]; accountHolder?: string } = {},
+  options: { expectedRepositions?: ExpectedReposition[]; accountHolder?: string; counterparts?: ExistingTransactionMatch[] } = {},
 ): ImportPreviewRow[] {
   const seen = new Map<string, number>();
   const claimedExisting = new Set<string>();
   const claimedRepositions = new Set<ExpectedReposition>();
+  const claimedCounterparts = new Set<string>();
   const holder = normalizeImportText(options.accountHolder ?? '');
 
   return candidates.map((candidate) => {
@@ -133,7 +148,24 @@ export function classifyImportCandidates(
       .sort((a, b) => dayGap(a.transactionDate, candidate.transactionDate) - dayGap(b.transactionDate, candidate.transactionDate) || a.id.localeCompare(b.id))[0];
     if (probable) return row('probable_duplicate', matched(probable));
 
-    if (isPlainIncome && holder.length > 0 && normalizeImportText(candidate.title).includes(holder)) return row('own_transfer');
+    const holderNamed = isPlainIncome && holder.length > 0 && normalizeImportText(candidate.title).includes(holder);
+    if (!candidate.investment) {
+      const matches = (options.counterparts ?? [])
+        .filter((e) => !claimedCounterparts.has(e.id) && e.accountId !== accountId && e.type !== candidate.type
+          && toCents(e.amount) === cents && dayGap(e.transactionDate, candidate.transactionDate) <= 3)
+        .sort((a, b) => dayGap(a.transactionDate, candidate.transactionDate) - dayGap(b.transactionDate, candidate.transactionDate) || a.id.localeCompare(b.id));
+      if (matches.length > 0) {
+        const best = matches[0];
+        const confidence = matches.length === 1 && (holderNamed || hasTransferHint(candidate.title)) ? 'high' : 'possible';
+        if (confidence === 'high') claimedCounterparts.add(best.id);
+        const transferMatch = {
+          accountId: best.accountId, title: best.title, date: calendarDate(best.transactionDate), amount: best.amount,
+          confidence, transactionId: best.id, captureId: null,
+        } as const;
+        return row(confidence === 'high' ? 'own_transfer' : 'ready', { transferMatch });
+      }
+    }
+    if (holderNamed) return row('own_transfer');
     return row('ready');
   });
 }

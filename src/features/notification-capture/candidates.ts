@@ -1,4 +1,4 @@
-import { classifyImportCandidates, normalizeImportText } from '@/features/transaction-import/preview';
+import { calendarDate, classifyImportCandidates, hasTransferHint, normalizeImportText } from '@/features/transaction-import/preview';
 import type { StatementCategoryHistory } from '@/features/transaction-import/statements/preview';
 import type { ExpectedReposition } from '@/features/transaction-import/statements/repositions';
 import type { ExistingTransactionMatch, ImportPreviewRow, ImportTransactionCandidate } from '@/features/transaction-import/types';
@@ -114,6 +114,8 @@ export function buildInboxGroups(input: {
   categoryHistory?: StatementCategoryHistory;
   rules?: TransactionRule[];
   repositionsByAccount?: Record<string, ExpectedReposition[]>;
+  /** Per account: plain rows on the household's other accounts (possible other legs of a transfer). */
+  counterpartsByAccount?: Record<string, ExistingTransactionMatch[]>;
 }): { groups: InboxGroup[]; unmapped: PendingCapture[] } {
   const names = input.categoryNames ?? {};
   // A user's own rule wins; otherwise only a high-confidence match from history (same rule as statement import).
@@ -144,6 +146,7 @@ export function buildInboxGroups(input: {
     });
     const classified = classifyImportCandidates(candidates, accountId, input.existingByAccount[accountId] ?? [], {
       expectedRepositions: input.repositionsByAccount?.[accountId] ?? [],
+      counterparts: input.counterpartsByAccount?.[accountId] ?? [],
     });
     const rows = classified.map((row, index): ImportPreviewRow =>
       items[index].currency.toUpperCase() === input.currencyByAccount[accountId].toUpperCase()
@@ -152,5 +155,57 @@ export function buildInboxGroups(input: {
     );
     return { accountId, items, rows };
   });
+  pairPendingTransfers(groups);
   return { groups, unmapped };
+}
+
+/**
+ * Two pending notifications on different accounts, opposite directions, same cents, within 3 days
+ * are probably both sides of one transfer (bank A "sent 100", bank B "received 100"). The expense
+ * side carries the match (its other leg is created on B's account when imported); the income side
+ * becomes transfer_counterpart when the match is confident, so it is not imported a second time.
+ * Rows already matched to something in the database are left alone. Mutates `groups`.
+ */
+function pairPendingTransfers(groups: InboxGroup[]) {
+  type Ref = { group: InboxGroup; index: number };
+  const open: Ref[] = groups.flatMap((group) =>
+    group.rows.map((row, index) => ({ group, index, row })).filter(({ row }) => row.status === 'ready' && !row.transferMatch && row.candidate && !row.candidate.investment),
+  );
+  const claimed = new Set<Ref>();
+  const dayGap = (a: string, b: string) => Math.abs(Date.parse(calendarDate(a)) - Date.parse(calendarDate(b))) / 86400000;
+  for (const expense of open) {
+    const candidate = expense.group.rows[expense.index].candidate!;
+    if (claimed.has(expense) || candidate.type !== 'expense') continue;
+    const matches = open.filter((other) => {
+      const c = other.group.rows[other.index].candidate!;
+      return !claimed.has(other) && other.group.accountId !== expense.group.accountId && c.type === 'income'
+        && toCents(c.amount) === toCents(candidate.amount) && dayGap(c.transactionDate, candidate.transactionDate) <= 3;
+    });
+    if (matches.length === 0) continue;
+    const income = matches[0];
+    const incomeRow = income.group.rows[income.index];
+    const hinted = hasTransferHint(candidate.title) || hasTransferHint(incomeRow.candidate!.title);
+    const confidence = matches.length === 1 && hinted ? 'high' : 'possible';
+    const expenseRow = expense.group.rows[expense.index];
+    expense.group.rows[expense.index] = {
+      ...expenseRow,
+      status: confidence === 'high' ? 'own_transfer' : 'ready',
+      transferMatch: {
+        accountId: income.group.accountId, title: incomeRow.candidate!.title, date: incomeRow.candidate!.transactionDate,
+        amount: incomeRow.candidate!.amount, confidence, transactionId: null, captureId: income.group.items[income.index].id,
+      },
+    };
+    if (confidence === 'high') {
+      claimed.add(expense);
+      claimed.add(income);
+      income.group.rows[income.index] = {
+        ...incomeRow,
+        status: 'transfer_counterpart',
+        transferMatch: {
+          accountId: expense.group.accountId, title: candidate.title, date: candidate.transactionDate,
+          amount: candidate.amount, confidence, transactionId: null, captureId: expense.group.items[expense.index].id,
+        },
+      };
+    }
+  }
 }

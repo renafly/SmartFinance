@@ -133,6 +133,11 @@ import {
   useSaveTransactionFunding,
   useTransactionAllocations,
 } from "@/features/transactions/hooks/useTransactionAllocations";
+import { ReplenishmentLinksSection } from "@/features/replenishments/components/ReplenishmentLinksSection";
+import { useLinkSummaries } from "@/features/replenishments/hooks/useReplenishmentLinks";
+import { replenishmentErrorKey } from "@/features/replenishments/links";
+import { MarkAsTransferSection } from "@/features/transfers/components/MarkAsTransferSection";
+import { accountLabels } from "@/features/accounts/account-labels";
 import {
   allocationEntryName,
   allocationEntryOriginalName,
@@ -676,6 +681,47 @@ export default function TransactionsScreen() {
   }, [filtersType, sortBy, transactionsQuery.data]);
   const showDateGroups = isDateSorted(sortBy);
   const dayTotals = useMemo(() => dailyNetTotals(transactions), [transactions]);
+  // Repeated names (each member's "Trading 212") get their owner, so pickers can tell them apart.
+  const accountNames = useMemo(
+    () =>
+      accountLabels((accountsQuery.data ?? []) as any[], (ownerId) =>
+        ownerId
+          ? acceptedMembers.find((member) => member.userId === ownerId)?.fullName?.trim() || t("dashboard.shared")
+          : t("dashboard.shared"),
+        (type) => t(`accounts.types.${type}`),
+      ),
+    [accountsQuery.data, acceptedMembers, t],
+  );
+  const visibleExpenseIds = useMemo(
+    () => transactions.filter((row: any) => row.movement_kind === "expense").map((row: any) => row.transaction_id as string),
+    [transactions],
+  );
+  const visibleTransferGroupIds = useMemo(
+    () => transactions.filter((row: any) => row.movement_kind === "transfer").map((row: any) => row.transfer_group_id as string),
+    [transactions],
+  );
+  const linkSummaries = useLinkSummaries(householdId, visibleExpenseIds, visibleTransferGroupIds).data;
+  // Save failures: the readable replenishment message when links block the change.
+  const saveErrorDetail = (error: unknown) =>
+    replenishmentErrorKey(error) === "replenishment_links_exist"
+      ? t("replenishments.errors.replenishment_links_exist")
+      : t("replenishments.errors.saveFailed", {
+          detail: error instanceof Error ? error.message : ((error as any)?.message ?? t("unknownError")),
+        });
+  // "Replenished 60%" on an expense, "Repays 3 · €50 left" on a transfer; nothing when unlinked.
+  const linkChipLabel = (item: any, movementKind: string): string | null => {
+    if (movementKind === "transfer") {
+      const leg = linkSummaries?.legByGroup.get(item.transfer_group_id);
+      return leg
+        ? t("replenishments.chips.transfer", {
+            count: leg.linkCount,
+            amount: displayCurrency(formatCurrency(leg.unallocated), hideValues),
+          })
+        : null;
+    }
+    const expense = linkSummaries?.expenseById.get(item.transaction_id);
+    return expense ? t("replenishments.chips.expense", { percent: expense.percent }) : null;
+  };
   // A day split across pages would show a partial total: hold the last one back until it's complete.
   const lastLoadedDay = transactionDay(transactions[transactions.length - 1]?.transaction_date);
   const pendingCaptureCount = usePendingCaptures(householdId ?? "", profile?.id ?? "").data?.length ?? 0;
@@ -1155,18 +1201,23 @@ export default function TransactionsScreen() {
     // A reimbursement's income row: amount/date/type/account belong to the
     // reimbursement (the database rejects changing them here), so only the
     // descriptive fields are sent.
-    await updateTransaction.mutateAsync({
-      id: editTransaction.id,
-      data: (editIsReimbursementIncome
-        ? editedFields
-        : {
-            ...editedFields,
-            amount: nextAmount,
-            transaction_date: editTransaction.date,
-            type: editTransaction.type,
-            account_id: editTransaction.accountId,
-          }) as any,
-    });
+    try {
+      await updateTransaction.mutateAsync({
+        id: editTransaction.id,
+        data: (editIsReimbursementIncome
+          ? editedFields
+          : {
+              ...editedFields,
+              amount: nextAmount,
+              transaction_date: editTransaction.date,
+              type: editTransaction.type,
+              account_id: editTransaction.accountId,
+            }) as any,
+      });
+    } catch (error) {
+      show(saveErrorDetail(error));
+      return;
+    }
 
     // Tags only apply to expenses: save the user's selection, or clear any
     // saved tags if the transaction was just changed to income.
@@ -1223,11 +1274,7 @@ export default function TransactionsScreen() {
             })),
           });
         } catch (error) {
-          show(
-            t("transactions.split.saveError", {
-              detail: error instanceof Error ? error.message : t("unknownError"),
-            }),
-          );
+          show(saveErrorDetail(error));
           return;
         }
       }
@@ -1244,11 +1291,7 @@ export default function TransactionsScreen() {
         // keep the edit modal open (instead of silently discarding the
         // failure) so the user can see the split didn't apply and retry --
         // re-submitting here is safe/idempotent, unlike the create flow.
-        show(
-          t("transactions.split.saveError", {
-            detail: error instanceof Error ? error.message : t("unknownError"),
-          }),
-        );
+        show(saveErrorDetail(error));
         return;
       }
     }
@@ -1264,16 +1307,21 @@ export default function TransactionsScreen() {
     const nextAmount = parseAmountInput(transferEdit.amount);
     if (validateTransferEdit(transferEdit).length > 0) return;
 
-    await updateCompletedTransfer.mutateAsync({
-      transferGroupId: transferEdit.transferGroupId,
-      sourceAccountId: transferEdit.sourceAccountId,
-      destinationAccountId: transferEdit.destinationAccountId,
-      amount: nextAmount,
-      title: transferEdit.title.trim(),
-      notes: transferEdit.notes || null,
-      transactionDate: transferEdit.date,
-      categoryId: transferEdit.categoryId,
-    });
+    try {
+      await updateCompletedTransfer.mutateAsync({
+        transferGroupId: transferEdit.transferGroupId,
+        sourceAccountId: transferEdit.sourceAccountId,
+        destinationAccountId: transferEdit.destinationAccountId,
+        amount: nextAmount,
+        title: transferEdit.title.trim(),
+        notes: transferEdit.notes || null,
+        transactionDate: transferEdit.date,
+        categoryId: transferEdit.categoryId,
+      });
+    } catch (error) {
+      show(saveErrorDetail(error));
+      return;
+    }
     show(t("transactions.transferUpdateSuccess"));
     setTransferEdit(null);
   }
@@ -1988,6 +2036,11 @@ export default function TransactionsScreen() {
                                   })}
                                 </Text>
                               ) : null}
+                              {linkChipLabel(item, movementKind) ? (
+                                <Text style={styles.transactionContext} numberOfLines={1}>
+                                  {linkChipLabel(item, movementKind)}
+                                </Text>
+                              ) : null}
                             </View>
                           ) : (
                             <View style={{ gap: spacing(0.25) }}>
@@ -2011,6 +2064,11 @@ export default function TransactionsScreen() {
                               {movementKind !== "transfer" && getOriginalSourceLabel(item) ? (
                                 <Text style={styles.transactionContext} numberOfLines={1}>
                                   {t("transactions.originallyFrom", { source: getOriginalSourceLabel(item) })}
+                                </Text>
+                              ) : null}
+                              {linkChipLabel(item, movementKind) ? (
+                                <Text style={styles.transactionContext} numberOfLines={1}>
+                                  {linkChipLabel(item, movementKind)}
                                 </Text>
                               ) : null}
                             </View>
@@ -2507,6 +2565,14 @@ export default function TransactionsScreen() {
                       )
                     }
                   />
+                  {householdId ? (
+                    <ReplenishmentLinksSection
+                      kind="transfer"
+                      householdId={householdId}
+                      transferGroupId={transferEdit.transferGroupId}
+                      accountNames={accountNames}
+                    />
+                  ) : null}
                 </>
               ) : null}
               {transferEditErrors.length > 0 ? (
@@ -2857,6 +2923,29 @@ export default function TransactionsScreen() {
                   </>
                   ) : null}
                   </PaymentBreakdownSection>
+                  {editTransaction.type === "expense" && !editIsReimbursementIncome && householdId ? (
+                    <ReplenishmentLinksSection
+                      kind="expense"
+                      householdId={householdId}
+                      expenseId={editTransaction.id}
+                      accountNames={accountNames}
+                    />
+                  ) : null}
+                  {!editIsReimbursementIncome && !editSplitEnabled && householdId ? (
+                    <MarkAsTransferSection
+                      householdId={householdId}
+                      transaction={{
+                        id: editTransaction.id,
+                        accountId: editTransaction.accountId,
+                        type: editTransaction.type,
+                        amount: editAmountValue,
+                        date: editTransaction.date,
+                        categoryId: editTransaction.categoryId,
+                      }}
+                      accountNames={accountNames}
+                      onPaired={closeEditTransaction}
+                    />
+                  ) : null}
                   <MoreDetailsSection
                     summary={[
                       editTransaction.createdById && editTransaction.createdById !== profile?.id

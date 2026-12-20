@@ -15,8 +15,8 @@ describe('groupRowsForReview', () => {
     ]);
     expect(groups.map((group) => group.status)).toEqual([
       'probable_duplicate',
-      'ready',
       'own_transfer',
+      'ready',
       'reposition',
       'exact_duplicate',
       'invalid',

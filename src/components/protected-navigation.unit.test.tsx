@@ -74,11 +74,11 @@ describe('ProtectedMenu', () => {
 });
 
 describe('shouldShowBugReportFab', () => {
-  it.each(['/', '/transactions', '/accounts', '/budget', '/feedback', '/replenishments'])('hides it on %s', (path) => {
+  it.each(['/', '/transactions', '/accounts', '/budget', '/feedback'])('hides it on %s', (path) => {
     expect(shouldShowBugReportFab(path)).toBe(false);
   });
 
-  it.each(['/settings', '/savings', '/members', '/menu'])('shows it on %s', (path) => {
+  it.each(['/settings', '/savings', '/members', '/menu', '/replenishments'])('shows it on %s', (path) => {
     expect(shouldShowBugReportFab(path)).toBe(true);
   });
 });
