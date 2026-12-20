@@ -1853,6 +1853,28 @@
       "inbound_over_allocated": "É mais do que resta desta transferência.",
       "replenishment_links_exist": "Esta transação está ligada a uma reposição. Remova a ligação antes de alterar o valor, a conta ou o financiamento.",
       "saveFailed": "Não foi possível guardar: {{detail}}"
+    },
+    "suggestions": {
+      "title": "Parece que esta transferência repõe",
+      "sectionTitle": "Sugestões",
+      "forTransfer": "{{title}} ({{amount}}) provavelmente repõe",
+      "accept": "Ligar",
+      "reject": "Não é isto",
+      "linked": "Ligado",
+      "dismissed": "Não voltaremos a sugerir isto",
+      "confidence": {
+        "high": "Alta",
+        "possible": "Possível",
+        "unrelated": "Sem relação"
+      },
+      "reasons": {
+        "exact_amount": "mesmo valor",
+        "sum_of_expenses": "as despesas somam o valor da transferência",
+        "oldest_first": "despesas em aberto mais antigas",
+        "usual_source": "da conta de onde costuma repor",
+        "similar_title": "descrição parecida",
+        "ambiguous": "outra correspondência serve igualmente"
+      }
     }
   },
   "notifications": {

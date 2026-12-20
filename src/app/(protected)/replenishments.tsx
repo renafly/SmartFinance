@@ -8,7 +8,9 @@ import { EmptyState } from "@/components/data-surface";
 import { Card, Page, formatCurrency, formatDate } from "@/components/migrated-page";
 import { SkeletonRows } from "@/components/skeleton";
 import { useAccounts } from "@/features/accounts/hooks/useAccounts";
+import { SuggestionCard } from "@/features/replenishments/components/SuggestionCard";
 import { useHouseholdLinks } from "@/features/replenishments/hooks/useReplenishmentLinks";
+import { useHouseholdSuggestions } from "@/features/replenishments/hooks/useReplenishmentSuggestions";
 import { summarizeLeg } from "@/features/replenishments/links";
 import { useAuth } from "@/providers/AuthProvider";
 import { displayCurrency } from "@/shared/lib/mask-currency";
@@ -27,6 +29,7 @@ export default function ReplenishmentsScreen() {
   const hideValues = usePrivacyStore((s) => s.hideValues);
   const money = (value: number) => displayCurrency(formatCurrency(value), hideValues);
   const query = useHouseholdLinks(householdId);
+  const suggestions = useHouseholdSuggestions(householdId).data ?? [];
   const accountsQuery = useAccounts();
   const accountName = useMemo(
     () => new Map(((accountsQuery.data as any[]) ?? []).map((a) => [a.id as string, a.name as string])),
@@ -59,8 +62,16 @@ export default function ReplenishmentsScreen() {
 
   return (
     <Page title={t("replenishments.title")} subtitle={t("replenishments.subtitle")}>
+      {suggestions.length > 0 ? (
+        <View style={{ gap: spacing(1) }}>
+          <Text style={styles.title}>{t("replenishments.suggestions.sectionTitle")}</Text>
+          {suggestions.map((item) => (
+            <SuggestionCard key={item.leg.id} item={item} showTransfer />
+          ))}
+        </View>
+      ) : null}
       {query.isLoading ? <SkeletonRows count={4} rowHeight={72} /> : null}
-      {!query.isLoading && groups.length === 0 ? (
+      {!query.isLoading && groups.length === 0 && suggestions.length === 0 ? (
         <EmptyState icon="link-outline" title={t("replenishments.emptyTitle")} description={t("replenishments.emptyDescription")} />
       ) : null}
       {groups.map(({ legId, leg, allocations, routings, summary }) => (

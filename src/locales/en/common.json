@@ -1853,6 +1853,28 @@
       "inbound_over_allocated": "That's more than is left of this transfer.",
       "replenishment_links_exist": "This transaction is linked to a replenishment. Remove the link before changing its amount, account or funding.",
       "saveFailed": "Couldn't save: {{detail}}"
+    },
+    "suggestions": {
+      "title": "Looks like this transfer repays",
+      "sectionTitle": "Suggested",
+      "forTransfer": "{{title}} ({{amount}}) probably repays",
+      "accept": "Link",
+      "reject": "Not this",
+      "linked": "Linked",
+      "dismissed": "Won't suggest this again",
+      "confidence": {
+        "high": "High",
+        "possible": "Possible",
+        "unrelated": "Unrelated"
+      },
+      "reasons": {
+        "exact_amount": "same amount",
+        "sum_of_expenses": "expenses add up to the transfer",
+        "oldest_first": "oldest open expenses",
+        "usual_source": "from your usual replenishment account",
+        "similar_title": "similar description",
+        "ambiguous": "another match fits equally"
+      }
     }
   },
   "notifications": {

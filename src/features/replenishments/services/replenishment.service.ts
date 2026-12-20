@@ -38,6 +38,12 @@ class ReplenishmentService {
     return data ?? [];
   }
 
+  async listRecentInboundLegs(householdId: string, since: string): Promise<LinkTransaction[]> {
+    const { data, error } = await replenishmentsRepository.listRecentInboundLegs(householdId, since);
+    if (error) throw error;
+    return data ?? [];
+  }
+
   async listOnAccount(input: Parameters<typeof replenishmentsRepository.listOnAccount>[0]): Promise<LinkTransaction[]> {
     const { data, error } = await replenishmentsRepository.listOnAccount(input);
     if (error) throw error;

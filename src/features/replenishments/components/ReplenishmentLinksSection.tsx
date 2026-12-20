@@ -17,6 +17,8 @@ import { parseAmountInput } from "@/features/transactions/utils/transaction-draf
 import { fromCents, toCents } from "../algorithm/money";
 import { defaultLinkAmount, replenishmentErrorKey } from "../links";
 import { replenishmentService } from "../services/replenishment.service";
+import { useTransferSuggestion } from "../hooks/useReplenishmentSuggestions";
+import { SuggestionCard } from "./SuggestionCard";
 import {
   useExpenseLinks,
   useLinkCandidates,
@@ -236,6 +238,7 @@ function TransferLinks({
   const styles = useStyles();
   const query = useTransferLinks(householdId, transferGroupId);
   const [adding, setAdding] = useState<"expense" | "outbound" | null>(null);
+  const suggestion = useTransferSuggestion(householdId, query.data?.leg).data;
 
   if (query.isLoading) return <ActivityIndicator />;
   const data = query.data;
@@ -251,6 +254,7 @@ function TransferLinks({
         label={t("replenishments.links.transferSummary", { allocated: money(summary.allocated), total: money(summary.amount) })}
         detail={summary.unallocated > 0 ? t("replenishments.links.unallocated", { amount: money(summary.unallocated) }) : undefined}
       />
+      {suggestion && !adding ? <SuggestionCard item={suggestion} /> : null}
 
       {links.allocations.map((allocation) => {
         const expense = targets.get(allocation.expenseId);

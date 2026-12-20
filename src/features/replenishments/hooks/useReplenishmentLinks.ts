@@ -109,6 +109,26 @@ export type LinkCandidate = LinkTransaction & {
 };
 
 /**
+ * Expenses paid (in whole or in part) from an account that still have something to
+ * replenish there, with that amount as `available`. Pass `rows` when already loaded.
+ */
+export async function loadOpenExpenses(householdId: string, accountId: string, rows?: LinkTransaction[]): Promise<LinkCandidate[]> {
+  const expenses = rows ?? (await replenishmentService.listOnAccount({ householdId, accountId, kind: "expense" }));
+  const ids = expenses.map((r) => r.id);
+  const [units, links] = await Promise.all([
+    replenishmentService.getReplenishableUnits(householdId, ids),
+    replenishmentService.listLinks({ legIds: [], expenseIds: ids }),
+  ]);
+  return expenses
+    .map((row) => {
+      const cap = units.get(`${row.id}:${accountId}`)?.replenishableAmount ?? 0;
+      const done = links.allocations.filter((a) => a.expenseId === row.id && a.expenseAccountId === accountId);
+      return { ...row, available: summarizeExpense(cap, done).outstanding };
+    })
+    .filter((row) => row.available > 0);
+}
+
+/**
  * What can be linked on one account: expenses still owed there, incoming transfers with
  * money left, or onward transfers that can still carry routed money.
  */
@@ -124,19 +144,7 @@ export function useLinkCandidates(
     queryFn: async (): Promise<LinkCandidate[]> => {
       const rows = await replenishmentService.listOnAccount({ householdId: householdId!, accountId: accountId!, kind });
       const ids = rows.map((r) => r.id);
-      if (kind === "expense") {
-        const [units, links] = await Promise.all([
-          replenishmentService.getReplenishableUnits(householdId!, ids),
-          replenishmentService.listLinks({ legIds: [], expenseIds: ids }),
-        ]);
-        return rows
-          .map((row) => {
-            const cap = units.get(`${row.id}:${accountId}`)?.replenishableAmount ?? 0;
-            const done = links.allocations.filter((a) => a.expenseId === row.id && a.expenseAccountId === accountId);
-            return { ...row, available: summarizeExpense(cap, done).outstanding };
-          })
-          .filter((row) => row.available > 0);
-      }
+      if (kind === "expense") return loadOpenExpenses(householdId!, accountId!, rows);
       const links = await replenishmentService.listLinks({ legIds: ids, expenseIds: [] });
       return rows
         .map((row) => {

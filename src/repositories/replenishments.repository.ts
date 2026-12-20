@@ -186,6 +186,21 @@ export class ReplenishmentsRepository {
     return { data: (data ?? []).map(toLinkTransaction), error: null };
   }
 
+  /** Incoming transfer legs since a date, newest first: the money that could repay expenses. */
+  async listRecentInboundLegs(householdId: string, since: string, limit = 25): Promise<RepoResult<LinkTransaction[]>> {
+    const { data, error } = await this.client
+      .from("transactions")
+      .select(LINK_TRANSACTION_SELECT)
+      .eq("household_id", householdId)
+      .eq("type", "income")
+      .not("transfer_group_id", "is", null)
+      .gte("transaction_date", since)
+      .order("transaction_date", { ascending: false })
+      .limit(limit);
+    if (error) return { data: null, error };
+    return { data: (data ?? []).map(toLinkTransaction), error: null };
+  }
+
   /**
    * Recent movements on one account that a link can use: incoming transfer legs,
    * outgoing transfer legs, or expenses paid (in whole or in part) from it.
