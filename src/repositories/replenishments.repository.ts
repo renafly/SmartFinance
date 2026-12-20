@@ -1,66 +1,38 @@
-import {
-  BaseRepository,
-  type RepoResult,
-} from "@/repositories/base.repository";
+import type { SupabaseClient } from "@supabase/supabase-js";
+
+import type { RepoResult } from "@/repositories/base.repository";
 import { supabase } from "@/shared/lib/supabase/client";
 import type { Database } from "@/types/database.types";
-import type { SupabaseClient } from "@supabase/supabase-js";
-import type { ReplenishmentUnitSourceAssignment } from "@/features/replenishments/types";
-import type { UpdateReplenishmentUnitSources } from "@/features/replenishments/edit-sources";
 
-type ReplenishmentRun = Database["public"]["Tables"]["replenishment_runs"]["Row"];
-type ReplenishmentRunTransaction =
-  Database["public"]["Tables"]["replenishment_run_transactions"]["Row"];
-type ReplenishmentRunSource =
-  Database["public"]["Tables"]["replenishment_run_sources"]["Row"];
+type Client = SupabaseClient<Database>;
+// replenishment_allocations, transfer_routings and save_replenishment_links are not in the
+// generated Database types yet (see supabase/migrations/*_replenishment_links.sql).
+const table = (client: Client, name: string) =>
+  (client as unknown as { from: (tableName: string) => any }).from(name);
+const rpc = (client: Client, name: string, args: Record<string, unknown>) =>
+  (client as unknown as { rpc: (fn: string, params: Record<string, unknown>) => any }).rpc(name, args);
 
-const RUN_DETAIL_SELECT = `
-  *,
-  transactions:replenishment_run_transactions(
-    *,
-    account:accounts(id, name),
-    category:categories(id, name, icon),
-    transaction:transactions(id, title)
-  ),
-  sources:replenishment_run_sources(
-    *,
-    account:accounts!replenishment_run_sources_resolved_account_id_fkey(id, name),
-    pot:saving_pots(id, name)
-  )
-`;
+/** Money from an incoming transfer leg that repays (part of) an expense. */
+export type ReplenishmentAllocation = {
+  id: string;
+  inboundLegId: string;
+  expenseId: string;
+  expenseAccountId: string;
+  amount: number;
+};
 
-export interface CreateDraftRunInput {
-  householdId: string;
-  createdBy: string;
-  title?: string | null;
-  totalAmount: number;
-  transactions: {
-    transactionId: string;
-    accountId: string;
-    amount: number;
-    categoryId: string | null;
-    transactionDate: string;
-  }[];
-  sources: {
-    kind: Database["public"]["Enums"]["replenishment_source_kind"];
-    potId: string | null;
-    resolvedAccountId: string;
-    amount: number;
-    suggestedAmount: number;
-    sortOrder: number;
-  }[];
-}
+/** Money that arrived via an incoming transfer leg and left again via an onward transfer. */
+export type TransferRouting = {
+  id: string;
+  inboundLegId: string;
+  outboundLegId: string;
+  amount: number;
+};
 
-export interface ConfirmReplenishmentRunInput {
-  runId: string;
-  /** Per covered unit (a whole transaction, or one allocation row of an
-   * already-split transaction), the real funding source(s) it should be
-   * reassigned to -- confirm_replenishment_run reassigns each unit's
-   * account_id/pot_id directly rather than creating a transfer
-   * transaction. See ReplenishmentUnitSourceAssignment. */
-  unitSources: ReplenishmentUnitSourceAssignment[];
-  preview: unknown;
-}
+export type ReplenishmentLinks = {
+  allocations: ReplenishmentAllocation[];
+  routings: TransferRouting[];
+};
 
 export type ReplenishableUnit = {
   transactionId: string;
@@ -70,139 +42,114 @@ export type ReplenishableUnit = {
   replenishableAmount: number;
 };
 
-export class ReplenishmentsRepository extends BaseRepository<"replenishment_runs"> {
-  constructor(client: SupabaseClient<Database>) {
-    super(client, "replenishment_runs");
+/** The minimal transaction shape the link screens need. */
+export type LinkTransaction = {
+  id: string;
+  title: string;
+  amount: number;
+  type: "income" | "expense";
+  transactionDate: string;
+  accountId: string;
+  transferGroupId: string | null;
+};
+
+const LINK_TRANSACTION_SELECT = "id, title, amount, type, transaction_date, account_id, transfer_group_id";
+
+function toLinkTransaction(row: any): LinkTransaction {
+  return {
+    id: row.id,
+    title: row.title,
+    amount: Number(row.amount),
+    type: row.type,
+    transactionDate: row.transaction_date,
+    accountId: row.account_id,
+    transferGroupId: row.transfer_group_id,
+  };
+}
+
+function toAllocation(row: any): ReplenishmentAllocation {
+  return {
+    id: row.id,
+    inboundLegId: row.inbound_leg_id,
+    expenseId: row.expense_id,
+    expenseAccountId: row.expense_account_id,
+    amount: Number(row.amount),
+  };
+}
+
+function toRouting(row: any): TransferRouting {
+  return { id: row.id, inboundLegId: row.inbound_leg_id, outboundLegId: row.outbound_leg_id, amount: Number(row.amount) };
+}
+
+const inList = (ids: string[]) => `(${ids.join(",")})`;
+
+/**
+ * Replenishment links between real transfers and the expenses they repay
+ * (docs/transaction-intelligence-replenishment-plan.md §4). Reads go through RLS;
+ * the only write is save_replenishment_links, which validates every amount.
+ */
+export class ReplenishmentsRepository {
+  constructor(private readonly client: Client) {}
+
+  /** Links touching any of these incoming legs (as source) or expenses (as target). */
+  async listLinks(input: { legIds: string[]; expenseIds: string[] }): Promise<RepoResult<ReplenishmentLinks>> {
+    const { legIds, expenseIds } = input;
+    if (legIds.length === 0 && expenseIds.length === 0) return { data: { allocations: [], routings: [] }, error: null };
+
+    const allocationFilters = [
+      legIds.length > 0 ? `inbound_leg_id.in.${inList(legIds)}` : null,
+      expenseIds.length > 0 ? `expense_id.in.${inList(expenseIds)}` : null,
+    ].filter(Boolean);
+    const allocations = await table(this.client, "replenishment_allocations").select("*").or(allocationFilters.join(","));
+    if (allocations.error) return { data: null, error: allocations.error };
+
+    if (legIds.length === 0) return { data: { allocations: (allocations.data ?? []).map(toAllocation), routings: [] }, error: null };
+    const routings = await table(this.client, "transfer_routings")
+      .select("*")
+      .or(`inbound_leg_id.in.${inList(legIds)},outbound_leg_id.in.${inList(legIds)}`);
+    if (routings.error) return { data: null, error: routings.error };
+
+    return {
+      data: { allocations: (allocations.data ?? []).map(toAllocation), routings: (routings.data ?? []).map(toRouting) },
+      error: null,
+    };
   }
 
-  /**
-   * Creates a draft run plus its covered transactions and chosen sources in
-   * one round trip. Replaces (rather than incrementally patches) both child
-   * tables on every save, since the wizard always recomputes its full
-   * selection/distribution client-side -- matching how `set_saving_pot_accounts`
-   * treats "replace the whole set" as the atomic unit of change.
-   */
-  async saveDraft(
-    input: CreateDraftRunInput,
-    existingRunId?: string | null,
-  ): Promise<RepoResult<ReplenishmentRun>> {
-    const runResult = existingRunId
-      ? await this.client
-          .from("replenishment_runs")
-          .update({
-            title: input.title ?? null,
-            total_amount: input.totalAmount,
-          })
-          .eq("id", existingRunId)
-          .select()
-          .single()
-      : await this.client
-          .from("replenishment_runs")
-          .insert({
-            household_id: input.householdId,
-            created_by: input.createdBy,
-            title: input.title ?? null,
-            total_amount: input.totalAmount,
-            status: "draft",
-          })
-          .select()
-          .single();
-
-    if (runResult.error) return { data: null, error: runResult.error };
-    const run = runResult.data as ReplenishmentRun;
-
-    const clearTransactions = await this.client
-      .from("replenishment_run_transactions")
-      .delete()
-      .eq("run_id", run.id);
-    if (clearTransactions.error) return { data: null, error: clearTransactions.error };
-
-    const clearSources = await this.client
-      .from("replenishment_run_sources")
-      .delete()
-      .eq("run_id", run.id);
-    if (clearSources.error) return { data: null, error: clearSources.error };
-
-    if (input.transactions.length > 0) {
-      const { error } = await this.client.from("replenishment_run_transactions").insert(
-        input.transactions.map((transaction) => ({
-          run_id: run.id,
-          transaction_id: transaction.transactionId,
-          account_id: transaction.accountId,
-          amount: transaction.amount,
-          category_id: transaction.categoryId,
-          transaction_date: transaction.transactionDate,
-        })),
-      );
-      if (error) return { data: null, error };
-    }
-
-    if (input.sources.length > 0) {
-      const { error } = await this.client.from("replenishment_run_sources").insert(
-        input.sources.map((source) => ({
-          run_id: run.id,
-          source_kind: source.kind,
-          pot_id: source.potId,
-          resolved_account_id: source.resolvedAccountId,
-          amount: source.amount,
-          suggested_amount: source.suggestedAmount,
-          sort_order: source.sortOrder,
-        })),
-      );
-      if (error) return { data: null, error };
-    }
-
-    return { data: run, error: null };
+  /** Every link in the household, newest first (the Replenishments overview). */
+  async listHouseholdLinks(householdId: string): Promise<RepoResult<ReplenishmentLinks>> {
+    const [allocations, routings] = await Promise.all([
+      table(this.client, "replenishment_allocations").select("*").eq("household_id", householdId).order("created_at", { ascending: false }),
+      table(this.client, "transfer_routings").select("*").eq("household_id", householdId).order("created_at", { ascending: false }),
+    ]);
+    if (allocations.error) return { data: null, error: allocations.error };
+    if (routings.error) return { data: null, error: routings.error };
+    return {
+      data: { allocations: (allocations.data ?? []).map(toAllocation), routings: (routings.data ?? []).map(toRouting) },
+      error: null,
+    };
   }
 
-  async confirmRun(
-    input: ConfirmReplenishmentRunInput,
-  ): Promise<RepoResult<ReplenishmentRun>> {
-    const { data, error } = await this.client.rpc("confirm_replenishment_run", {
-      p_run_id: input.runId,
-      p_unit_sources: input.unitSources.map((unit) => ({
-        transactionId: unit.transactionId,
-        accountId: unit.accountId,
-        sources: unit.sources.map((source) => ({
-          sourceType: source.sourceType,
-          accountId: source.accountId,
-          potId: source.potId,
-          amount: source.amount,
-        })),
-      })),
-      p_preview: input.preview,
-    } as never);
-
-    if (error) return { data: null, error };
-    return { data: data as ReplenishmentRun, error: null };
-  }
-
-  /** Changes, on a confirmed run, which account funds each given covered
-   * unit (update_replenishment_run_sources). Atomic: any invalid unit
-   * fails the whole call. */
-  async updateRunSources(input: {
-    runId: string;
-    units: UpdateReplenishmentUnitSources[];
-  }): Promise<RepoResult<ReplenishmentRun>> {
-    const { data, error } = await this.client.rpc("update_replenishment_run_sources", {
-      p_run_id: input.runId,
-      p_unit_sources: input.units,
+  /** Replaces all links of one incoming transfer leg. */
+  async saveLinks(input: {
+    inboundLegId: string;
+    allocations: { expenseId: string; amount: number }[];
+    routings: { outboundLegId: string; amount: number }[];
+  }): Promise<RepoResult<null>> {
+    const { error } = await rpc(this.client, "save_replenishment_links", {
+      p_inbound_leg_id: input.inboundLegId,
+      p_allocations: input.allocations.map((a) => ({ expense_id: a.expenseId, amount: a.amount })),
+      p_routings: input.routings.map((r) => ({ outbound_leg_id: r.outboundLegId, amount: r.amount })),
     });
-
     if (error) return { data: null, error };
-    return { data: data as ReplenishmentRun, error: null };
+    return { data: null, error: null };
   }
 
   /**
-   * What each unit of these expenses (a whole non-split expense, or one account
-   * allocation of a split one) can still be replenished for: its amount minus
-   * its share of the expense's reimbursements. See replenishable_units in
-   * 20261007000100_replenishment_net_of_reimbursements.sql.
+   * Per expense part (a whole non-split expense, or one account of a split one):
+   * its amount, its reimbursed share and what is left to replenish. See
+   * 20261127000200_save_transaction_funding.sql.
    */
-  async getReplenishableUnits(
-    householdId: string,
-    transactionIds: string[],
-  ): Promise<RepoResult<ReplenishableUnit[]>> {
+  async getReplenishableUnits(householdId: string, transactionIds: string[]): Promise<RepoResult<ReplenishableUnit[]>> {
     if (transactionIds.length === 0) return { data: [], error: null };
     const { data, error } = await this.client.rpc("replenishable_units", {
       p_household_id: householdId,
@@ -221,57 +168,59 @@ export class ReplenishmentsRepository extends BaseRepository<"replenishment_runs
     };
   }
 
-  async deleteDraft(runId: string): Promise<RepoResult<null>> {
-    const { error } = await this.client
-      .from("replenishment_runs")
-      .delete()
-      .eq("id", runId)
-      .eq("status", "draft");
+  async listTransactions(ids: string[]): Promise<RepoResult<LinkTransaction[]>> {
+    if (ids.length === 0) return { data: [], error: null };
+    const { data, error } = await this.client.from("transactions").select(LINK_TRANSACTION_SELECT).in("id", ids);
     if (error) return { data: null, error };
-    return { data: null, error: null };
+    return { data: (data ?? []).map(toLinkTransaction), error: null };
   }
 
-  async listForHousehold(householdId: string): Promise<RepoResult<ReplenishmentRun[]>> {
+  /** Both legs of each transfer group. */
+  async listTransferLegs(transferGroupIds: string[]): Promise<RepoResult<LinkTransaction[]>> {
+    if (transferGroupIds.length === 0) return { data: [], error: null };
     const { data, error } = await this.client
-      .from("replenishment_runs")
-      .select("*")
-      .eq("household_id", householdId)
-      .eq("status", "confirmed")
-      .order("confirmed_at", { ascending: false });
-
-    if (error) return { data: null, error };
-    return { data: (data as ReplenishmentRun[]) ?? [], error: null };
-  }
-
-  async getDetail(runId: string): Promise<RepoResult<any>> {
-    const { data, error } = await this.client
-      .from("replenishment_runs")
-      .select(RUN_DETAIL_SELECT)
-      .eq("id", runId)
-      .single();
-
-    if (error) return { data: null, error };
-
-    // Legacy-only: a run confirmed before 20260901002700 created a real
-    // paired expense/income transfer per settled account pair, and stamped
-    // replenishment_run_id on those two transfer-leg transactions (never on
-    // the covered transaction itself). A run confirmed after that
-    // migration instead stamps replenishment_run_id directly on each
-    // covered transaction/allocation it reassigns -- which is never part
-    // of a transfer pair -- so filtering to transfer_group_id is not null
-    // keeps this query returning only genuine legacy transfer legs, never
-    // a new-style run's own covered transactions (which would otherwise
-    // risk being misread as a fake transfer pair below whenever a run
-    // happened to cover both an expense and an income transaction).
-    const transferLegs = await this.client
       .from("transactions")
-      .select("account_id, amount, transfer_group_id, type, account:accounts!transactions_account_id_fkey(id, name)")
-      .eq("replenishment_run_id", runId)
-      .not("transfer_group_id", "is", null);
+      .select(LINK_TRANSACTION_SELECT)
+      .in("transfer_group_id", transferGroupIds);
+    if (error) return { data: null, error };
+    return { data: (data ?? []).map(toLinkTransaction), error: null };
+  }
 
-    if (transferLegs.error) return { data: null, error: transferLegs.error };
+  /**
+   * Recent movements on one account that a link can use: incoming transfer legs,
+   * outgoing transfer legs, or expenses paid (in whole or in part) from it.
+   */
+  async listOnAccount(input: {
+    householdId: string;
+    accountId: string;
+    kind: "inbound" | "outbound" | "expense";
+    limit?: number;
+  }): Promise<RepoResult<LinkTransaction[]>> {
+    const limit = input.limit ?? 60;
+    let query = this.client
+      .from("transactions")
+      .select(LINK_TRANSACTION_SELECT)
+      .eq("household_id", input.householdId)
+      .eq("account_id", input.accountId)
+      .eq("type", input.kind === "inbound" ? "income" : "expense");
+    query = input.kind === "expense" ? query.is("transfer_group_id", null) : query.not("transfer_group_id", "is", null);
+    const { data, error } = await query.order("transaction_date", { ascending: false }).limit(limit);
+    if (error) return { data: null, error };
+    const rows = (data ?? []).map(toLinkTransaction);
+    if (input.kind !== "expense") return { data: rows, error: null };
 
-    return { data: { ...(data as any), transferLegs: transferLegs.data ?? [] }, error: null };
+    // Split expenses keep a representative account_id; their real accounts are allocation rows.
+    const splits = await this.client
+      .from("transaction_allocations")
+      .select("transaction_id")
+      .eq("household_id", input.householdId)
+      .eq("account_id", input.accountId)
+      .limit(limit);
+    if (splits.error) return { data: null, error: splits.error };
+    const missing = (splits.data ?? []).map((row) => row.transaction_id).filter((id) => !rows.some((r) => r.id === id));
+    const extra = await this.listTransactions(missing);
+    if (extra.error) return { data: null, error: extra.error };
+    return { data: [...rows, ...(extra.data ?? [])], error: null };
   }
 }
 

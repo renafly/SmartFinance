@@ -1,50 +1,115 @@
-import { useState } from "react";
+import { router } from "expo-router";
+import { useMemo } from "react";
+import { Pressable, StyleSheet, Text, View } from "react-native";
 import { useTranslation } from "react-i18next";
+import { Ionicons } from "@expo/vector-icons";
 
-import { Button, Page } from "@/components/migrated-page";
+import { EmptyState } from "@/components/data-surface";
+import { Card, Page, formatCurrency, formatDate } from "@/components/migrated-page";
+import { SkeletonRows } from "@/components/skeleton";
+import { useAccounts } from "@/features/accounts/hooks/useAccounts";
+import { useHouseholdLinks } from "@/features/replenishments/hooks/useReplenishmentLinks";
+import { summarizeLeg } from "@/features/replenishments/links";
+import { useAuth } from "@/providers/AuthProvider";
+import { displayCurrency } from "@/shared/lib/mask-currency";
+import { usePrivacyStore } from "@/stores/privacyStore";
+import { useTheme } from "@/theme/ThemeProvider";
+import { spacing } from "@/theme/spacing";
 
-import { ReplenishmentWizard } from "@/features/replenishments/wizard/ReplenishmentWizard";
-import { ReplenishmentHistoryScreen } from "@/features/replenishments/history/ReplenishmentHistoryScreen";
-import { ReplenishmentDetailScreen } from "@/features/replenishments/history/ReplenishmentDetailScreen";
-
-type ScreenView =
-  | { kind: "wizard" }
-  | { kind: "history" }
-  | { kind: "detail"; runId: string };
-
-// A single route hosts three "screens" under one drawer entry, the same
-// shape transactions.tsx uses for its own wizard/list toggle: the
-// replenishment wizard (its own <Page>, since it needs the persistent
-// running-total summary bar directly under its title), the run history
-// list, and a run's detail view.
+/**
+ * Replenishments: every incoming transfer that repays expenses or passes money on,
+ * with what is left of it. Links are made from a transfer's or an expense's edit dialog.
+ */
 export default function ReplenishmentsScreen() {
   const { t } = useTranslation("common");
-  const [view, setView] = useState<ScreenView>({ kind: "wizard" });
+  const { colors } = useTheme();
+  const { householdId } = useAuth();
+  const hideValues = usePrivacyStore((s) => s.hideValues);
+  const money = (value: number) => displayCurrency(formatCurrency(value), hideValues);
+  const query = useHouseholdLinks(householdId);
+  const accountsQuery = useAccounts();
+  const accountName = useMemo(
+    () => new Map(((accountsQuery.data as any[]) ?? []).map((a) => [a.id as string, a.name as string])),
+    [accountsQuery.data],
+  );
 
-  if (view.kind === "wizard") {
-    return (
-      <ReplenishmentWizard
-        onDone={() => setView({ kind: "history" })}
-        onViewHistory={() => setView({ kind: "history" })}
-      />
-    );
-  }
+  const groups = useMemo(() => {
+    const data = query.data;
+    if (!data) return [];
+    const legIds = [...new Set([...data.links.allocations.map((a) => a.inboundLegId), ...data.links.routings.map((r) => r.inboundLegId)])];
+    return legIds
+      .map((legId) => {
+        const leg = data.transactions.get(legId);
+        const allocations = data.links.allocations.filter((a) => a.inboundLegId === legId);
+        const routings = data.links.routings.filter((r) => r.inboundLegId === legId);
+        return { legId, leg, allocations, routings, summary: summarizeLeg(leg?.amount ?? 0, allocations, routings) };
+      })
+      .sort((a, b) => (b.leg?.transactionDate ?? "").localeCompare(a.leg?.transactionDate ?? ""));
+  }, [query.data]);
 
-  if (view.kind === "history") {
-    return (
-      <Page
-        title={t("replenishments.historyTitle")}
-        subtitle={t("replenishments.historySubtitlePage")}
-        actions={<Button label={t("replenishments.newRun")} onPress={() => setView({ kind: "wizard" })} />}
-      >
-        <ReplenishmentHistoryScreen onOpenRun={(runId) => setView({ kind: "detail", runId })} />
-      </Page>
-    );
-  }
+  const styles = StyleSheet.create({
+    header: { flexDirection: "row", justifyContent: "space-between", gap: spacing(1) },
+    title: { fontSize: 15, fontWeight: "600", color: colors.text, flexShrink: 1 },
+    muted: { fontSize: 13, color: colors.textSecondary },
+    row: { flexDirection: "row", alignItems: "center", gap: spacing(1), paddingVertical: spacing(0.75) },
+    rowText: { flex: 1, fontSize: 14, color: colors.text },
+  });
+
+  const openTransaction = (id: string) => router.push({ pathname: "/(protected)/transactions/[id]", params: { id } });
 
   return (
-    <Page title={t("replenishments.detailTitle")} subtitle={t("replenishments.detailSubtitle")}>
-      <ReplenishmentDetailScreen runId={view.runId} onClose={() => setView({ kind: "history" })} />
+    <Page title={t("replenishments.title")} subtitle={t("replenishments.subtitle")}>
+      {query.isLoading ? <SkeletonRows count={4} rowHeight={72} /> : null}
+      {!query.isLoading && groups.length === 0 ? (
+        <EmptyState icon="link-outline" title={t("replenishments.emptyTitle")} description={t("replenishments.emptyDescription")} />
+      ) : null}
+      {groups.map(({ legId, leg, allocations, routings, summary }) => (
+        <Card key={legId}>
+          <View style={styles.header}>
+            <Text style={styles.title} numberOfLines={1}>
+              {leg?.title ?? t("replenishments.links.unknownTransfer")}
+            </Text>
+            <Text style={styles.title}>{money(summary.amount)}</Text>
+          </View>
+          <Text style={styles.muted}>
+            {[formatDate(leg?.transactionDate), leg ? t("replenishments.into", { account: accountName.get(leg.accountId) ?? "?" }) : null]
+              .filter(Boolean)
+              .join(" · ")}
+          </Text>
+          {allocations.map((allocation) => {
+            const expense = query.data?.transactions.get(allocation.expenseId);
+            return (
+              <Pressable
+                key={allocation.id}
+                accessibilityRole="link"
+                onPress={() => openTransaction(allocation.expenseId)}
+                style={({ pressed }) => [styles.row, pressed && { opacity: 0.7 }]}
+              >
+                <Ionicons name="receipt-outline" size={16} color={colors.textSecondary} />
+                <Text style={styles.rowText} numberOfLines={1}>
+                  {expense?.title ?? "?"}
+                </Text>
+                <Text style={styles.rowText}>{money(allocation.amount)}</Text>
+              </Pressable>
+            );
+          })}
+          {routings.map((routing) => {
+            const onward = query.data?.transactions.get(routing.outboundLegId);
+            return (
+              <View key={routing.id} style={styles.row}>
+                <Ionicons name="arrow-forward-outline" size={16} color={colors.textSecondary} />
+                <Text style={styles.rowText} numberOfLines={1}>
+                  {t("replenishments.links.passedOn", { title: onward?.title ?? "?" })}
+                </Text>
+                <Text style={styles.rowText}>{money(routing.amount)}</Text>
+              </View>
+            );
+          })}
+          {summary.unallocated > 0 ? (
+            <Text style={styles.muted}>{t("replenishments.links.unallocated", { amount: money(summary.unallocated) })}</Text>
+          ) : null}
+        </Card>
+      ))}
     </Page>
   );
 }

@@ -80,7 +80,12 @@ begin
     perform set_config('request.jwt.claim.sub', '', true);
     perform set_config('request.jwt.claims', '{"role":"anon"}', true);
     set local role anon;
-    perform pg_temp.expect_transfer_error(v_hh, v_a, v_b, v_user, '(3) anonymous caller', 'Not authorized for this household');
+    -- Refused either by the function or, where anon has no EXECUTE grant, before it runs.
+    begin
+        perform pg_temp.expect_transfer_error(v_hh, v_a, v_b, v_user, '(3) anonymous caller', 'Not authorized for this household');
+    exception when others then
+        if sqlerrm not like '%permission denied for function create_transfer%' then raise exception '%', sqlerrm; end if;
+    end;
 
     -- ---------------------------------------------------------------- (4) the member: happy path and per-household checks
     set local role postgres;
