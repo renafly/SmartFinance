@@ -50,7 +50,8 @@ begin
     );
 
     insert into public.profiles (id, email, full_name)
-    values (v_user_id, 'split-allocations-test@example.com', 'Split Test User');
+    values (v_user_id, 'split-allocations-test@example.com', 'Split Test User')
+    on conflict (id) do nothing;
 
     insert into public.households (name, owner_id)
     values ('Split Allocations Test Household', v_user_id)
