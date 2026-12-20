@@ -10,6 +10,7 @@ import { notificationCaptureRepository } from '@/repositories/notification-captu
 import { transactionImportRepository } from '@/repositories/transaction-import.repository';
 
 import { NotificationCapture, type CaptureStatus } from '../../../../modules/kintally-notification-capture/src';
+import { rowsNeedingTransferDecision, transferChoiceFor, withTransferChoice, type TransferChoices } from '@/features/transaction-import/transfer-choice';
 import { buildInboxGroups } from '../candidates';
 import { notificationParsers } from '../registry';
 import { emptyCaptureState, loadCaptureState, saveCaptureState, type CaptureState } from '../store';
@@ -139,14 +140,16 @@ export function useNotificationInbox({ householdId, userId, accounts }: { househ
     enabled: !!householdId && windows.length > 0,
     queryFn: async () => {
       const perAccount = await Promise.all(windows.map(async (w) => {
-        const [existing, runs] = await Promise.all([
+        const [existing, counterparts, runs] = await Promise.all([
           transactionImportRepository.listDuplicateCandidates(householdId, w.accountId, w.from, w.to).then(unwrap),
+          transactionImportRepository.listTransferCounterparts(householdId, w.accountId, w.from, w.to).then(unwrap),
           transactionImportRepository.listRepositionRuns(householdId, w.accountId, shiftDays(w.from, -4), shiftDays(w.to, 4)).then(unwrap),
         ]);
-        return { accountId: w.accountId, existing, repositions: expectedRepositionTransfers(runs, w.accountId) };
+        return { accountId: w.accountId, existing, counterparts, repositions: expectedRepositionTransfers(runs, w.accountId) };
       }));
       return {
         existingByAccount: Object.fromEntries(perAccount.map((a) => [a.accountId, a.existing])),
+        counterpartsByAccount: Object.fromEntries(perAccount.map((a) => [a.accountId, a.counterparts])),
         repositionsByAccount: Object.fromEntries(perAccount.map((a) => [a.accountId, a.repositions])),
       };
     },
@@ -189,12 +192,22 @@ export function useNotificationInbox({ householdId, userId, accounts }: { househ
   );
 
   const confirmMutation = useMutation({
-    mutationFn: async ({ accountId, ids }: { accountId: string; ids: string[] }) => {
+    mutationFn: async ({ accountId, ids, transferChoices = new Map() }: { accountId: string; ids: string[]; transferChoices?: TransferChoices }) => {
       const group = inbox.groups.find((candidate) => candidate.accountId === accountId);
       if (!group) throw new Error('nothing_to_import');
       const chosen = new Set(ids);
       const picked = group.rows.flatMap((row, index) => (chosen.has(group.items[index].id) && row.status !== 'exact_duplicate' && row.status !== 'invalid' && row.status !== 'reposition' && row.candidate ? [{ row, item: group.items[index] }] : []));
       if (picked.length === 0) throw new Error('nothing_selected');
+      if (rowsNeedingTransferDecision(picked.map(({ row }) => row), new Set(picked.map(({ row }) => row.sourceRow)), transferChoices).length > 0) {
+        throw new Error('transfer_account_required');
+      }
+      const toImport = picked.map(({ row, item }) => ({ row, item, candidate: withTransferChoice(row.candidate!, transferChoiceFor(row, transferChoices)) }));
+      // The other side's own pending notification is covered by the leg created on its account.
+      const coveredIds = toImport.flatMap(({ row, candidate }) =>
+        row.transferMatch?.captureId && candidate.counterpartAccountId === row.transferMatch.accountId && !candidate.pairTransactionId
+          ? [row.transferMatch.captureId]
+          : [],
+      );
       const today = new Date().toISOString().slice(0, 10);
       const batch = unwrap(await transactionImportRepository.createBatch({
         householdId,
@@ -204,8 +217,8 @@ export function useNotificationInbox({ householdId, userId, accounts }: { househ
         totalRows: group.rows.length,
         mapping: { source: 'android_notification', parsers: [...new Set(picked.map(({ item }) => item.parserId))] },
       }));
-      const imported = unwrap(await transactionImportRepository.importRows(batch.id, picked.map(({ row }) => row.candidate!), null));
-      const importedIds = picked.map(({ item }) => item.id);
+      const imported = unwrap(await transactionImportRepository.importRows(batch.id, toImport.map(({ candidate }) => candidate), null));
+      const importedIds = [...picked.map(({ item }) => item.id), ...coveredIds];
       unwrap(await notificationCaptureRepository.setCandidateStatus(importedIds, 'imported', batch.id));
       // The import RPC takes no tags, so they go on afterwards; a failure keeps the import and is reported.
       const tagsBySourceRow = new Map(picked.flatMap(({ row, item }) => (item.tagIds?.length ? [[row.sourceRow, item.tagIds] as const] : [])));

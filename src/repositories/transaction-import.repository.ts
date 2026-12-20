@@ -43,6 +43,16 @@ export class TransactionImportRepository {
     return { data: ((data ?? []) as any[]).map((row) => ({ id: row.id, accountId: row.account_id, originalAccountId: row.original_account_id, title: row.title, amount: Number(row.amount), type: row.type, transactionDate: row.transaction_date, importFingerprint: row.import_fingerprint })), error: null };
   }
 
+  /**
+   * Plain rows on the household's other accounts in the window: the possible other legs of an
+   * own-account transfer (transfer legs, splits and reimbursement income can't be paired).
+   */
+  async listTransferCounterparts(householdId: string, accountId: string, from: string, to: string): Promise<RepoResult<ExistingTransactionMatch[]>> {
+    const { data, error } = await table(this.client, 'transactions').select('id, account_id, title, amount, type, transaction_date').eq('household_id', householdId).neq('account_id', accountId).is('transfer_group_id', null).eq('is_split', false).is('reimbursement_id', null).gte('transaction_date', from).lt('transaction_date', nextDay(to)).order('transaction_date', { ascending: false }).limit(2000);
+    if (error) return { data: null, error };
+    return { data: ((data ?? []) as any[]).map((row) => ({ id: row.id, accountId: row.account_id, title: row.title, amount: Number(row.amount), type: row.type, transactionDate: row.transaction_date })), error: null };
+  }
+
   /** Confirmed replenishments in the window that covered expenses on the account (for reposition matching). */
   async listRepositionRuns(householdId: string, accountId: string, from: string, to: string): Promise<RepoResult<RepositionRunInput[]>> {
     const { data, error } = await table(this.client, 'replenishment_runs')
@@ -68,7 +78,7 @@ export class TransactionImportRepository {
   async importRows(batchId: string, rows: ImportTransactionCandidate[], investmentAccountId: string | null): Promise<RepoResult<number>> {
     const { data, error } = await rpc(this.client, 'import_statement_batch', {
       p_batch_id: batchId,
-      p_rows: rows.map((row) => ({ source_row: row.sourceRow, fingerprint: row.sourceFingerprint, title: row.title, notes: row.notes, amount: row.amount, type: row.type, transaction_date: row.transactionDate, category_id: row.categoryId, investment: row.investment })),
+      p_rows: rows.map((row) => ({ source_row: row.sourceRow, fingerprint: row.sourceFingerprint, title: row.title, notes: row.notes, amount: row.amount, type: row.type, transaction_date: row.transactionDate, category_id: row.categoryId, investment: row.investment, pair_transaction_id: row.pairTransactionId ?? null, counterpart_account_id: row.counterpartAccountId ?? null })),
       p_investment_account_id: investmentAccountId,
     });
     return error ? { data: null, error } : { data: Number(data), error: null };

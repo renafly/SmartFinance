@@ -3,11 +3,13 @@ import { useCallback, useRef, useState } from 'react';
 
 import { invalidateHouseholdData } from '@/lib/query-invalidation';
 import { repositories } from '@/repositories';
+import { transactionAutomationRepository } from '@/repositories/transaction-automation.repository';
 import { transactionImportRepository } from '@/repositories/transaction-import.repository';
 
 import { extractPdfText } from '../services/extract-pdf-text';
 import { buildStatementPreview, validateImportSelection, type StatementCategoryHistory } from '../statements/preview';
 import { detectStatementParser } from '../statements/registry';
+import { transferChoiceFor, withTransferChoice, type TransferChoices } from '../transfer-choice';
 import { StatementParseError, type ParsedStatement } from '../statements/types';
 import type { ImportPreview } from '../types';
 
@@ -56,8 +58,10 @@ export function useStatementImport({ householdId, userId }: { householdId: strin
           return;
         }
         const statement = parser.parse(items);
-        const [existing, repositionRuns, incomeHistory, expenseHistory, categories] = await Promise.all([
+        const [existing, counterparts, rules, repositionRuns, incomeHistory, expenseHistory, categories] = await Promise.all([
           transactionImportRepository.listDuplicateCandidates(householdId, accountId, shiftDays(statement.periodStart, -3), shiftDays(statement.periodEnd, 3)).then(unwrap),
+          transactionImportRepository.listTransferCounterparts(householdId, accountId, shiftDays(statement.periodStart, -3), shiftDays(statement.periodEnd, 3)).then(unwrap),
+          transactionAutomationRepository.listActiveRules(householdId).then(unwrap),
           transactionImportRepository.listRepositionRuns(householdId, accountId, shiftDays(statement.periodStart, -7), shiftDays(statement.periodEnd, 7)).then(unwrap),
           repositories.transactions.listCategorySuggestionHistory(householdId, 'income', 500).then(unwrap),
           repositories.transactions.listCategorySuggestionHistory(householdId, 'expense', 500).then(unwrap),
@@ -77,7 +81,8 @@ export function useStatementImport({ householdId, userId }: { householdId: strin
               }]
             : [],
         );
-        const preview = buildStatementPreview({ statement, accountId, existing, categoryHistory, repositionRuns });
+        const activeCategoryNames = Object.fromEntries(categories.map((category) => [category.id, category.name]));
+        const preview = buildStatementPreview({ statement, accountId, existing, categoryHistory, repositionRuns, counterparts, rules, activeCategoryNames });
         setAnalysis({ preview, statement, accountId, fileName });
       } catch (caught) {
         setError(importErrorCode(caught));
@@ -89,12 +94,14 @@ export function useStatementImport({ householdId, userId }: { householdId: strin
   );
 
   const confirmMutation = useMutation({
-    mutationFn: async ({ selectedRows, investmentAccountId }: { selectedRows: Set<number>; investmentAccountId: string | null }) => {
+    mutationFn: async ({ selectedRows, investmentAccountId, transferChoices = new Map() }: { selectedRows: Set<number>; investmentAccountId: string | null; transferChoices?: TransferChoices }) => {
       if (!analysis) throw new Error('nothing_to_import');
       const { preview, statement, accountId, fileName } = analysis;
-      const check = validateImportSelection({ rows: preview.rows, selectedRows, investmentAccountId, statementAccountId: accountId });
+      const check = validateImportSelection({ rows: preview.rows, selectedRows, investmentAccountId, statementAccountId: accountId, transferChoices });
       if (!check.ok) throw new Error(check.reason);
-      const selectionKey = `${[...selectedRows].sort((a, b) => a - b).join(',')}|${investmentAccountId ?? ''}`;
+      const rows = preview.rows.flatMap((row) => (row.candidate && selectedRows.has(row.sourceRow) ? [withTransferChoice(row.candidate, transferChoiceFor(row, transferChoices))] : []));
+      // The batch is bound to the exact rows sent, transfer choices included.
+      const selectionKey = `${JSON.stringify(rows.map((row) => [row.sourceRow, row.pairTransactionId, row.counterpartAccountId]))}|${investmentAccountId ?? ''}`;
       if (batchIdRef.current?.selectionKey !== selectionKey) {
         const batch = unwrap(await transactionImportRepository.createBatch({
           householdId,
@@ -107,7 +114,6 @@ export function useStatementImport({ householdId, userId }: { householdId: strin
         batchIdRef.current = { id: batch.id, selectionKey };
       }
       const batchId = batchIdRef.current.id;
-      const rows = preview.rows.flatMap((row) => (row.candidate && selectedRows.has(row.sourceRow) ? [row.candidate] : []));
       const imported = unwrap(await transactionImportRepository.importRows(batchId, rows, investmentAccountId));
       batchIdRef.current = null;
       return { batchId, imported };

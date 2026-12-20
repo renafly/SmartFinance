@@ -226,7 +226,7 @@ describe('statement preview', () => {
 
   test('summarises the default selection', () => {
     const ready = new Set(p.rows.filter((r) => r.status === 'ready').map((r) => r.sourceRow));
-    expect(summarizeSelection(p.rows, ready)).toEqual({ selected: 18, total: 19, incomeCents: 2583, expenseCents: 62522, investmentCents: -5146, netCents: -65085 });
+    expect(summarizeSelection(p.rows, ready)).toEqual({ selected: 18, total: 19, incomeCents: 2583, expenseCents: 62522, investmentCents: -5146, transferCents: 0, netCents: -65085 });
   });
 
   test('validates the selection (Review Focus 4)', () => {
@@ -234,7 +234,10 @@ describe('statement preview', () => {
     expect(validateImportSelection({ rows: p.rows, selectedRows: all, investmentAccountId: null, statementAccountId: 'tr' })).toEqual({ ok: false, reason: 'investment_account_required' });
     expect(validateImportSelection({ rows: p.rows, selectedRows: all, investmentAccountId: 'tr', statementAccountId: 'tr' })).toEqual({ ok: false, reason: 'investment_account_same_as_statement' });
     const noInv = new Set(p.rows.filter((r) => !r.candidate?.investment).map((r) => r.sourceRow));
-    expect(validateImportSelection({ rows: p.rows, selectedRows: noInv, investmentAccountId: null, statementAccountId: 'tr' })).toEqual({ ok: true });
+    // A row with the holder's name is an own transfer: it needs the other account (or "not a transfer") first.
+    expect(validateImportSelection({ rows: p.rows, selectedRows: noInv, investmentAccountId: null, statementAccountId: 'tr' })).toEqual({ ok: false, reason: 'transfer_account_required' });
+    const notTransfers = new Map(p.rows.filter((r) => r.status === 'own_transfer').map((r) => [r.sourceRow, { kind: 'none' as const }]));
+    expect(validateImportSelection({ rows: p.rows, selectedRows: noInv, investmentAccountId: null, statementAccountId: 'tr', transferChoices: notTransfers })).toEqual({ ok: true });
     expect(validateImportSelection({ rows: p.rows, selectedRows: new Set(), investmentAccountId: null, statementAccountId: 'tr' })).toEqual({ ok: false, reason: 'nothing_selected' });
     expect(validateImportSelection({ rows: rp.rows, selectedRows: new Set([2]), investmentAccountId: null, statementAccountId: 'tr' })).toEqual({ ok: false, reason: 'locked_row_selected' });
     expect(validateImportSelection({ rows: again.rows, selectedRows: new Set([again.rows[0].sourceRow]), investmentAccountId: null, statementAccountId: 'tr' })).toEqual({ ok: false, reason: 'locked_row_selected' });
