@@ -136,6 +136,8 @@ import {
 import { ReplenishmentLinksSection } from "@/features/replenishments/components/ReplenishmentLinksSection";
 import { useLinkSummaries } from "@/features/replenishments/hooks/useReplenishmentLinks";
 import { replenishmentErrorKey } from "@/features/replenishments/links";
+import { MarkAsTransferSection } from "@/features/transfers/components/MarkAsTransferSection";
+import { accountLabels } from "@/features/accounts/account-labels";
 import {
   allocationEntryName,
   allocationEntryOriginalName,
@@ -679,9 +681,16 @@ export default function TransactionsScreen() {
   }, [filtersType, sortBy, transactionsQuery.data]);
   const showDateGroups = isDateSorted(sortBy);
   const dayTotals = useMemo(() => dailyNetTotals(transactions), [transactions]);
+  // Repeated names (each member's "Trading 212") get their owner, so pickers can tell them apart.
   const accountNames = useMemo(
-    () => new Map<string, string>((accountsQuery.data ?? []).map((account: any) => [account.id, account.name])),
-    [accountsQuery.data],
+    () =>
+      accountLabels((accountsQuery.data ?? []) as any[], (ownerId) =>
+        ownerId
+          ? acceptedMembers.find((member) => member.userId === ownerId)?.fullName?.trim() || t("dashboard.shared")
+          : t("dashboard.shared"),
+        (type) => t(`accounts.types.${type}`),
+      ),
+    [accountsQuery.data, acceptedMembers, t],
   );
   const visibleExpenseIds = useMemo(
     () => transactions.filter((row: any) => row.movement_kind === "expense").map((row: any) => row.transaction_id as string),
@@ -2920,6 +2929,21 @@ export default function TransactionsScreen() {
                       householdId={householdId}
                       expenseId={editTransaction.id}
                       accountNames={accountNames}
+                    />
+                  ) : null}
+                  {!editIsReimbursementIncome && !editSplitEnabled && householdId ? (
+                    <MarkAsTransferSection
+                      householdId={householdId}
+                      transaction={{
+                        id: editTransaction.id,
+                        accountId: editTransaction.accountId,
+                        type: editTransaction.type,
+                        amount: editAmountValue,
+                        date: editTransaction.date,
+                        categoryId: editTransaction.categoryId,
+                      }}
+                      accountNames={accountNames}
+                      onPaired={closeEditTransaction}
                     />
                   ) : null}
                   <MoreDetailsSection

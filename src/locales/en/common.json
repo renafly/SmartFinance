@@ -1798,6 +1798,28 @@
       "oct": "Oct",
       "nov": "Nov",
       "dec": "Dec"
+    },
+    "pairing": {
+      "open": "This is a transfer between my accounts",
+      "title": "Make it a transfer",
+      "pairWith": "Pair with the other side already in Activity:",
+      "createIncomeOn": "Or create the money arriving on:",
+      "createExpenseOn": "Or create the money leaving from:",
+      "hint": "The category is removed: a transfer is neither income nor spending.",
+      "cancel": "Cancel",
+      "done": "Now a transfer",
+      "undo": "Undo",
+      "undone": "Back to a separate transaction",
+      "errors": {
+        "generic": "Couldn't make it a transfer: {{detail}}",
+        "invalid_counterpart": "That can't be the other side of this transfer.",
+        "not_authorized": "You can't change this household's transactions.",
+        "already_transfer": "It's already a transfer.",
+        "split_transaction": "A split transaction can't become a transfer.",
+        "reimbursement_income": "A reimbursement can't become a transfer.",
+        "has_reimbursements": "Remove its reimbursements first.",
+        "replenishment_links_exist": "It's linked to a replenishment. Remove the link first."
+      }
     }
   },
   "replenishments": {
@@ -2496,7 +2518,8 @@
       "probable_duplicate": "Possible duplicate",
       "reposition": "Covered by replenishment",
       "own_transfer": "Your own transfer",
-      "invalid": "Cannot import"
+      "invalid": "Cannot import",
+      "transfer_counterpart": "Other side of a transfer"
     },
     "kind": {
       "income": "Income",
@@ -2523,7 +2546,8 @@
       "nothing_selected": "Select at least one transaction",
       "locked_row_selected": "Some selected rows can't be imported",
       "investment_account_required": "Choose an investment account, or untick the ETF rows",
-      "investment_account_same_as_statement": "The investment account must differ from the statement's account"
+      "investment_account_same_as_statement": "The investment account must differ from the statement's account",
+      "transfer_account_required": "Choose the other account for each transfer (or mark it as not a transfer)."
     },
     "errors": {
       "unsupported_format": "This statement format isn't supported yet.",
@@ -2538,7 +2562,22 @@
       "invalid_rows": "Nothing to import. Analyze the file again.",
       "invalid_investment_account": "Choose a different investment account.",
       "import_batch_modified": "This import can't be undone because some of its transactions were changed afterwards.",
-      "generic": "Something went wrong. Try again."
+      "generic": "Something went wrong. Try again.",
+      "transfer_account_required": "Choose the other account for each transfer (or mark it as not a transfer)."
+    },
+    "transfers": "Transfers",
+    "transfer": {
+      "needsAccount": "Looks like a transfer between your accounts: choose the other account.",
+      "pairs": "Transfer with {{account}} · pairs with “{{title}}” ({{date}})",
+      "creates": "Transfer with {{account}} · the other side will be created there",
+      "possible": "Maybe a transfer with {{account}}",
+      "notTransfer": "Not a transfer",
+      "counterpartOf": "Other side of “{{title}}” ({{account}}): imported with it",
+      "change": "Change",
+      "close": "Close",
+      "optionPair": "Pair with “{{title}}” ({{account}})",
+      "optionNew": "Transfer with {{account}}",
+      "optionNone": "Not a transfer"
     }
   },
   "a11y": {

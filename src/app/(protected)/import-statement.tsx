@@ -6,13 +6,15 @@ import { useTranslation } from 'react-i18next';
 
 import { GroupedAccountSelect } from '@/components/grouped-account-select';
 import { Button, Card, Page, Section, formatCurrency, formatDate } from '@/components/migrated-page';
+import { accountLabels } from '@/features/accounts/account-labels';
 import { useAccountsWithBalances } from '@/features/accounts/hooks/useAccounts';
 import { useHouseholdMemberDetails } from '@/features/households/hooks';
 import { fromCents } from '@/features/replenishments/algorithm/money';
 import { ImportPreviewRowItem } from '@/features/transaction-import/components/ImportPreviewRowItem';
 import { importErrorCode, useStatementImport } from '@/features/transaction-import/hooks/useStatementImport';
 import { groupRowsForReview, summarizeSelection, validateImportSelection } from '@/features/transaction-import/statements/preview';
-import type { ImportPreview } from '@/features/transaction-import/types';
+import { defaultSelectedRows, transferChoiceFor, type TransferChoices } from '@/features/transaction-import/transfer-choice';
+import type { ImportPreview, TransferChoice } from '@/features/transaction-import/types';
 import { useAuth } from '@/providers/AuthProvider';
 import { displayCurrency } from '@/shared/lib/mask-currency';
 import { usePrivacyStore } from '@/stores/privacyStore';
@@ -22,9 +24,8 @@ import { typography } from '@/theme/typography';
 
 const INVESTMENT_TYPES = ['investment', 'ppr'];
 
-/** Only rows that are ready to import start ticked. */
-const defaultSelection = (preview: ImportPreview | null) =>
-  new Set((preview?.rows ?? []).filter((row) => row.status === 'ready').map((row) => row.sourceRow));
+/** Ready rows start ticked, and own transfers whose other leg is already settled. */
+const defaultSelection = (preview: ImportPreview | null) => defaultSelectedRows(preview?.rows ?? []);
 
 async function readPdf(asset: DocumentPicker.DocumentPickerAsset): Promise<Blob> {
   if (asset.file) return asset.file;
@@ -47,6 +48,8 @@ export default function ImportStatementScreen() {
   const [investmentAccountId, setInvestmentAccountId] = useState('');
   // The selection belongs to one preview; a new preview starts from its default selection.
   const [selection, setSelection] = useState<{ preview: ImportPreview | null; rows: Set<number> }>({ preview: null, rows: new Set() });
+  // Transfer decisions the reviewer made, for the same preview.
+  const [choices, setChoices] = useState<{ preview: ImportPreview | null; map: TransferChoices }>({ preview: null, map: new Map() });
   const [result, setResult] = useState<{ batchId: string; imported: number } | null>(null);
   const [undone, setUndone] = useState(false);
   const [actionError, setActionError] = useState<string | null>(null);
@@ -55,14 +58,21 @@ export default function ImportStatementScreen() {
     () => (selection.preview === preview ? selection.rows : defaultSelection(preview)),
     [selection, preview],
   );
+  const transferChoices = useMemo(() => (choices.preview === preview ? choices.map : new Map()) as TransferChoices, [choices, preview]);
+  const otherAccounts = useMemo(() => {
+    const labels = accountLabels(accounts as any[], (ownerId) =>
+      members.find((member) => member.userId === ownerId)?.fullName?.trim() || t('dashboard.shared'),
+      (type) => t(`accounts.types.${type}`));
+    return (accounts as any[]).filter((account) => account.id !== statementImport.accountId).map((account) => ({ id: account.id as string, name: labels.get(account.id) ?? account.name }));
+  }, [accounts, members, statementImport.accountId, t]);
 
   const money = (value: number) => displayCurrency(formatCurrency(value), hideValues);
   const errorText = (code: string) => t(`statementImport.errors.${code}`, { defaultValue: t('statementImport.errors.generic') });
   const investmentAccounts = accounts.filter((account: any) => INVESTMENT_TYPES.includes(account.type) && account.id !== statementImport.accountId);
   const investmentAccountName = (accounts as any[]).find((account) => account.id === investmentAccountId)?.name ?? null;
-  const summary = useMemo(() => (preview ? summarizeSelection(preview.rows, selectedRows) : null), [preview, selectedRows]);
+  const summary = useMemo(() => (preview ? summarizeSelection(preview.rows, selectedRows, transferChoices) : null), [preview, selectedRows, transferChoices]);
   const check = preview && statementImport.accountId
-    ? validateImportSelection({ rows: preview.rows, selectedRows, investmentAccountId: investmentAccountId || null, statementAccountId: statementImport.accountId })
+    ? validateImportSelection({ rows: preview.rows, selectedRows, investmentAccountId: investmentAccountId || null, statementAccountId: statementImport.accountId, transferChoices })
     : null;
   const hasSelectedInvestment = !!preview?.rows.some((row) => row.candidate?.investment && selectedRows.has(row.sourceRow));
 
@@ -83,7 +93,7 @@ export default function ImportStatementScreen() {
   async function confirmImport() {
     setActionError(null);
     try {
-      setResult(await statementImport.confirm({ selectedRows, investmentAccountId: investmentAccountId || null }));
+      setResult(await statementImport.confirm({ selectedRows, investmentAccountId: investmentAccountId || null, transferChoices }));
     } catch (caught) {
       setActionError(importErrorCode(caught));
     }
@@ -98,6 +108,12 @@ export default function ImportStatementScreen() {
     } catch (caught) {
       setActionError(importErrorCode(caught));
     }
+  }
+
+  function chooseTransfer(sourceRow: number, choice: TransferChoice) {
+    setChoices({ preview, map: new Map(transferChoices).set(sourceRow, choice) });
+    // Deciding that a row is a transfer means importing it.
+    if (choice.kind !== 'none' && !selectedRows.has(sourceRow)) setSelection({ preview, rows: new Set(selectedRows).add(sourceRow) });
   }
 
   function toggle(sourceRow: number) {
@@ -161,6 +177,7 @@ export default function ImportStatementScreen() {
               <Stat label={t('statementImport.income')} value={money(fromCents(summary.incomeCents))} />
               <Stat label={t('statementImport.expenses')} value={money(fromCents(summary.expenseCents))} />
               <Stat label={t('statementImport.investments')} value={money(fromCents(summary.investmentCents))} />
+              {summary.transferCents !== 0 ? <Stat label={t('statementImport.transfers')} value={money(fromCents(summary.transferCents))} /> : null}
               <Stat label={t('statementImport.net')} value={money(fromCents(summary.netCents))} />
             </View>
             <Text style={mutedStyle}>{t('statementImport.selectedCount', { selected: summary.selected, total: summary.total })}</Text>
@@ -211,6 +228,11 @@ export default function ImportStatementScreen() {
                       selected={selectedRows.has(row.sourceRow)}
                       onToggle={() => toggle(row.sourceRow)}
                       investmentAccountName={investmentAccountName}
+                      transfer={{
+                        choice: transferChoiceFor(row, transferChoices),
+                        accounts: otherAccounts,
+                        onChange: (choice) => chooseTransfer(row.sourceRow, choice),
+                      }}
                     />
                   ))}
                 </View>
