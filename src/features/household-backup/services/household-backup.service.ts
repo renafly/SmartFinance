@@ -27,6 +27,8 @@ type Transaction = TableRow<"transactions">;
 type TransactionTag = TableRow<"transaction_tags">;
 type TransactionReimbursement = TableRow<"transaction_reimbursements">;
 type TransactionTagAssignment = TableRow<"transaction_tag_assignments">;
+type TransactionAllocation = TableRow<"transaction_allocations">;
+type TransactionSplit = TableRow<"transaction_splits">;
 type PlannedItem = TableRow<"planned_items">;
 type PlannedItemDestination = TableRow<"planned_item_destinations">;
 type PlannedItemOccurrence = TableRow<"planned_item_occurrences">;
@@ -284,6 +286,25 @@ type CleanTransaction = {
   updatedAt: string;
   /** transaction_tag_assignments for this transaction, by tag key. Absent in backups exported before tags. */
   tagKeys?: string[];
+  /** transaction_allocations: funding sources of a split transaction (>= 2 rows summing to amount). Absent in older backups. */
+  allocations?: CleanTransactionAllocation[];
+  /** transaction_splits: per-category breakdown. Absent in older backups. */
+  splits?: CleanTransactionSplit[];
+};
+
+type CleanTransactionAllocation = {
+  sourceType: string;
+  accountKey: string | null;
+  potKey: string | null;
+  amount: number;
+  sortOrder: number;
+};
+
+type CleanTransactionSplit = {
+  categoryKey: string | null;
+  amount: number;
+  notes: string | null;
+  sortOrder: number;
 };
 
 type CleanAttachment = {
@@ -641,6 +662,16 @@ function mapCreator(
   return memberMap.get(memberKey) ?? currentUserId;
 }
 
+function groupByTransactionId<T extends { transaction_id: string }>(rows: T[]) {
+  const groups = new Map<string, T[]>();
+  for (const row of rows) {
+    const group = groups.get(row.transaction_id) ?? [];
+    group.push(row);
+    groups.set(row.transaction_id, group);
+  }
+  return groups;
+}
+
 function buildCleanBackup(input: {
   household: Household;
   members: MemberWithProfile[];
@@ -648,6 +679,8 @@ function buildCleanBackup(input: {
   categories: Category[];
   transactionTags: TransactionTag[];
   transactionTagAssignments: TransactionTagAssignment[];
+  transactionAllocations: TransactionAllocation[];
+  transactionSplits: TransactionSplit[];
   transactionReimbursements: TransactionReimbursement[];
   savingPots: SavingPot[];
   savingPotAccounts: SavingPotAccount[];
@@ -693,6 +726,8 @@ function buildCleanBackup(input: {
     current.push(tagKey);
     tagKeysByTransactionId.set(assignment.transaction_id, current);
   }
+  const allocationsByTransactionId = groupByTransactionId(input.transactionAllocations);
+  const splitsByTransactionId = groupByTransactionId(input.transactionSplits);
   const plannedItemKeyMap = buildKeyMap(input.plannedItems, "planned_item");
   const plannedItemDestinationKeyMap = buildKeyMap(
     input.plannedItemDestinations,
@@ -835,6 +870,19 @@ function buildCleanBackup(input: {
       createdAt: transaction.created_at,
       updatedAt: transaction.updated_at,
       tagKeys: tagKeysByTransactionId.get(transaction.id) ?? [],
+      allocations: (allocationsByTransactionId.get(transaction.id) ?? []).map((row) => ({
+        sourceType: row.source_type,
+        accountKey: keyFor(accountKeyMap, row.account_id),
+        potKey: keyFor(potKeyMap, row.pot_id),
+        amount: row.amount,
+        sortOrder: row.sort_order,
+      })),
+      splits: (splitsByTransactionId.get(transaction.id) ?? []).map((row) => ({
+        categoryKey: keyFor(categoryKeyMap, row.category_id),
+        amount: row.amount,
+        notes: row.notes,
+        sortOrder: row.sort_order,
+      })),
     })),
     transactionReimbursements: input.transactionReimbursements
       .map((row) => {
@@ -1238,6 +1286,71 @@ function buildTransactionTagAssignmentInserts(
         tag_id: tagId,
       }));
   });
+}
+
+/** Must run after transactions are inserted (FK to transactions). */
+function buildTransactionSplitInserts(
+  backup: HouseholdBackupFile,
+  householdId: string,
+  transactionMap: Map<string, string>,
+  categoryMap: Map<string, string>,
+) {
+  return backup.transactions.flatMap((transaction) => {
+    const transactionId = idFor(transactionMap, transaction.key);
+    if (!transactionId) return [];
+    return (transaction.splits ?? []).map((split) => ({
+      household_id: householdId,
+      transaction_id: transactionId,
+      category_id: idFor(categoryMap, split.categoryKey),
+      amount: split.amount,
+      notes: split.notes,
+      sort_order: split.sortOrder,
+    }));
+  });
+}
+
+/**
+ * One group per split transaction. The deferred integrity trigger checks each
+ * transaction's allocations at commit, so a group must never straddle two
+ * insert requests; the trigger also flips transactions.is_split to true.
+ */
+function buildTransactionAllocationGroups(
+  backup: HouseholdBackupFile,
+  householdId: string,
+  transactionMap: Map<string, string>,
+  accountMap: Map<string, string>,
+  potMap: Map<string, string>,
+) {
+  return backup.transactions
+    .map((transaction) => {
+      const transactionId = idFor(transactionMap, transaction.key);
+      if (!transactionId) return [];
+      return (transaction.allocations ?? []).map((allocation) => ({
+        household_id: householdId,
+        transaction_id: transactionId,
+        source_type: allocation.sourceType,
+        account_id: idFor(accountMap, allocation.accountKey),
+        pot_id: idFor(potMap, allocation.potKey),
+        amount: allocation.amount,
+        sort_order: allocation.sortOrder,
+      }));
+    })
+    .filter((group) => group.length > 0);
+}
+
+async function insertAllocationGroups(
+  groups: InsertRow<"transaction_allocations">[][],
+) {
+  const batchSize = 500;
+  let batch: InsertRow<"transaction_allocations">[] = [];
+  for (const group of groups) {
+    if (batch.length > 0 && batch.length + group.length > batchSize) {
+      await insertMany("transaction_allocations", batch);
+      batch = [];
+    }
+    batch.push(...group);
+  }
+  await insertMany("transaction_allocations", batch);
 }
 
 function buildCategoryInserts(
@@ -1869,6 +1982,8 @@ export class HouseholdBackupService {
       categories,
       transactionTags,
       transactionTagAssignments,
+      transactionAllocations,
+      transactionSplits,
       transactionReimbursements,
       savingPots,
       allTransactions,
@@ -1924,6 +2039,24 @@ export class HouseholdBackupService {
             .select("*")
             .eq("household_id", householdId)
             .order("created_at", { ascending: true })
+            .range(from, to) as any,
+      ),
+      fetchPaged<TransactionAllocation>(
+        (from, to) =>
+          supabase
+            .from("transaction_allocations")
+            .select("*")
+            .eq("household_id", householdId)
+            .order("id", { ascending: true })
+            .range(from, to) as any,
+      ),
+      fetchPaged<TransactionSplit>(
+        (from, to) =>
+          supabase
+            .from("transaction_splits")
+            .select("*")
+            .eq("household_id", householdId)
+            .order("id", { ascending: true })
             .range(from, to) as any,
       ),
       fetchPaged<TransactionReimbursement>(
@@ -2146,6 +2279,8 @@ export class HouseholdBackupService {
       categories,
       transactionTags,
       transactionTagAssignments,
+      transactionAllocations,
+      transactionSplits,
       transactionReimbursements,
       savingPots,
       savingPotAccounts,
@@ -2418,6 +2553,14 @@ export class HouseholdBackupService {
         plannedItemOccurrenceMap,
         plannedItemOccurrenceDestinationMap,
       ),
+    );
+
+    await insertMany(
+      "transaction_splits",
+      buildTransactionSplitInserts(backup, householdId, transactionMap, categoryMap),
+    );
+    await insertAllocationGroups(
+      buildTransactionAllocationGroups(backup, householdId, transactionMap, accountMap, potMap),
     );
 
     await insertMany(
