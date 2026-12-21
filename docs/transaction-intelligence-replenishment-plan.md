@@ -652,8 +652,39 @@ Phases 0–3 deliver every financial requirement **without AI.**
 | G4 | Unverified: the app lets a transfer carry a category. A repayment transfer given "Groceries" might be counted by the budget as well as the expense. | Check `category-budget-view-model.ts` and Wage Flow. If it is counted twice, warn when categorising a transfer that has replenishment links, or exclude linked transfers from budgets. Add a unit test either way. | S |
 | G5 | The Monthly Budget creates the month's transfers in one batch (`confirm_planned_item_month`, tagged with `monthly_budget_batch_id` and `planned_item_occurrence_id`) but links none of them. So ActivoBank → Revolut €2,000 and Revolut → four pots look like five independent transfers. | After a month is confirmed, for each account that is both a destination and a source in the batch, route its outgoing legs to its incoming legs, up to their amounts. With a single incoming leg that covers them, save directly through `save_replenishment_links` (the user authored the budget); with several, create G1 suggestions. Also verify that statement import matches transfers the budget already created (planned-item matching) instead of importing duplicates; fix it if not. For G4: budget-created transfers carry the planned item's category. | M |
 
+
 **Known limitation kept:** when a transfer fed several expenses, the expense flow shows everything routed into it, not only this expense's share (see the `shortcut:` comment in `flow.ts`). Revisit only if G3 makes it confusing.
 
 **AI:** detection stays deterministic: amounts, dates and accounts decide, so rules are cheaper and more reliable than a model. Once Phase 4–5 exist, the AI may only add a hint to "possible" suggestions. It never creates a link.
+
+### 16.1 G5 design: Monthly Budget automatic routing (checked against the code, 2026-12-21)
+
+**AI is not involved.** No AI code exists yet (no AI edge function; Phases 4–5 are not built), and by design the AI never creates routing or replenishment links. The Monthly Budget does this itself, because the user already defined where the money goes.
+
+**When it runs.** `confirm_planned_item_month` inserts a batch (`monthly_budget_batches`), inserts every leg tagged with `monthly_budget_batch_id` and `planned_item_transaction_role` (`transfer_source` / `transfer_destination`), then writes the batch's `transfer_count` once. An `AFTER UPDATE OF transfer_count` trigger on `monthly_budget_batches` (when the status is `active` and the count goes from 0 to more than 0) calls a new `route_monthly_budget_batch(p_batch_id)`. This needs no copy of the large confirm function. The trigger catches errors and logs a warning: links are optional and can be made later, so a routing failure never undoes the user's confirmation.
+
+**What it does, per account that sends budget transfers in the batch:**
+- **One incoming budget leg on the account:** route its outgoing legs to it, in creation order, each up to what is still open on both sides. Save through `save_replenishment_links`, keeping the leg's existing allocations and routings (that call replaces the whole set). Example: ActivoBank → Revolut €2,000 gets routings €500 + €1,000 + €200 + €300 to the four Pots.
+- **Several incoming budget legs:** create pending suggestions only (`transaction_suggestions.kind = 'routing'`, new value for the kind check, `origin = 'deterministic'`, `confidence = 'possible'`, key = the incoming leg id, payload `{inbound_leg_id, outbound_leg_id, amount}`). Pick an incoming leg with exactly the open amount first, else the one with the most left. A rejected suggestion keeps its row, so it is not offered again.
+- **No incoming budget leg** (for example ActivoBank, funded by the salary): nothing until G2.
+- **Limits:** every link goes through `save_replenishment_links`, so `outbound_over_routed` and `inbound_over_allocated` still apply. Outgoing more than incoming is capped (€100 in, €60 + €60 out → €60 + €40).
+- **Idempotent:** it only routes what is still open. It is also exposed as an RPC (members only, `not_authorized` otherwise) so it can be re-run.
+- **Revert:** `revert_monthly_budget_month` deletes the month's legs, and their links cascade with them.
+
+**Suggestions UI.** A "Routing suggestions" list on the Replenishments screen: "Revolut → Holiday Pot €500, from <incoming transfer>". Accept adds the routing to that incoming leg's set and records the decision; Reject records it.
+
+**Statement import duplicates (verified gap).**
+- Budget legs are dated the 1st of the budget month (`p_month`).
+- Import flags `probable_duplicate` only for the same account, type and amount within 3 days, so a bank transfer done on the 5th would be imported again.
+- Fix: `listDuplicateCandidates` also returns whether a row came from the Monthly Budget (`monthly_budget_batch_id is not null`), and its fetch window starts 31 days earlier. `classifyImportCandidates` matches budget legs from 7 days before their month to the end of the month.
+- The matched row shows as "probably already recorded", so the user keeps the budget transfer instead of importing a second one.
+
+**Money flow.** Nothing new: the routings show up in the existing flow screen. The €2,000 transfer's flow fans out to the four Pots, and an expense paid from a Pot walks back to ActivoBank.
+
+**Tests.**
+- Database: the four-Pot split; re-run changes nothing; cap at the incoming amount; several incoming legs give exact-amount suggestions and no links; a rejected suggestion is not re-offered; another household gets `not_authorized`; a routing failure leaves the confirmation intact.
+- Unit: import matching of a budget leg on day 5, and no match outside the month window.
+
+A draft of the migration and the database test exists outside the repo; nothing is applied anywhere.
 
 **Order:** G4 first (it is a check), then G1, then G5 (it reuses G1's matching for ambiguous cases), then M6 (G2) on a Supabase branch before production, then G3.
