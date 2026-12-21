@@ -1828,6 +1828,16 @@
     "emptyTitle": "No replenishments linked yet",
     "emptyDescription": "Open a transfer or an expense in Activity and link the transfer that repays the expense.",
     "into": "into {{account}}",
+    "flow": {
+      "title": "Money flow",
+      "view": "View flow",
+      "edge": "{{from}} → {{to}}",
+      "unallocated": "{{name}}: {{amount}} not yet allocated",
+      "outstanding": "{{name}}: {{amount}} still to replenish",
+      "emptyTitle": "Nothing linked yet",
+      "emptyDescription": "Link a transfer to an expense in Activity to see where the money went.",
+      "loadFailed": "Couldn't load the money flow. Try again."
+    },
     "chips": {
       "expense": "Replenished {{percent}}%",
       "transfer_one": "Repays {{count}} · {{amount}} left",

@@ -2571,6 +2571,7 @@ export default function TransactionsScreen() {
                       householdId={householdId}
                       transferGroupId={transferEdit.transferGroupId}
                       accountNames={accountNames}
+                      onLeave={() => setTransferEdit(null)}
                     />
                   ) : null}
                 </>
@@ -2929,6 +2930,7 @@ export default function TransactionsScreen() {
                       householdId={householdId}
                       expenseId={editTransaction.id}
                       accountNames={accountNames}
+                      onLeave={closeEditTransaction}
                     />
                   ) : null}
                   {!editIsReimbursementIncome && !editSplitEnabled && householdId ? (

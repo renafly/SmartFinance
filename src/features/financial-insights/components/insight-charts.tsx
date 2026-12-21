@@ -18,11 +18,11 @@ import { useResponsiveMetrics } from "@/theme/responsive";
 // sees `onPress`/`onPressIn`/`onPressOut`/`onLongPress`. `onClick` bypasses that
 // path entirely and is forwarded straight through as a normal DOM handler, so we
 // use it on web while keeping `onPress` for native.
-function svgPressProps(onSelect: () => void) {
+export function svgPressProps(onSelect: () => void) {
   return Platform.OS === "web" ? { onClick: onSelect } : { onPress: onSelect };
 }
 
-function useChartWidth() {
+export function useChartWidth() {
   const { width: windowWidth } = useWindowDimensions();
   const [measuredWidth, setMeasuredWidth] = useState(0);
   const fallbackWidth = Math.max(180, Math.min(760, windowWidth - spacing(10)));
@@ -86,7 +86,7 @@ const WAGE_FLOW_GAP = 10;
  * to keep a multi-slice segment readable as distinct parts. */
 const WAGE_FLOW_SLICE_STROKE_WIDTH = 0.75;
 
-function buildRibbonPath({
+export function buildRibbonPath({
   leftX,
   leftTop,
   leftBottom,

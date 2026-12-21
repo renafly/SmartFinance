@@ -1828,6 +1828,16 @@
     "emptyTitle": "Ainda não há reposições ligadas",
     "emptyDescription": "Abra uma transferência ou uma despesa na Atividade e ligue a transferência que repõe a despesa.",
     "into": "para {{account}}",
+    "flow": {
+      "title": "Fluxo do dinheiro",
+      "view": "Ver fluxo",
+      "edge": "{{from}} → {{to}}",
+      "unallocated": "{{name}}: {{amount}} ainda por atribuir",
+      "outstanding": "{{name}}: {{amount}} ainda por repor",
+      "emptyTitle": "Ainda nada ligado",
+      "emptyDescription": "Ligue uma transferência a uma despesa na Atividade para ver para onde foi o dinheiro.",
+      "loadFailed": "Não foi possível carregar o fluxo. Tente novamente."
+    },
     "chips": {
       "expense": "Reposta {{percent}}%",
       "transfer_one": "Repõe {{count}} · faltam {{amount}}",

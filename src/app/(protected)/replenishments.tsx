@@ -5,7 +5,7 @@ import { useTranslation } from "react-i18next";
 import { Ionicons } from "@expo/vector-icons";
 
 import { EmptyState } from "@/components/data-surface";
-import { Card, Page, formatCurrency, formatDate } from "@/components/migrated-page";
+import { Button, Card, Page, formatCurrency, formatDate } from "@/components/migrated-page";
 import { SkeletonRows } from "@/components/skeleton";
 import { useAccounts } from "@/features/accounts/hooks/useAccounts";
 import { SuggestionCard } from "@/features/replenishments/components/SuggestionCard";
@@ -118,6 +118,14 @@ export default function ReplenishmentsScreen() {
           })}
           {summary.unallocated > 0 ? (
             <Text style={styles.muted}>{t("replenishments.links.unallocated", { amount: money(summary.unallocated) })}</Text>
+          ) : null}
+          {leg?.transferGroupId ? (
+            <Button
+              label={t("replenishments.flow.view")}
+              icon="git-network-outline"
+              variant="ghost"
+              onPress={() => router.push({ pathname: "/(protected)/replenishment-flow", params: { transfer: leg.transferGroupId! } })}
+            />
           ) : null}
         </Card>
       ))}
