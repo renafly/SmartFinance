@@ -227,6 +227,28 @@ describe("buildCategoryBudgetViewModel", () => {
     expect(entry.actualSpent).toBe(60);
   });
 
+  it("excludes categorized transfers that already fund a linked expense from the category budget", () => {
+    const transactions = [
+      transaction({ id: "expense", categoryId: "food", amount: 40 }),
+      transaction({ id: "linked-out", type: "expense", categoryId: "food", amount: 40, transferGroupId: "repayment" }),
+      transaction({ id: "linked-in", type: "income", amount: 40, accountId: "acct-checking", transferGroupId: "repayment" }),
+      transaction({ id: "ordinary-out", type: "expense", categoryId: "food", amount: 20, transferGroupId: "ordinary" }),
+      transaction({ id: "ordinary-in", type: "income", amount: 20, accountId: "acct-checking", transferGroupId: "ordinary" }),
+    ];
+    const viewModel = buildCategoryBudgetViewModel({
+      month: MONTH,
+      categories: FOOD_CATEGORIES,
+      budgets: [budget({ categoryId: "food", amount: 500 })],
+      transactions,
+      accounts: [account("acct-source"), account("acct-checking", "bank")],
+      resolved: resolveMonth([]),
+      plannedItemNameById: new Map(),
+      linkedTransferGroupIds: new Set(["repayment"]),
+    });
+
+    expect(viewModel.entries.find((entry) => entry.categoryId === "food")?.actualSpent).toBe(60);
+  });
+
   it("rolls up child category spend into a budgeted parent, per the Food/Groceries/Restaurants/Takeaway example", () => {
     const transactions = [
       transaction({ id: "t-groceries", categoryId: "groceries", amount: 250 }),

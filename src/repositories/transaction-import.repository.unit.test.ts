@@ -72,23 +72,4 @@ describe('TransactionImportRepository', () => {
     expect(client.from).not.toHaveBeenCalled();
   });
 
-  it('lists confirmed replenishment runs that covered the account', async () => {
-    const { client, query, repo } = createClient({ tableResult: { data: [
-      { id: 'run-1', title: 'Dezembro', confirmed_at: '2026-12-10T10:00:00Z',
-        sources: [{ pot_id: null, resolved_account_id: 'cgd', amount: '284.98' }],
-        transactions: [{ account_id: 'tr', amount: '284.98', new_sources: [{ source_type: 'account', account_id: 'cgd', pot_id: null, amount: 284.98 }] }] },
-      { id: 'run-2', title: null, confirmed_at: '2026-12-11T10:00:00Z', sources: [], transactions: [] },
-    ] } });
-    const result = await repo.listRepositionRuns('hh-1', 'tr', '2026-11-24', '2026-12-20');
-    expect(client.from).toHaveBeenCalledWith('replenishment_runs');
-    expect(query.eq).toHaveBeenCalledWith('household_id', 'hh-1');
-    expect(query.eq).toHaveBeenCalledWith('status', 'confirmed');
-    expect(query.eq).toHaveBeenCalledWith('transactions.account_id', 'tr');
-    expect(query.gte).toHaveBeenCalledWith('confirmed_at', '2026-11-24');
-    expect(query.lt).toHaveBeenCalledWith('confirmed_at', '2026-12-21');
-    expect(query.lte).not.toHaveBeenCalled();
-    expect(result.data).toEqual([{ runId: 'run-1', runTitle: 'Dezembro', confirmedAt: '2026-12-10T10:00:00Z',
-      sources: [{ pot_id: null, resolved_account_id: 'cgd', amount: 284.98 }],
-      transactions: [{ account_id: 'tr', amount: 284.98, new_sources: [{ source_type: 'account', account_id: 'cgd', pot_id: null, amount: 284.98 }] }] }]);
-  });
 });

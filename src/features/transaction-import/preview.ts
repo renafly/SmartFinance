@@ -2,7 +2,6 @@ import { parseCsv } from './csv';
 import { parseLocalizedDate, parseLocalizedNumber } from './localization';
 import { toCents } from '@/features/replenishments/algorithm/money';
 
-import type { ExpectedReposition } from './statements/repositions';
 import type { CsvColumnMapping, ExistingTransactionMatch, ImportLocaleOptions, ImportPreview, ImportPreviewRow, ImportTransactionCandidate } from './types';
 
 export function normalizeImportText(value: string): string {
@@ -95,7 +94,7 @@ export function countStatuses(rows: ImportPreviewRow[]): ImportPreview['counts']
 }
 
 export function invalidRow(sourceRow: number, errors: string[]): ImportPreviewRow {
-  return { sourceRow, status: 'invalid', candidate: null, errors, duplicateTransactionId: null, duplicateSourceRow: null, matchedTransaction: null, matchedReposition: null };
+  return { sourceRow, status: 'invalid', candidate: null, errors, duplicateTransactionId: null, duplicateSourceRow: null, matchedTransaction: null };
 }
 
 // Words a bank puts in the description of a transfer (normalised: no accents, lower case).
@@ -109,8 +108,8 @@ export function hasTransferHint(title: string): boolean {
 
 /**
  * Classifies valid candidates in row order; the first matching rule wins and each existing
- * transaction / expected reposition / transfer counterpart is claimed at most once:
- * within-file duplicate → exact duplicate → reposition → probable duplicate → own transfer → ready.
+ * transaction / transfer counterpart is claimed at most once:
+ * within-file duplicate → exact duplicate → probable duplicate → own transfer → ready.
  *
  * Own transfer: an opposite row of the same amount on another of the household's accounts
  * (`counterparts`, plain rows only) within 3 days. One such match plus a transfer-like title or
@@ -121,18 +120,17 @@ export function classifyImportCandidates(
   candidates: ImportTransactionCandidate[],
   accountId: string,
   existing: ExistingTransactionMatch[],
-  options: { expectedRepositions?: ExpectedReposition[]; accountHolder?: string; counterparts?: ExistingTransactionMatch[] } = {},
+  options: { accountHolder?: string; counterparts?: ExistingTransactionMatch[] } = {},
 ): ImportPreviewRow[] {
   const seen = new Map<string, number>();
   const claimedExisting = new Set<string>();
-  const claimedRepositions = new Set<ExpectedReposition>();
   const claimedCounterparts = new Set<string>();
   const holder = normalizeImportText(options.accountHolder ?? '');
 
   return candidates.map((candidate) => {
     const row = (status: ImportPreviewRow['status'], extra: Partial<ImportPreviewRow> = {}): ImportPreviewRow => ({
       sourceRow: candidate.sourceRow, status, candidate, errors: [], duplicateTransactionId: null, duplicateSourceRow: null,
-      matchedTransaction: null, matchedReposition: null, ...extra,
+      matchedTransaction: null, ...extra,
     });
     const matched = (match: ExistingTransactionMatch) => {
       claimedExisting.add(match.id);
@@ -152,16 +150,6 @@ export function classifyImportCandidates(
 
     const cents = toCents(candidate.amount);
     const isPlainIncome = candidate.type === 'income' && !candidate.investment;
-    if (isPlainIncome) {
-      const reposition = (options.expectedRepositions ?? [])
-        .filter((r) => !claimedRepositions.has(r) && toCents(r.amount) === cents && dayGap(r.confirmedAt, candidate.transactionDate) <= 7)
-        .sort((a, b) => dayGap(a.confirmedAt, candidate.transactionDate) - dayGap(b.confirmedAt, candidate.transactionDate)
-          || a.confirmedAt.localeCompare(b.confirmedAt) || a.runId.localeCompare(b.runId))[0];
-      if (reposition) {
-        claimedRepositions.add(reposition);
-        return row('reposition', { matchedReposition: reposition });
-      }
-    }
 
     const probable = existing
       .filter((e) => !claimedExisting.has(e.id) && (e.accountId === accountId || e.originalAccountId === accountId)

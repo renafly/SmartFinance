@@ -153,6 +153,34 @@ describe("calculateWageFlow", () => {
     expect(bucket(report, "investments").matches[0].id).toBe("budget-out");
   });
 
+  it("does not count a replenishment-linked transfer as category spend a second time", () => {
+    const report = calculateWageFlow({
+      transactions: [
+        tx({ id: "expense", amount: 60, category_id: "dining-out" }),
+        tx({
+          id: "repayment-out",
+          amount: 60,
+          category_id: "dining-out",
+          transfer_group_id: "repayment",
+        }),
+        tx({
+          id: "repayment-in",
+          type: "income",
+          amount: 60,
+          account_id: "cash-1",
+          transfer_group_id: "repayment",
+        }),
+      ],
+      accounts,
+      categories,
+      config: [catchAll({ id: "dining", includeAllTransactions: false, categoryIds: ["dining-out"] })],
+      linkedTransferGroupIds: new Set(["repayment"]),
+    });
+
+    expect(bucket(report, "dining").amount).toBe(60);
+    expect(bucket(report, "dining").matches.map((match) => match.id)).toEqual(["expense"]);
+  });
+
   it("does not let a categorized transfer leg fall into an includeAllTransactions catch-all", () => {
     const report = calculateWageFlow({
       transactions: [

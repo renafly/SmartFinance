@@ -1,5 +1,3 @@
-import type { ExpectedReposition } from './statements/repositions';
-
 /** Which CSV column holds what. Money is either one signed `amount` column or separate `debit`/`credit` columns. */
 export type CsvColumnMapping = {
   title: string;
@@ -74,7 +72,6 @@ export type ImportPreviewRow = {
   duplicateTransactionId: string | null;
   duplicateSourceRow: number | null;
   matchedTransaction: MatchedTransaction | null;
-  matchedReposition: ExpectedReposition | null;
   /** Set only when a likely other leg was found (absent otherwise). */
   transferMatch?: TransferMatch;
 };

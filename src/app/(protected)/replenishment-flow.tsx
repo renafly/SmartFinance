@@ -25,10 +25,14 @@ export default function ReplenishmentFlowScreen() {
   const { t } = useTranslation("common");
   const { colors } = useTheme();
   const { householdId } = useAuth();
-  const params = useLocalSearchParams<{ expense?: string; transfer?: string }>();
+  const params = useLocalSearchParams<{ expense?: string; transfer?: string; income?: string }>();
   const hideValues = usePrivacyStore((s) => s.hideValues);
   const money = (value: number) => displayCurrency(formatCurrency(value), hideValues);
-  const query = useReplenishmentFlow(householdId, { expenseId: params.expense, transferGroupId: params.transfer });
+  const query = useReplenishmentFlow(householdId, {
+    expenseId: params.expense,
+    transferGroupId: params.transfer,
+    inboundLegId: params.income,
+  });
   const accountsQuery = useAccounts();
   const accountName = useMemo(
     () => new Map(((accountsQuery.data as any[]) ?? []).map((a) => [a.id as string, a.name as string])),
@@ -49,17 +53,22 @@ export default function ReplenishmentFlowScreen() {
   });
 
   return (
-    <Page title={t("replenishments.flow.title")} subtitle={query.data?.title ?? undefined}>
+    <Page
+      title={params.income ? t("replenishments.monthView.flowTitle") : t("replenishments.flow.title")}
+      subtitle={query.data?.title ?? undefined}
+    >
       {query.isLoading ? <SkeletonRows count={3} rowHeight={72} /> : null}
       {query.isError ? <Text style={styles.muted}>{t("replenishments.flow.loadFailed")}</Text> : null}
-      {flow && flow.edges.length === 0 ? (
+      {flow && flow.nodes.length === 0 ? (
         <EmptyState icon="git-network-outline" title={t("replenishments.flow.emptyTitle")} description={t("replenishments.flow.emptyDescription")} />
       ) : null}
-      {flow && flow.edges.length > 0 ? (
+      {flow && flow.nodes.length > 0 ? (
         <>
-          <Card>
-            <FlowChart flow={flow} label={label} money={money} onOpenTransaction={open} />
-          </Card>
+          {flow.edges.length > 0 ? (
+            <Card>
+              <FlowChart flow={flow} label={label} money={money} onOpenTransaction={open} />
+            </Card>
+          ) : null}
           <Card>
             {flow.edges.map((edge, index) => (
               <Pressable

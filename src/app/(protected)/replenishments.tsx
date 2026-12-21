@@ -1,5 +1,5 @@
 import { router } from "expo-router";
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import { useTranslation } from "react-i18next";
 import { Ionicons } from "@expo/vector-icons";
@@ -8,10 +8,12 @@ import { EmptyState } from "@/components/data-surface";
 import { Button, Card, Page, formatCurrency, formatDate } from "@/components/migrated-page";
 import { SkeletonRows } from "@/components/skeleton";
 import { useAccounts } from "@/features/accounts/hooks/useAccounts";
+import { RoutingSuggestionCard } from "@/features/replenishments/components/RoutingSuggestionCard";
 import { SuggestionCard } from "@/features/replenishments/components/SuggestionCard";
 import { useHouseholdLinks } from "@/features/replenishments/hooks/useReplenishmentLinks";
-import { useHouseholdSuggestions } from "@/features/replenishments/hooks/useReplenishmentSuggestions";
+import { useHouseholdSuggestions, useRoutingSuggestions } from "@/features/replenishments/hooks/useReplenishmentSuggestions";
 import { summarizeLeg } from "@/features/replenishments/links";
+import { useTransactions } from "@/features/transactions/hooks/useTransactions";
 import { useAuth } from "@/providers/AuthProvider";
 import { displayCurrency } from "@/shared/lib/mask-currency";
 import { usePrivacyStore } from "@/stores/privacyStore";
@@ -29,12 +31,30 @@ export default function ReplenishmentsScreen() {
   const hideValues = usePrivacyStore((s) => s.hideValues);
   const money = (value: number) => displayCurrency(formatCurrency(value), hideValues);
   const query = useHouseholdLinks(householdId);
-  const suggestions = useHouseholdSuggestions(householdId).data ?? [];
+  const suggestionsQuery = useHouseholdSuggestions(householdId);
+  const suggestions = suggestionsQuery.data ?? [];
+  const routingSuggestionsQuery = useRoutingSuggestions(householdId);
+  const routingSuggestions = routingSuggestionsQuery.data ?? [];
+  const incomeQuery = useTransactions({ type: "income", limit: 100, sortBy: "newest" });
+  const [selectedIncomeId, setSelectedIncomeId] = useState<string | null>(null);
   const accountsQuery = useAccounts();
   const accountName = useMemo(
     () => new Map(((accountsQuery.data as any[]) ?? []).map((a) => [a.id as string, a.name as string])),
     [accountsQuery.data],
   );
+  const recentIncomes = useMemo(
+    () => (incomeQuery.data ?? [])
+      .filter((transaction) => !transaction.transfer_group_id && !transaction.reimbursement_id)
+      .slice(0, 10),
+    [incomeQuery.data],
+  );
+  const defaultIncome = useMemo(
+    () => recentIncomes.find((transaction) => /salary|sal[aá]rio|payroll|vencimento|ordenado/i.test(transaction.title))
+      ?? recentIncomes[0]
+      ?? null,
+    [recentIncomes],
+  );
+  const selectedIncome = recentIncomes.find((transaction) => transaction.id === selectedIncomeId) ?? defaultIncome;
 
   const groups = useMemo(() => {
     const data = query.data;
@@ -56,12 +76,51 @@ export default function ReplenishmentsScreen() {
     muted: { fontSize: 13, color: colors.textSecondary },
     row: { flexDirection: "row", alignItems: "center", gap: spacing(1), paddingVertical: spacing(0.75) },
     rowText: { flex: 1, fontSize: 14, color: colors.text },
+    incomeTitle: { fontSize: 14, fontWeight: "600", color: colors.text },
   });
 
   const openTransaction = (id: string) => router.push({ pathname: "/(protected)/transactions/[id]", params: { id } });
 
   return (
     <Page title={t("replenishments.title")} subtitle={t("replenishments.subtitle")}>
+      <Card>
+        <Text style={styles.title}>{t("replenishments.monthView.title")}</Text>
+        <Text style={styles.muted}>{t("replenishments.monthView.subtitle")}</Text>
+        {incomeQuery.isLoading ? <SkeletonRows count={2} rowHeight={48} /> : null}
+        {!incomeQuery.isLoading && recentIncomes.length === 0 ? (
+          <Text style={styles.muted}>{t("replenishments.monthView.noIncome")}</Text>
+        ) : null}
+        {recentIncomes.slice(0, 5).map((income) => {
+          const selected = income.id === (selectedIncome?.id ?? null);
+          return (
+            <Pressable
+              key={income.id}
+              accessibilityRole="radio"
+              accessibilityState={{ checked: selected }}
+              onPress={() => setSelectedIncomeId(income.id)}
+              style={styles.row}
+            >
+              <Ionicons
+                name={selected ? "radio-button-on" : "radio-button-off"}
+                size={18}
+                color={selected ? colors.primary : colors.textSecondary}
+              />
+              <Text style={[styles.rowText, styles.incomeTitle]} numberOfLines={1}>{income.title}</Text>
+              <Text style={styles.rowText}>{formatDate(income.transaction_date)}</Text>
+              <Text style={styles.rowText}>{money(Number(income.amount))}</Text>
+            </Pressable>
+          );
+        })}
+        <Button
+          label={t("replenishments.monthView.open")}
+          icon="git-network-outline"
+          disabled={!selectedIncome}
+          onPress={() => selectedIncome && router.push({
+            pathname: "/(protected)/replenishment-flow",
+            params: { income: selectedIncome.id },
+          })}
+        />
+      </Card>
       {suggestions.length > 0 ? (
         <View style={{ gap: spacing(1) }}>
           <Text style={styles.title}>{t("replenishments.suggestions.sectionTitle")}</Text>
@@ -70,8 +129,16 @@ export default function ReplenishmentsScreen() {
           ))}
         </View>
       ) : null}
-      {query.isLoading ? <SkeletonRows count={4} rowHeight={72} /> : null}
-      {!query.isLoading && groups.length === 0 && suggestions.length === 0 ? (
+      {routingSuggestions.length > 0 ? (
+        <View style={{ gap: spacing(1) }}>
+          <Text style={styles.title}>{t("replenishments.routingSuggestions.sectionTitle")}</Text>
+          {routingSuggestions.map((item) => (
+            <RoutingSuggestionCard key={`${item.transactionId}:${item.key}`} item={item} accountNames={accountName} />
+          ))}
+        </View>
+      ) : null}
+      {query.isLoading || suggestionsQuery.isLoading || routingSuggestionsQuery.isLoading ? <SkeletonRows count={4} rowHeight={72} /> : null}
+      {!query.isLoading && !suggestionsQuery.isLoading && !routingSuggestionsQuery.isLoading && groups.length === 0 && suggestions.length === 0 && routingSuggestions.length === 0 ? (
         <EmptyState icon="link-outline" title={t("replenishments.emptyTitle")} description={t("replenishments.emptyDescription")} />
       ) : null}
       {groups.map(({ legId, leg, allocations, routings, summary }) => (

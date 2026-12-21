@@ -1,4 +1,5 @@
 import type { PropsWithChildren } from 'react';
+import { useEffect } from 'react';
 import { Text, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import { Redirect, useGlobalSearchParams, usePathname } from 'expo-router';
@@ -18,17 +19,33 @@ import { spacing } from '@/theme/spacing';
 // (see HouseholdSetupCard). Household membership comes only from the
 // database (useAuth().householdId), never from a device-local flag.
 export function Protected({ children }: PropsWithChildren) {
-  const { session, restoring, isLoading, householdId, sessionError, refreshSession } = useAuth();
+  const { session, restoring, isLoading, householdId, sessionError, refreshSession, isAccessAllowed, logout } = useAuth();
   const { t } = useTranslation('common');
   const { colors } = useTheme();
   const pathname = usePathname();
   const params = useGlobalSearchParams();
+
+  useEffect(() => {
+    if (session && isAccessAllowed === false) {
+      void logout?.();
+    }
+  }, [session, isAccessAllowed, logout]);
 
   if (restoring) return <AuthLoadingTransition />;
   if (!session) {
     const redirectTo = storePendingRedirectTo(buildCurrentRedirectTo(pathname, params));
 
     return <Redirect href={{ pathname: '/login', params: redirectTo ? { redirectTo } : undefined }} />;
+  }
+
+  if (isAccessAllowed === false) {
+    return (
+      <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', padding: spacing(3), backgroundColor: colors.background }}>
+        <Text style={{ color: colors.text, fontSize: 16, textAlign: 'center' }}>
+          {t('auth.accessNotAllowed')}
+        </Text>
+      </View>
+    );
   }
 
   if (isLoading) return <AuthLoadingTransition />;

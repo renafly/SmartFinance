@@ -280,7 +280,7 @@ export class PlannedItemsRepository extends BaseRepository<"planned_items"> {
     const { data, error } = await this.client.rpc("confirm_planned_item_occurrence", {
       p_occurrence_id: occurrenceId,
       p_confirmed_by: confirmedBy,
-      p_actual_amount: actualAmount ?? null,
+      p_actual_amount: actualAmount,
     });
 
     if (error) return { data: null, error };

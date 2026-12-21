@@ -1,6 +1,5 @@
 import { calendarDate, classifyImportCandidates, hasTransferHint, normalizeImportText } from '@/features/transaction-import/preview';
 import type { StatementCategoryHistory } from '@/features/transaction-import/statements/preview';
-import type { ExpectedReposition } from '@/features/transaction-import/statements/repositions';
 import type { ExistingTransactionMatch, ImportPreviewRow, ImportTransactionCandidate } from '@/features/transaction-import/types';
 import { matchTransactionRule } from '@/features/transactions/automation/rules';
 import type { TransactionRule } from '@/features/transactions/automation/types';
@@ -113,7 +112,6 @@ export function buildInboxGroups(input: {
   categoryNames?: Record<string, string>;
   categoryHistory?: StatementCategoryHistory;
   rules?: TransactionRule[];
-  repositionsByAccount?: Record<string, ExpectedReposition[]>;
   /** Per account: plain rows on the household's other accounts (possible other legs of a transfer). */
   counterpartsByAccount?: Record<string, ExistingTransactionMatch[]>;
 }): { groups: InboxGroup[]; unmapped: PendingCapture[] } {
@@ -145,7 +143,6 @@ export function buildInboxGroups(input: {
       return { ...candidate, categoryId, categoryName: categoryId ? names[categoryId] : null };
     });
     const classified = classifyImportCandidates(candidates, accountId, input.existingByAccount[accountId] ?? [], {
-      expectedRepositions: input.repositionsByAccount?.[accountId] ?? [],
       counterparts: input.counterpartsByAccount?.[accountId] ?? [],
     });
     const rows = classified.map((row, index): ImportPreviewRow =>

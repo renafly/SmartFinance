@@ -82,6 +82,24 @@ describe("buildTransferFlow", () => {
     expect(nodes.get("e:holiday")).toMatchObject({ column: 2, amount: 400 });
   });
 
+  it("shows all standalone income as unallocated when opened as its own flow", () => {
+    const salary = tx("salary", "current", "income", 2400);
+    const flow = buildTransferFlow("salary", {
+      transactions: new Map([[salary.id, salary]]),
+      allocations: [],
+      routings: [],
+    });
+
+    expect(flow.nodes).toEqual([
+      expect.objectContaining({
+        key: "a:current:1",
+        amount: 2400,
+        stub: { kind: "unallocated", amount: 2400 },
+      }),
+    ]);
+    expect(flow.edges).toEqual([]);
+  });
+
   it("stops at the depth limit when transfers go round in a circle", () => {
     const circle = new Map(
       [tx("ab-out", "A", "expense", 10, "ab"), tx("ab-in", "B", "income", 10, "ab"), tx("ba-out", "B", "expense", 10, "ba"), tx("ba-in", "A", "income", 10, "ba")].map(

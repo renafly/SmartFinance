@@ -179,14 +179,14 @@ export function useHouseholdLinks(householdId: string | null | undefined) {
 /** The flow picture for one expense or one transfer (by group), from every link in the household. */
 export function useReplenishmentFlow(
   householdId: string | null | undefined,
-  target: { expenseId?: string; transferGroupId?: string },
+  target: { expenseId?: string; transferGroupId?: string; inboundLegId?: string },
 ) {
   return useQuery({
-    queryKey: ["replenishments", "flow", householdId, target.expenseId, target.transferGroupId],
-    enabled: !!householdId && !!(target.expenseId || target.transferGroupId),
+    queryKey: ["replenishments", "flow", householdId, target.expenseId, target.transferGroupId, target.inboundLegId],
+    enabled: !!householdId && !!(target.expenseId || target.transferGroupId || target.inboundLegId),
     queryFn: async (): Promise<{ flow: Flow; title: string | null }> => {
       const links = await replenishmentService.listHouseholdLinks(householdId!);
-      const ids = new Set<string>(target.expenseId ? [target.expenseId] : []);
+      const ids = new Set<string>([target.expenseId, target.inboundLegId].filter((id): id is string => !!id));
       links.allocations.forEach((a) => ids.add(a.inboundLegId).add(a.expenseId));
       links.routings.forEach((r) => ids.add(r.inboundLegId).add(r.outboundLegId));
       const rows = await replenishmentService.listTransactions([...ids]);
@@ -201,6 +201,15 @@ export function useReplenishmentFlow(
         return {
           flow: buildExpenseFlow(target.expenseId, replenishable, { ...links, transactions }),
           title: transactions.get(target.expenseId)?.title ?? null,
+        };
+      }
+      if (target.inboundLegId) {
+        const leg = transactions.get(target.inboundLegId);
+        return {
+          flow: leg?.type === "income"
+            ? buildTransferFlow(leg.id, { ...links, transactions })
+            : { nodes: [], edges: [] },
+          title: leg?.title ?? null,
         };
       }
       const leg = legs.find((l) => l.transferGroupId === target.transferGroupId && l.type === "income");

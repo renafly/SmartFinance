@@ -8,6 +8,7 @@ import { usePrivacyStore } from '@/stores/privacyStore';
 import { normalizeLanguage } from '@/shared/i18n/languages';
 import { AUTH_CALLBACK_ROUTE } from '@/features/auth/constants';
 import { shouldRefreshClaimsForAuthEvent } from '@/features/auth/auth-state';
+import { isAuthEmailAllowed } from '@/features/auth/access';
 
 function logAuthError(message: string) {
   console.error(message);
@@ -57,6 +58,7 @@ type AuthContextValue = {
   currency: AppCurrency;
   isLoading: boolean;
   isLoggedIn: boolean;
+  isAccessAllowed: boolean;
   signInWithIdToken: (idToken: string) => Promise<void>;
   logout: () => Promise<void>;
   refreshSession: () => Promise<void>;
@@ -76,6 +78,20 @@ export function AuthProvider({ children }: PropsWithChildren) {
     const { data: sessionData, error: sessionError } = await supabase.auth.getSession();
     if (sessionError) {
       logAuthError('Error restoring Supabase session.');
+    }
+
+    if (
+      sessionData.session &&
+      !isAuthEmailAllowed(sessionData.session.user.email)
+    ) {
+      await supabase.auth.signOut();
+      if (isActive) {
+        activeUserIdRef.current = null;
+        claimsRef.current = null;
+        setSession(null);
+        setClaims(null);
+      }
+      return;
     }
 
     if (isActive) {
@@ -151,6 +167,15 @@ export function AuthProvider({ children }: PropsWithChildren) {
         // user had toggled before — covers both a fresh sign-in and a
         // restored session on app open. See src/stores/privacyStore.ts.
         usePrivacyStore.getState().setHideValues(true);
+        if (!isAuthEmailAllowed(nextSession?.user.email)) {
+          void supabase.auth.signOut();
+          if (isMounted) {
+            setSession(null);
+            claimsRef.current = null;
+            setClaims(null);
+          }
+          return;
+        }
       }
 
       if (
@@ -232,6 +257,12 @@ export function AuthProvider({ children }: PropsWithChildren) {
       throw error;
     }
 
+    if (!isAuthEmailAllowed(data.session?.user.email)) {
+      await supabase.auth.signOut();
+      setRestoring(false);
+      throw new Error('auth_access_not_allowed');
+    }
+
     activeUserIdRef.current = data.session?.user.id ?? null;
     setSession(data.session);
 
@@ -263,6 +294,8 @@ export function AuthProvider({ children }: PropsWithChildren) {
     setRestoring(false);
   }
 
+  const isAccessAllowed = isAuthEmailAllowed(session?.user.email);
+
   return (
     <AuthContext.Provider
       value={{
@@ -275,6 +308,7 @@ export function AuthProvider({ children }: PropsWithChildren) {
         currency,
         isLoading: restoring || loading,
         isLoggedIn: claims !== undefined,
+        isAccessAllowed,
         signInWithIdToken,
         logout,
         refreshSession,

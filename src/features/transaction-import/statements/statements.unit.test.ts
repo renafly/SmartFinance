@@ -2,7 +2,6 @@ import fixtureJson from './__fixtures__/trade-republic-2026-12.json';
 import { detectStatementParser } from './registry';
 import { parseTrDate, tradeRepublicParser } from './trade-republic';
 import { buildStatementPreview, summarizeSelection, validateImportSelection } from './preview';
-import { expectedRepositionTransfers, type RepositionRunInput } from './repositions';
 import type { PdfTextItem, StatementRow } from './types';
 
 const fixture = fixtureJson as { pageCount: number; items: PdfTextItem[] };
@@ -124,11 +123,6 @@ describe('statement preview', () => {
     { id: 'r1', accountId: 'cgd', originalAccountId: 'tr', title: 'Pet food', amount: 112.47, type: 'expense', transactionDate: '2026-12-08' },
   ] });
   const inTransfer = (amount: number, date: string, sourceRow: number): StatementRow => ({ sourceRow, date, title: 'Incoming transfer from ACCOUNT HOLDER (REDACTED)', rawType: 'Transferência', kind: 'income', direction: 'in', amount, balanceAfter: sourceRow });
-  const five = [63.97, 112.47, 7.21, 17.15, 84.18]; // = 284.98
-  const run = (over: Partial<RepositionRunInput> = {}): RepositionRunInput => ({ runId: 'run1', runTitle: null, confirmedAt: '2026-12-10T10:00:00Z',
-    sources: [{ pot_id: null, resolved_account_id: 'cgd', amount: 284.98 }],
-    transactions: five.map((amount) => ({ account_id: 'tr', amount, new_sources: [{ source_type: 'account', account_id: 'cgd', pot_id: null, amount }] })), ...over });
-  const rp = buildStatementPreview({ statement: { ...s, rows: [inTransfer(284.98, '2026-12-11', 2), inTransfer(285, '2026-12-11', 3), inTransfer(284.98, '2026-12-12', 4)] }, accountId: 'tr', existing: [], categoryHistory: [], repositionRuns: [run()] });
 
   test('marks the incoming transfer from the account holder as an own transfer', () => {
     expect(p.counts).toMatchObject({ ready: 18, own_transfer: 1 });
@@ -179,28 +173,6 @@ describe('statement preview', () => {
     expect(spaced.rows[0].candidate!.sourceFingerprint).toBe(p.rows[0].candidate!.sourceFingerprint);
   });
 
-  test('computes expected reposition transfers from replenishment runs', () => {
-    expect(expectedRepositionTransfers([run()], 'tr')).toEqual([{ runId: 'run1', runTitle: null, sourceAccountId: 'cgd', amount: 284.98, confirmedAt: '2026-12-10T10:00:00Z' }]);
-    const mixed = run({ sources: [{ pot_id: null, resolved_account_id: 'cgd', amount: 200.8 }, { pot_id: 'p1', resolved_account_id: 'tr', amount: 84.18 }],
-      transactions: five.map((amount, i) => ({ account_id: 'tr', amount, new_sources: [i < 4 ? { source_type: 'account', account_id: 'cgd', pot_id: null, amount } : { source_type: 'pot', account_id: null, pot_id: 'p1', amount }] })) });
-    expect(expectedRepositionTransfers([mixed], 'tr').map((e) => e.amount)).toEqual([200.8]);
-    const legacy = run({ transactions: five.map((amount) => ({ account_id: 'tr', amount, new_sources: null })) });
-    expect(expectedRepositionTransfers([legacy], 'tr').map((e) => e.amount)).toEqual([284.98]);
-    expect(expectedRepositionTransfers([{ ...legacy, sources: [...legacy.sources, { pot_id: null, resolved_account_id: 'bpi', amount: 1 }] }], 'tr')).toEqual([]);
-  });
-
-  test('recognises repositions by exact amount within 7 days, once each', () => {
-    expect(rp.rows.map((r) => [r.status, r.matchedReposition?.runId ?? null])).toEqual([['reposition', 'run1'], ['own_transfer', null], ['own_transfer', null]]);
-    expect(buildStatementPreview({ statement: { ...s, rows: [inTransfer(284.98, '2026-12-20', 2)] }, accountId: 'tr', existing: [], categoryHistory: [], repositionRuns: [run()] }).rows[0].status).toBe('own_transfer');
-    const run2 = run({ runId: 'run2', confirmedAt: '2026-12-12T10:00:00Z' });
-    const twoRuns = buildStatementPreview({ statement: { ...s, rows: [inTransfer(284.98, '2026-12-11', 2), inTransfer(284.98, '2026-12-13', 3), inTransfer(284.98, '2026-12-14', 4)] }, accountId: 'tr', existing: [], categoryHistory: [], repositionRuns: [run2, run()] });
-    expect(twoRuns.rows.map((r) => [r.status, r.matchedReposition?.runId ?? null])).toEqual([['reposition', 'run1'], ['reposition', 'run2'], ['own_transfer', null]]);
-  });
-
-  test('prefers a reposition over an existing transfer leg with the same amount', () => {
-    const withLeg = buildStatementPreview({ statement: { ...s, rows: [inTransfer(284.98, '2026-12-11', 2)] }, accountId: 'tr', categoryHistory: [], repositionRuns: [run()], existing: [{ id: 'leg2', accountId: 'tr', title: 'Transfer', amount: 284.98, type: 'income', transactionDate: '2026-12-11' }] });
-    expect(withLeg.rows[0].status).toBe('reposition');
-  });
 
   test('never treats an empty holder name as an own transfer', () => {
     for (const holder of ['', '  ', '—']) {
@@ -239,7 +211,6 @@ describe('statement preview', () => {
     const notTransfers = new Map(p.rows.filter((r) => r.status === 'own_transfer').map((r) => [r.sourceRow, { kind: 'none' as const }]));
     expect(validateImportSelection({ rows: p.rows, selectedRows: noInv, investmentAccountId: null, statementAccountId: 'tr', transferChoices: notTransfers })).toEqual({ ok: true });
     expect(validateImportSelection({ rows: p.rows, selectedRows: new Set(), investmentAccountId: null, statementAccountId: 'tr' })).toEqual({ ok: false, reason: 'nothing_selected' });
-    expect(validateImportSelection({ rows: rp.rows, selectedRows: new Set([2]), investmentAccountId: null, statementAccountId: 'tr' })).toEqual({ ok: false, reason: 'locked_row_selected' });
     expect(validateImportSelection({ rows: again.rows, selectedRows: new Set([again.rows[0].sourceRow]), investmentAccountId: null, statementAccountId: 'tr' })).toEqual({ ok: false, reason: 'locked_row_selected' });
   });
 });

@@ -21,6 +21,9 @@ import { ImportPreviewRowItem } from '@/features/transaction-import/components/I
 import { importErrorCode } from '@/features/transaction-import/hooks/useStatementImport';
 import { defaultSelectedRows, defaultTransferChoice } from '@/features/transaction-import/transfer-choice';
 import type { TransferChoice } from '@/features/transaction-import/types';
+import { AiSuggestionCard } from '@/features/transaction-intelligence/components/AiSuggestionCard';
+import { useAiEnrichment } from '@/features/transaction-intelligence/hooks/useAiEnrichment';
+import type { AiEnrichmentItem, AiSuggestion } from '@/features/transaction-intelligence/service';
 import { useAuth } from '@/providers/AuthProvider';
 import { useDialog } from '@/providers/ModalProvider';
 import { spacing } from '@/theme/spacing';
@@ -62,11 +65,58 @@ export function Inbox() {
   // Transfer decisions by notification id; absent means the row's default.
   const [transferChoices, setTransferChoices] = useState<Record<string, TransferChoice>>({});
   const [result, setResult] = useState<
-    { batchId: string; imported: number; ids: string[]; taggedTransactionIds: string[]; tagsFailed: boolean; undone: boolean } | null
+    { batchId: string; imported: number; ids: string[]; taggedTransactionIds: string[]; tagsFailed: boolean; bankDescriptionsFailed: boolean; undone: boolean } | null
   >(null);
   const expenseCategories = useCategories('expense').data ?? [];
   const incomeCategories = useCategories('income').data ?? [];
   const [error, setError] = useState<string | null>(null);
+  const [acceptedAiSuggestions, setAcceptedAiSuggestions] = useState<Record<string, AiSuggestion[]>>({});
+  const [dismissedAiSuggestions, setDismissedAiSuggestions] = useState<Set<string>>(() => new Set());
+
+  const aiCategories = useMemo(
+    () => [
+      ...expenseCategories.map((category) => ({ id: category.id, name: category.name, type: 'expense' as const })),
+      ...incomeCategories.map((category) => ({ id: category.id, name: category.name, type: 'income' as const })),
+    ],
+    [expenseCategories, incomeCategories],
+  );
+  const aiItems = useMemo<AiEnrichmentItem[]>(
+    () => inbox.inbox.groups.flatMap((group) => group.items.flatMap((item, index) => {
+      const candidate = group.rows[index]?.candidate;
+      if (!candidate) return [];
+      const account = accounts.find((value) => value.id === group.accountId);
+      return [{
+        id: item.id,
+        title: candidate.title,
+        direction: candidate.type,
+        amount: candidate.amount,
+        date: candidate.transactionDate,
+        accountType: account?.type ?? 'bank',
+        categoryId: candidate.categoryId,
+        manualCategoryOverride: item.categoryOverride !== undefined,
+        genericTitle: !!item.genericTitle,
+      }];
+    })),
+    [inbox.inbox.groups, accounts],
+  );
+  const ai = useAiEnrichment({
+    householdId,
+    userId: profile?.id,
+    items: aiItems,
+    categories: aiCategories,
+    enabled: !inbox.isLoading,
+  });
+  const aiSuggestionsByItemId = useMemo(() => {
+    const grouped = new Map<string, AiSuggestion[]>();
+    for (const suggestion of ai.suggestions) {
+      grouped.set(suggestion.transactionId, [...(grouped.get(suggestion.transactionId) ?? []), suggestion]);
+    }
+    return grouped;
+  }, [ai.suggestions]);
+  const categoryNameById = useMemo(
+    () => new Map(aiCategories.map((category) => [category.id, category.name])),
+    [aiCategories],
+  );
 
   // Notification access is granted in Android Settings; re-read the log and status when the user comes back.
   useEffect(() => {
@@ -139,6 +189,9 @@ export function Inbox() {
           {result.tagsFailed && !result.undone ? (
             <Text accessibilityRole="alert" style={[styles.small, { color: colors.destructive }]}>{t('notificationInbox.tagsNotApplied')}</Text>
           ) : null}
+          {result.bankDescriptionsFailed && !result.undone ? (
+            <Text accessibilityRole="alert" style={[styles.small, { color: colors.destructive }]}>{t('notificationInbox.bankDescriptionNotSaved')}</Text>
+          ) : null}
           <View style={styles.row}>
             {!result.undone ? (
               <Button
@@ -157,6 +210,12 @@ export function Inbox() {
       ) : null}
 
       {error ? <Text accessibilityRole="alert" style={[styles.small, { color: colors.destructive }]}>{errorText(error)}</Text> : null}
+      {ai.isLoading ? (
+        <Text style={[styles.small, muted]}>{t('transactionIntelligence.suggestions.loading')}</Text>
+      ) : null}
+      {ai.isError ? (
+        <Text accessibilityRole="alert" style={[styles.small, muted]}>{t('transactionIntelligence.suggestions.unavailable')}</Text>
+      ) : null}
 
       {inbox.isLoading ? <SkeletonRows count={3} rowHeight={72} label={t('notificationInbox.title')} /> : null}
 
@@ -178,9 +237,23 @@ export function Inbox() {
           <Section key={group.accountId} title={accountName(group.accountId)}>
             <Card>
               {group.rows.map((row, index) => (
-                <View key={group.items[index].id}>
+                    <View key={group.items[index].id}>
+                      {(() => {
+                        const item = group.items[index];
+                        const accepted = acceptedAiSuggestions[item.id] ?? [];
+                        const acceptedDescription = accepted.find((suggestion) => suggestion.kind === 'description');
+                        const acceptedCategory = accepted.find((suggestion) => suggestion.kind === 'category');
+                        const displayedRow = acceptedDescription && row.candidate
+                          ? { ...row, candidate: { ...row.candidate, title: String(acceptedDescription.payload.description ?? row.candidate.title) } }
+                          : row;
+                        const visibleSuggestions = (aiSuggestionsByItemId.get(item.id) ?? []).filter(
+                          (suggestion) => !accepted.some((current) => current.kind === suggestion.kind)
+                            && !dismissedAiSuggestions.has(`${item.id}:${suggestion.kind}`),
+                        );
+                        return (
+                          <>
                   <ImportPreviewRowItem
-                    row={row}
+                        row={displayedRow}
                     selected={isSelected(index)}
                     onToggle={() => setPicked({ ...picked, [group.items[index].id]: !isSelected(index) })}
                     investmentAccountName={null}
@@ -197,17 +270,41 @@ export function Inbox() {
                   {!LOCKED.includes(row.status) ? (
                     <RowReview
                       item={group.items[index]}
-                      categoryId={row.candidate?.categoryId ?? null}
+                      categoryId={
+                        typeof acceptedCategory?.payload.category_id === 'string'
+                          ? acceptedCategory.payload.category_id
+                          : row.candidate?.categoryId ?? null
+                      }
                       categories={(group.items[index].direction === 'in' ? incomeCategories : expenseCategories) as CategoryPickerCategory[]}
                       onCategory={(categoryId) => void run(async () => { await inbox.setCategory(group.items[index].id, categoryId); })}
                       onTags={(tagIds) => void run(async () => { await inbox.setTags(group.items[index].id, tagIds); })}
                     />
                   ) : null}
+                  {acceptedDescription ? (
+                    <Text style={[styles.small, muted]}>
+                      {t('transactions.originalBankText')}: {item.title}
+                    </Text>
+                  ) : null}
+                  {visibleSuggestions.map((suggestion) => (
+                    <AiSuggestionCard
+                      key={`${item.id}:${suggestion.kind}`}
+                      suggestion={suggestion}
+                      categoryName={typeof suggestion.payload.category_id === 'string' ? categoryNameById.get(suggestion.payload.category_id) : null}
+                      onAccept={() => setAcceptedAiSuggestions((current) => ({
+                        ...current,
+                        [item.id]: [...(current[item.id] ?? []).filter((entry) => entry.kind !== suggestion.kind), suggestion],
+                      }))}
+                      onReject={() => setDismissedAiSuggestions((current) => new Set(current).add(`${item.id}:${suggestion.kind}`))}
+                    />
+                  ))}
                   {row.errors.includes('currency_mismatch') ? (
                     <Text style={[styles.small, muted]}>
                       {group.items[index].amount} {group.items[index].currency} · {t('notificationInbox.currencyMismatch')}
                     </Text>
                   ) : null}
+                      </>
+                    );
+                  })()}
                 </View>
               ))}
               <View style={styles.row}>
@@ -221,7 +318,17 @@ export function Inbox() {
                         return choice ? [[group.rows[index].sourceRow, choice] as const] : [];
                       }),
                     );
-                    const done = await inbox.confirm({ accountId: group.accountId, ids: selectedIds, transferChoices: choices });
+                    const aiSuggestions = Object.fromEntries(
+                      group.items.flatMap((item) => acceptedAiSuggestions[item.id]?.length
+                        ? [[item.id, acceptedAiSuggestions[item.id]] as const]
+                        : []),
+                    );
+                    const done = await inbox.confirm({
+                      accountId: group.accountId,
+                      ids: selectedIds,
+                      transferChoices: choices,
+                      aiSuggestions,
+                    });
                     setResult({ ...done, undone: false });
                   })}
                 />

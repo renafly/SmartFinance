@@ -124,14 +124,6 @@ describe('buildInboxGroups suggestions', () => {
     expect(result.groups[0].rows[0].candidate).toMatchObject({ categoryId: null, categoryName: null });
   });
 
-  it('matches an incoming transfer to an expected replenishment', () => {
-    const result = buildInboxGroups({
-      ...base,
-      pending: [pending({ direction: 'in', amount: 50, title: 'Transferencia' })],
-      repositionsByAccount: { acc: [{ runId: 'run1', runTitle: null, sourceAccountId: 'other', amount: 50, confirmedAt: '2026-12-13T10:00:00Z' }] },
-    });
-    expect(result.groups[0].rows[0]).toMatchObject({ status: 'reposition', matchedReposition: { runId: 'run1' } });
-  });
 });
 
 describe('real samples (2026-12-16)', () => {

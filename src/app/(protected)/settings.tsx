@@ -1,5 +1,5 @@
 import { Children, Fragment, useState, type ReactNode } from "react";
-import { Platform, Pressable, StyleSheet, Text, View } from "react-native";
+import { Platform, Pressable, StyleSheet, Text, TextInput, View } from "react-native";
 import { useDialog } from "@/providers/ModalProvider";
 import * as DocumentPicker from "expo-document-picker";
 import { router, type Href } from "expo-router";
@@ -48,6 +48,14 @@ import { usePlatformAdminAccess } from "@/features/feedback";
 import { useCookieConsent } from "@/features/cookie-consent/core";
 import { useFeatureFlag } from "@/providers/FeatureFlagProvider";
 import { NotificationCapture } from "../../../modules/kintally-notification-capture/src";
+import {
+  AI_CONSENT_VERSION,
+  deleteAiKey,
+  setAiKey as saveAiKey,
+  useAiSettings,
+  useAiUsage,
+  useUpdateAiSettings,
+} from "@/features/transaction-intelligence/ai-settings";
 
 const languageOptions: { value: AppLanguage; labelKey: string }[] = [
   { value: "en", labelKey: "settings.languageEnglish" },
@@ -91,6 +99,11 @@ export default function SettingsScreen() {
   const importHouseholdBackup = useImportHouseholdBackup();
   const platformAdminQuery = usePlatformAdminAccess();
   const { openPreferences } = useCookieConsent();
+  const aiSettings = useAiSettings(profile?.id);
+  const aiUsage = useAiUsage(profile?.id);
+  const updateAiSettings = useUpdateAiSettings(profile?.id ?? "");
+  const [aiKey, setAiKey] = useState("");
+  const [aiBusy, setAiBusy] = useState(false);
   const [householdName, setHouseholdName] = useState("");
   const [draftNames, setDraftNames] = useState<Record<string, string>>({});
   const [activeMenu, setActiveMenu] = useState<
@@ -107,6 +120,10 @@ export default function SettingsScreen() {
   const households = householdsQuery.data ?? [];
   const currentHousehold =
     households.find((item: any) => item.id === householdId) ?? null;
+  const aiConsentCurrent =
+    !!aiSettings.data?.consentAt &&
+    aiSettings.data.consentVersion === AI_CONSENT_VERSION;
+  const aiEnabled = !!aiSettings.data?.aiEnabled && aiConsentCurrent;
   const canCreateHousehold =
     !createHousehold.isPending && householdName.trim().length > 0;
   const selectedLanguageLabel = t(
@@ -189,6 +206,38 @@ export default function SettingsScreen() {
       profileId: profile.id,
       theme: nextTheme,
     });
+  }
+
+  async function handleToggleAi() {
+    if (!profile?.id) return;
+    const current = aiSettings.data;
+    const needsConsent = !current?.consentAt || current.consentVersion !== AI_CONSENT_VERSION;
+    if (!current?.aiEnabled || needsConsent) {
+      const accepted = await dialog.confirm({
+        title: t("settings.aiConsentTitle"),
+        message: t("settings.aiConsentMessage"),
+        confirmLabel: t("settings.aiEnable"),
+      });
+      if (!accepted) {
+        if (current?.aiEnabled) await updateAiSettings.mutateAsync({ aiEnabled: false });
+        return;
+      }
+      await updateAiSettings.mutateAsync({ aiEnabled: true, consent: true });
+      return;
+    }
+    await updateAiSettings.mutateAsync({ aiEnabled: false });
+  }
+
+  async function handleSaveAiKey() {
+    if (!aiKey.trim()) return;
+    setAiBusy(true);
+    try {
+      await saveAiKey(aiKey.trim());
+      setAiKey("");
+      await aiSettings.refetch();
+    } finally {
+      setAiBusy(false);
+    }
   }
 
   function downloadBackupFile(backup: HouseholdBackupFile) {
@@ -412,6 +461,89 @@ export default function SettingsScreen() {
             onPress={() => router.push("/notification-inbox" as Href)}
           />
         ) : null}
+      </SettingsGroup>
+      <SettingsGroup title={t("settings.groups.ai")}>
+        <SettingsRow
+          icon="sparkles-outline"
+          label={t("settings.smartSuggestions")}
+          value={aiEnabled ? t("on") : t("off")}
+          onPress={() => void handleToggleAi()}
+        />
+        <View style={{ paddingHorizontal: spacing(4), paddingVertical: spacing(3), gap: spacing(2) }}>
+          <Text style={{ ...textStyles.body, color: colors.text }}>{t("settings.aiProvider")}</Text>
+          <View style={{ flexDirection: "row", gap: spacing(2) }}>
+            {(["shared", "byok"] as const).map((mode) => (
+              <Pressable
+                key={mode}
+                accessibilityRole="button"
+                onPress={() => {
+                  if (!profile?.id) return;
+                  void updateAiSettings.mutateAsync({ mode });
+                }}
+                style={{
+                  flex: 1,
+                  paddingVertical: spacing(2),
+                  alignItems: "center",
+                  borderRadius: radius.md,
+                  borderWidth: 1,
+                  borderColor: aiSettings.data?.mode === mode ? colors.primary : colors.border,
+                  backgroundColor: aiSettings.data?.mode === mode ? colors.primarySoft : colors.surface,
+                }}
+              >
+                <Text style={{ color: aiSettings.data?.mode === mode ? colors.primary : colors.textSecondary }}>
+                  {t(mode === "shared" ? "settings.aiShared" : "settings.aiByok")}
+                </Text>
+              </Pressable>
+            ))}
+          </View>
+          {aiSettings.data?.mode === "byok" ? (
+            <View style={{ gap: spacing(2) }}>
+              <Text style={{ ...textStyles.caption, color: colors.textSecondary }}>
+                {aiSettings.data.keyStatus === "valid"
+                  ? t("settings.aiKeyConnected", { last4: aiSettings.data.keyLast4 ?? "••••" })
+                  : t("settings.aiKeyNone")}
+              </Text>
+              <TextInput
+                value={aiKey}
+                onChangeText={setAiKey}
+                placeholder="gsk_..."
+                placeholderTextColor={colors.textSecondary}
+                secureTextEntry
+                style={{
+                  minHeight: 44,
+                  borderWidth: 1,
+                  borderColor: colors.border,
+                  borderRadius: radius.md,
+                  paddingHorizontal: spacing(3),
+                  color: colors.text,
+                  backgroundColor: colors.surface,
+                }}
+              />
+              <View style={{ flexDirection: "row", gap: spacing(2) }}>
+                <Button label={t("save")} disabled={aiBusy || !aiKey.trim()} onPress={() => void handleSaveAiKey()} />
+                {aiSettings.data.keyStatus !== "none" ? (
+                  <Button
+                    label={t("disconnect")}
+                    variant="secondary"
+                    disabled={aiBusy}
+                    onPress={() => void deleteAiKey().then(() => aiSettings.refetch())}
+                  />
+                ) : null}
+              </View>
+            </View>
+          ) : null}
+          <Text style={{ ...textStyles.caption, color: colors.textSecondary }}>
+            {t("settings.aiUsage", { requests: aiUsage.data?.requests ?? 0 })}
+          </Text>
+          <Text style={{ ...textStyles.caption, color: colors.textSecondary }}>
+            {t("settings.aiDataProcessed")}
+          </Text>
+          <Button
+            variant="ghost"
+            label={t("settings.openCookiePolicy")}
+            onPress={() => router.push("/cookie-policy" as Href)}
+          />
+        </View>
       </SettingsGroup>
       <SettingsGroup title={t("settings.groups.support")}>
         <SettingsRow

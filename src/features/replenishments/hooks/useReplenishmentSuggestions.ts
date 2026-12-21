@@ -94,6 +94,129 @@ export function useHouseholdSuggestions(householdId: string | null | undefined) 
   });
 }
 
+export type RoutingLegSuggestion = {
+  transactionId: string;
+  key: string;
+  payload: Record<string, unknown>;
+  confidence: "high" | "possible" | "unrelated";
+  inboundLeg: LinkTransaction;
+  outboundLeg: LinkTransaction;
+  amount: number;
+};
+
+/** Pending routing suggestions are proposals only; saving is a separate user action. */
+export function useRoutingSuggestions(householdId: string | null | undefined) {
+  return useQuery({
+    queryKey: ["replenishments", "routing-suggestions", householdId],
+    enabled: !!householdId,
+    queryFn: async (): Promise<RoutingLegSuggestion[]> => {
+      const { data, error } = await transactionSuggestionsRepository.listPendingRoutingSuggestions(householdId!);
+      if (error) throw error;
+      const rows = data ?? [];
+      const parsed = rows.flatMap((row) => {
+        const inboundLegId = row.payload.inbound_leg_id;
+        const outboundLegId = row.payload.outbound_leg_id;
+        const amount = Number(row.payload.amount);
+        if (
+          typeof inboundLegId !== "string" ||
+          typeof outboundLegId !== "string" ||
+          !Number.isFinite(amount) ||
+          amount <= 0 ||
+          inboundLegId !== row.transactionId
+        ) {
+          return [];
+        }
+        return [{ row, inboundLegId, outboundLegId, amount }];
+      });
+      if (parsed.length === 0) return [];
+      const transactions = await replenishmentService.listTransactions([
+        ...new Set(parsed.flatMap((item) => [item.inboundLegId, item.outboundLegId])),
+      ]);
+      const byId = new Map(transactions.map((transaction) => [transaction.id, transaction]));
+      return parsed.flatMap(({ row, inboundLegId, outboundLegId, amount }) => {
+        const inboundLeg = byId.get(inboundLegId);
+        const outboundLeg = byId.get(outboundLegId);
+        if (
+          !inboundLeg ||
+          !outboundLeg ||
+          inboundLeg.type !== "income" ||
+          outboundLeg.type !== "expense" ||
+          !inboundLeg.transferGroupId ||
+          !outboundLeg.transferGroupId
+        ) {
+          return [];
+        }
+        return [{
+          transactionId: row.transactionId,
+          key: row.key,
+          payload: row.payload,
+          confidence: row.confidence,
+          inboundLeg,
+          outboundLeg,
+          amount,
+        }];
+      });
+    },
+  });
+}
+
+export function useDecideRoutingSuggestion() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async ({
+      householdId,
+      userId,
+      item,
+      accept,
+    }: {
+      householdId: string;
+      userId: string;
+      item: RoutingLegSuggestion;
+      accept: boolean;
+    }) => {
+      if (accept) {
+        const current = await replenishmentService.listLinks({
+          legIds: [item.inboundLeg.id],
+          expenseIds: [],
+        });
+        const allocations = current.allocations
+          .filter((allocation) => allocation.inboundLegId === item.inboundLeg.id)
+          .map((allocation) => ({ expenseId: allocation.expenseId, amount: allocation.amount }));
+        const routingsByOutbound = new Map<string, number>();
+        current.routings
+          .filter((routing) => routing.inboundLegId === item.inboundLeg.id)
+          .forEach((routing) => routingsByOutbound.set(routing.outboundLegId, toCents(routing.amount)));
+        routingsByOutbound.set(
+          item.outboundLeg.id,
+          (routingsByOutbound.get(item.outboundLeg.id) ?? 0) + toCents(item.amount),
+        );
+        await replenishmentService.saveLinks({
+          inboundLegId: item.inboundLeg.id,
+          allocations,
+          routings: [...routingsByOutbound].map(([outboundLegId, cents]) => ({
+            outboundLegId,
+            amount: fromCents(cents),
+          })),
+        });
+      }
+
+      const { error } = await transactionSuggestionsRepository.recordDecision({
+        householdId,
+        transactionId: item.transactionId,
+        kind: "routing",
+        key: item.key,
+        payload: item.payload,
+        confidence: item.confidence,
+        origin: "deterministic",
+        status: accept ? "accepted" : "rejected",
+        userId,
+      });
+      if (error && !accept) throw error;
+    },
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ["replenishments"] }),
+  });
+}
+
 /**
  * Accept: the suggested amounts are added to the leg's existing links (save_replenishment_links
  * validates them) and the decision is recorded. Reject: only the decision is recorded, so the

@@ -15,7 +15,7 @@ jest.setTimeout(60000);
 
 function row(over: Omit<Partial<ImportPreviewRow>, 'candidate'> & { candidate?: Partial<NonNullable<ImportPreviewRow['candidate']>> }): ImportPreviewRow {
   return {
-    sourceRow: 2, status: 'ready', errors: [], duplicateTransactionId: null, duplicateSourceRow: null, matchedTransaction: null, matchedReposition: null,
+    sourceRow: 2, status: 'ready', errors: [], duplicateTransactionId: null, duplicateSourceRow: null, matchedTransaction: null,
     ...over,
     candidate: {
       sourceRow: 2, title: 'Savings plan execution', amount: 50, type: 'expense', transactionDate: '2026-12-02', notes: null,
@@ -64,11 +64,6 @@ describe('ImportPreviewRowItem', () => {
     expect(view.getByText('Already imported')).toBeTruthy();
   });
 
-  it('explains a reposition', async () => {
-    const { view } = await renderRow(row({ status: 'reposition', candidate: { type: 'income' }, matchedReposition: { runId: 'r', runTitle: null, sourceAccountId: 'cgd', amount: 50, confirmedAt: '2026-12-10T10:00:00Z' } }));
-    expect(view.getAllByText(/Covered by replenishment/).length).toBeGreaterThan(0);
-    expect(view.getByRole('checkbox').props.accessibilityState).toMatchObject({ disabled: true });
-  });
 
   it('lets a ready row be toggled', async () => {
     const { view, onToggle } = await renderRow(row({}));

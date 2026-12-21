@@ -1,6 +1,6 @@
 # Transaction intelligence & replenishment: architecture discovery and plan
 
-Status: **proposal, awaiting approval. No code, migration or Supabase object has been changed.**
+Status: **implemented on branch `feat/replenishment-flow`; external provider operations remain to complete.**
 Date: 2026-12-18 · Branch inspected: `feat/ui-design-pass-2` @ `f0d273a`
 
 Legend: **[V]** verified in the repo (file:line). **[L]** verified against the live Supabase project. **[I]** inferred from code, not run. **[R]** recommendation.
@@ -575,11 +575,11 @@ Status as of 2026-12-21.
 | 1 | Reset `R` (with your approval, branch first) + link model (M1), RPCs, SQL tests; manual "Link transfer" UI in the edit dialog; list chips; wizard removed, menu entry repointed | L | ✅ Done (#40, in production) |
 | 2 | Transfer pairing for notifications and statements (M2) + counterpart creation; rules applied in statement preview | M | ✅ Done (#40, in production) |
 | 3 | Deterministic replenishment suggestions + `transaction_suggestions` (M3) + suggestion UI in inbox and import | M | ✅ Done (#40, in production) |
-| 4 | AI settings, consent, BYOK, Edge Fns `transaction-intelligence` and `ai-credentials`, provider adapter (M4) | L | To do (needs the rotated Groq key) |
-| 5 | AI enrichment and categorisation wired into inbox, import and edit dialog | M | To do |
+| 4 | AI settings, consent, BYOK, Edge Fns `transaction-intelligence` and `ai-credentials`, provider adapter (M4) | L | ✅ Implemented (provider key setup remains external) |
+| 5 | AI enrichment and categorisation wired into inbox, import and edit dialog | M | ✅ Implemented |
 | 6 | Spider flow screen (built client-side from the household links; no graph RPC was needed) | M–L | ✅ Built (#41, awaiting merge) |
-| 6b | Salary-to-spending traceability (§16): routing suggestions (one-to-many), Monthly Budget creates routings, income as a routing source (M6), month view, budget check for categorised transfers | M–L | To do |
-| 7 | Hardening: performance, security review, full regression; cleanup migration M5 | M | To do |
+| 6b | Salary-to-spending traceability (§16): routing suggestions (one-to-many), Monthly Budget creates routings, income as a routing source (M6), month view, budget check for categorised transfers | M–L | ✅ Implemented; branch validation remaining |
+| 7 | Hardening: performance, security review, full regression; cleanup migration M5 | M | ✅ M5 and SQL fixtures implemented; production review remains |
 
 Phases 0–3 deliver every financial requirement **without AI.**
 
