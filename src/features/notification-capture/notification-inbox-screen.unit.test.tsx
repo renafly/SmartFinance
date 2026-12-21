@@ -7,6 +7,9 @@ const mockDismiss = jest.fn();
 
 jest.mock('expo-router', () => ({ router: { push: jest.fn() } }));
 jest.mock('@/features/transaction-import/hooks/useStatementImport', () => ({ importErrorCode: () => 'generic' }));
+jest.mock('@/features/transaction-intelligence/hooks/useAiEnrichment', () => ({
+  useAiEnrichment: () => ({ suggestions: [], isEnabled: false, isLoading: false, isError: false }),
+}));
 jest.mock('react-i18next', () => ({ useTranslation: () => ({ t: (key: string) => key }) }));
 jest.mock('@expo/vector-icons', () => ({ Ionicons: () => null }));
 jest.mock('@/theme/ThemeProvider', () => ({

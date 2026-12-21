@@ -189,9 +189,9 @@ begin
 
     -- ---------------------------------------------------------------- retired run RPCs
     perform pg_temp.expect_error(format('select public.confirm_replenishment_run(%L, %L, %L)', gen_random_uuid(), '[]', '{}'),
-        'replenishment_runs_retired', 'confirm run');
+        '%does not exist%', 'confirm run removed');
     perform pg_temp.expect_error(format('select public.update_replenishment_run_sources(%L, %L)', gen_random_uuid(), '[]'),
-        'replenishment_runs_retired', 'update run sources');
+        '%does not exist%', 'update run sources removed');
 
     -- ---------------------------------------------------------------- another household
     set local role postgres;

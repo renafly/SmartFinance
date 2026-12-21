@@ -10,7 +10,6 @@ jest.mock('@/lib/query-invalidation', () => ({ invalidateHouseholdData: jest.fn(
 jest.mock('@/repositories/transaction-import.repository', () => ({
   transactionImportRepository: {
     listDuplicateCandidates: jest.fn(async () => ({ data: [], error: null })),
-    listRepositionRuns: jest.fn(async () => ({ data: [], error: null })),
     listTransferCounterparts: jest.fn(async () => ({ data: [], error: null })),
     createBatch: jest.fn(),
     importRows: jest.fn(),
@@ -73,5 +72,28 @@ describe('useStatementImport confirm retries', () => {
     });
     expect(repo.createBatch).toHaveBeenCalledTimes(2);
     expect(repo.importRows.mock.calls[2][0]).toBe('batch-2');
+  });
+});
+
+describe('useStatementImport unknown CSV', () => {
+  it('asks for a column mapping, then previews readable rows and lists the rest as invalid', async () => {
+    const csv = 'Date;Description;Amount\n01/12/2026;Coffee;-3,50\n;Total;-3,50';
+    const { result } = await renderHook(() => useStatementImport({ householdId: 'hh', userId: 'user' }), { wrapper });
+    await act(async () => {
+      await result.current.analyze({ csv, fileName: 'bank.csv', accountId: 'acc' });
+    });
+    expect(result.current.preview).toBeNull();
+    expect(result.current.error).toBeNull();
+    expect(result.current.csvMappingRequest).toEqual({
+      headers: ['Date', 'Description', 'Amount'],
+      sample: { Date: '01/12/2026', Description: 'Coffee', Amount: '-3,50' },
+      suggestion: { date: 'Date', title: 'Description', amount: 'Amount' },
+    });
+
+    await act(async () => {
+      await result.current.analyze({ csv, fileName: 'bank.csv', accountId: 'acc', mapping: { columns: { date: 'Date', title: 'Description', amount: 'Amount' }, locale: { locale: 'pt-PT', dateOrder: 'dmy' } } });
+    });
+    expect(result.current.preview!.rows.map((row) => [row.sourceRow, row.status, row.candidate?.amount])).toEqual([[2, 'ready', 3.5], [3, 'invalid', undefined]]);
+    expect(result.current.csvMappingRequest).not.toBeNull(); // still there to adjust the columns
   });
 });

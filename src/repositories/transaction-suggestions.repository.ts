@@ -9,12 +9,19 @@ type Client = SupabaseClient<Database>;
 const table = (client: Client, name: string) =>
   (client as unknown as { from: (tableName: string) => any }).from(name);
 
-export type SuggestionKind = "replenishment" | "category" | "merchant" | "description" | "transfer_pair" | "type";
+export type SuggestionKind = "replenishment" | "routing" | "category" | "merchant" | "description" | "transfer_pair" | "type";
 
 export type SuggestionDecision = {
   transactionId: string;
   key: string;
   status: "pending" | "accepted" | "rejected" | "superseded";
+};
+
+export type PendingRoutingSuggestion = {
+  transactionId: string;
+  key: string;
+  payload: Record<string, unknown>;
+  confidence: "high" | "possible" | "unrelated";
 };
 
 /** Suggestions made about transactions and what the user decided (plan §4.3). */
@@ -30,6 +37,29 @@ export class TransactionSuggestionsRepository {
     if (error) return { data: null, error };
     return {
       data: ((data ?? []) as any[]).map((row) => ({ transactionId: row.transaction_id, key: row.suggestion_key, status: row.status })),
+      error: null,
+    };
+  }
+
+  async listPendingRoutingSuggestions(householdId: string): Promise<RepoResult<PendingRoutingSuggestion[]>> {
+    const { data, error } = await table(this.client, "transaction_suggestions")
+      .select("transaction_id, suggestion_key, payload, confidence")
+      .eq("household_id", householdId)
+      .eq("kind", "routing")
+      .eq("status", "pending")
+      .order("created_at", { ascending: false });
+    if (error) return { data: null, error };
+    return {
+      data: ((data ?? []) as any[]).flatMap((row) =>
+        row.transaction_id && row.payload && typeof row.payload === "object"
+          ? [{
+              transactionId: row.transaction_id,
+              key: row.suggestion_key,
+              payload: row.payload as Record<string, unknown>,
+              confidence: row.confidence,
+            }]
+          : [],
+      ),
       error: null,
     };
   }

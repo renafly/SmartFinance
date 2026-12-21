@@ -35,10 +35,23 @@
     "noCategory": "No category",
     "addTags": "Add tags",
     "tagsNotApplied": "Transactions added, but the tags were not applied.",
+    "bankDescriptionNotSaved": "Transactions added, but an original bank description could not be preserved.",
     "imported": "{{count}} transactions added",
     "undone": "Import undone",
     "undo": "Undo",
     "currencyMismatch": "In another currency than the account. Add it manually."
+  },
+  "transactionIntelligence": {
+    "suggestions": {
+      "label": "AI suggestion",
+      "category": "Category: {{category}}",
+      "description": "Description: {{description}}",
+      "unknownCategory": "Unknown category",
+      "accept": "Use suggestion",
+      "reject": "Not now",
+      "loading": "Checking for optional AI suggestions…",
+      "unavailable": "AI suggestions are unavailable right now."
+    }
   },
   "cookieConsent": {
     "bannerLabel": "Cookie and storage preferences",
@@ -426,6 +439,7 @@
     "categoryBudgets": {
       "title": "Category Budgets",
       "subtitle": "Set a monthly limit per category and see how you're tracking against it.",
+      "replenishmentLinksUnavailable": "Category budgets are temporarily hidden because replenishment links could not be checked.",
       "empty": "Add a monthly limit to a category with the form above to start tracking spending.",
       "emptyTitle": "No category budgets yet",
       "status": {
@@ -621,7 +635,8 @@
   "settings": {
     "groups": {
       "preferences": "Preferences",
-      "support": "Help & privacy"
+      "support": "Help & privacy",
+      "ai": "Privacy & AI"
     },
     "title": "Household Settings",
     "householdManagement": "Household Management",
@@ -634,6 +649,20 @@
     "privacySubtitle": "See how Kintally uses browser storage and update your optional consent choices.",
     "manageCookiePreferences": "Manage cookie preferences",
     "openCookiePolicy": "Read cookie policy",
+    "smartSuggestions": "Smart suggestions (AI)",
+    "aiProvider": "AI provider",
+    "aiShared": "Kintally AI",
+    "aiByok": "My own API key",
+    "aiKeyConnected": "Groq key connected ••••{{last4}}",
+    "aiKeyNone": "No personal key configured",
+    "aiUsage": "Requests today: {{requests}}",
+    "aiDataProcessed": "When enabled, only masked descriptions, amount, date, direction, account type and category names are sent. Account names, notes, attachments and identity are not included.",
+    "aiConsentTitle": "Enable smart suggestions?",
+    "aiConsentMessage": "Masked descriptions, amount, date, direction and category names may be processed by Groq in the United States. Nothing is sent while AI is off.",
+    "aiEnable": "Enable",
+    "disconnect": "Disconnect",
+    "on": "On",
+    "off": "Off",
     "unnamedUser": "Unnamed user",
     "currentHousehold": "Current household: {{value}}",
     "none": "none",
@@ -882,6 +911,7 @@
       "unallocated": "Unallocated",
       "otherSubcategory": "Other",
       "noIncome": "No income recorded for this period.",
+      "replenishmentLinksUnavailable": "Wage flow is temporarily hidden because replenishment links could not be checked.",
       "transferFrom": "Transfer from {{account}}",
       "configTitle": "Wage flow categories",
       "configSubtitle": "Customize what counts toward each category below. Categories are matched top to bottom, so put the most specific ones first.",
@@ -960,6 +990,8 @@
     },
     "createSuccess": "Transaction created",
     "updateSuccess": "Transaction updated",
+    "originalBankText": "Original bank text",
+    "monthMoneyFlow": "View this income's money flow",
     "deleteSuccess": "Transaction deleted",
     "transferCreateSuccess": "Transfer created",
     "transferUpdateSuccess": "Transfer updated",
@@ -1828,6 +1860,33 @@
     "emptyTitle": "No replenishments linked yet",
     "emptyDescription": "Open a transfer or an expense in Activity and link the transfer that repays the expense.",
     "into": "into {{account}}",
+    "monthView": {
+      "title": "Follow income through the month",
+      "subtitle": "Choose a salary or other income to see the transfers, savings and expenses linked to it.",
+      "noIncome": "No non-transfer income found.",
+      "open": "View month flow",
+      "flowTitle": "Income money flow"
+    },
+    "routingSuggestions": {
+      "sectionTitle": "Routing suggestions",
+      "title": "Suggested money route",
+      "route": "{{from}} → {{to}} · {{amount}}",
+      "fromTransfer": "From {{title}} · {{date}}",
+      "accept": "Link route",
+      "reject": "Not this",
+      "linked": "Route linked",
+      "dismissed": "Routing suggestion dismissed"
+    },
+    "flow": {
+      "title": "Money flow",
+      "view": "View flow",
+      "edge": "{{from}} → {{to}}",
+      "unallocated": "{{name}}: {{amount}} not yet allocated",
+      "outstanding": "{{name}}: {{amount}} still to replenish",
+      "emptyTitle": "Nothing linked yet",
+      "emptyDescription": "Link a transfer to an expense in Activity to see where the money went.",
+      "loadFailed": "Couldn't load the money flow. Try again."
+    },
     "chips": {
       "expense": "Replenished {{percent}}%",
       "transfer_one": "Repays {{count}} · {{amount}} left",
@@ -2452,6 +2511,7 @@
     }
   },
   "auth": {
+    "accessNotAllowed": "This app is currently invite-only. Your account does not have access.",
     "brand": "Kintally",
     "loginSubtitle": "Sign in with Google",
     "loginTitle": "Sign in with Google",
@@ -2498,11 +2558,14 @@
   "statementImport": {
     "open": "Import statement",
     "title": "Import statement",
-    "subtitle": "Bring in transactions from a bank statement PDF",
+    "subtitle": "Bring in transactions from a bank statement PDF or CSV export",
     "account": "Account",
     "accountPlaceholder": "Choose the account this statement belongs to",
-    "chooseFile": "Choose PDF",
-    "supported": "Supported: Trade Republic",
+    "chooseFile": "Choose PDF or CSV",
+    "supported": "Supported: Trade Republic, Trading 212, ActivoBank. Other banks: any CSV export, by choosing its columns.",
+    "invalidLine": "Line {{line}}: {{errors}}",
+    "rowErrors": {"title_required": "no description", "amount_invalid": "no readable amount", "date_invalid": "no readable date", "type_invalid": "can't tell money in or out"},
+    "mapping": {"title": "Which column is which?", "intro": "This CSV isn't from a bank Kintally knows yet. Pick the columns once and check the preview before importing.", "moneyMode": "How the amount is written", "oneAmount": "One amount column", "debitCredit": "Debit and credit columns", "fields": {"date": "Date", "title": "Description", "amount": "Amount (negative = money out)", "debit": "Debit (money out)", "credit": "Credit (money in)"}, "example": "First row: {{value}}", "numberFormat": "Number format", "dateOrder": "Date format", "dmy": "Day/month/year", "mdy": "Month/day/year", "continue": "Preview"},
     "analyzing": "Reading the statement…",
     "overview": "{{bank}} · {{start}} – {{end}}",
     "opening": "Opening balance",
@@ -2538,6 +2601,7 @@
     "noInvestmentAccounts": "You don't have an investment account yet. Create one in Accounts, or untick the ETF rows.",
     "confirm": "Import {{count}} transactions",
     "imported": "{{count}} transactions imported",
+    "bankDescriptionNotSaved": "Transactions imported, but an original bank description could not be preserved.",
     "undo": "Undo import",
     "undone": "Import undone",
     "viewTransactions": "View transactions",
@@ -2555,6 +2619,7 @@
       "file_too_large": "The file is larger than 10 MB.",
       "balance_mismatch": "The statement's balances don't add up, so nothing was imported. Try downloading the statement again.",
       "no_transactions": "This statement has no transactions.",
+      "unsupported_rows": "This export has rows that can't be imported yet (only cash account transactions are supported), so nothing was imported.",
       "malformed": "This statement couldn't be read reliably, so nothing was imported.",
       "network_error": "Couldn't reach the server. Check your connection and try again.",
       "already_imported": "Some of these transactions were already imported. Analyze the file again.",

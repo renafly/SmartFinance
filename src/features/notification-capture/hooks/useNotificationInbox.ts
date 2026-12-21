@@ -2,12 +2,12 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 
 import type { StatementCategoryHistory } from '@/features/transaction-import/statements/preview';
-import { expectedRepositionTransfers } from '@/features/transaction-import/statements/repositions';
 import { invalidateHouseholdData } from '@/lib/query-invalidation';
 import { repositories } from '@/repositories';
 import { transactionAutomationRepository } from '@/repositories/transaction-automation.repository';
 import { notificationCaptureRepository } from '@/repositories/notification-capture.repository';
 import { transactionImportRepository } from '@/repositories/transaction-import.repository';
+import type { AiSuggestion } from '@/features/transaction-intelligence/service';
 
 import { NotificationCapture, type CaptureStatus } from '../../../../modules/kintally-notification-capture/src';
 import { rowsNeedingTransferDecision, transferChoiceFor, withTransferChoice, type TransferChoices } from '@/features/transaction-import/transfer-choice';
@@ -140,17 +140,15 @@ export function useNotificationInbox({ householdId, userId, accounts }: { househ
     enabled: !!householdId && windows.length > 0,
     queryFn: async () => {
       const perAccount = await Promise.all(windows.map(async (w) => {
-        const [existing, counterparts, runs] = await Promise.all([
+        const [existing, counterparts] = await Promise.all([
           transactionImportRepository.listDuplicateCandidates(householdId, w.accountId, w.from, w.to).then(unwrap),
           transactionImportRepository.listTransferCounterparts(householdId, w.accountId, w.from, w.to).then(unwrap),
-          transactionImportRepository.listRepositionRuns(householdId, w.accountId, shiftDays(w.from, -4), shiftDays(w.to, 4)).then(unwrap),
         ]);
-        return { accountId: w.accountId, existing, counterparts, repositions: expectedRepositionTransfers(runs, w.accountId) };
+        return { accountId: w.accountId, existing, counterparts };
       }));
       return {
         existingByAccount: Object.fromEntries(perAccount.map((a) => [a.accountId, a.existing])),
         counterpartsByAccount: Object.fromEntries(perAccount.map((a) => [a.accountId, a.counterparts])),
-        repositionsByAccount: Object.fromEntries(perAccount.map((a) => [a.accountId, a.repositions])),
       };
     },
   });
@@ -192,7 +190,17 @@ export function useNotificationInbox({ householdId, userId, accounts }: { househ
   );
 
   const confirmMutation = useMutation({
-    mutationFn: async ({ accountId, ids, transferChoices = new Map() }: { accountId: string; ids: string[]; transferChoices?: TransferChoices }) => {
+    mutationFn: async ({
+      accountId,
+      ids,
+      transferChoices = new Map(),
+      aiSuggestions = {},
+    }: {
+      accountId: string;
+      ids: string[];
+      transferChoices?: TransferChoices;
+      aiSuggestions?: Record<string, AiSuggestion[]>;
+    }) => {
       const group = inbox.groups.find((candidate) => candidate.accountId === accountId);
       if (!group) throw new Error('nothing_to_import');
       const chosen = new Set(ids);
@@ -201,7 +209,24 @@ export function useNotificationInbox({ householdId, userId, accounts }: { househ
       if (rowsNeedingTransferDecision(picked.map(({ row }) => row), new Set(picked.map(({ row }) => row.sourceRow)), transferChoices).length > 0) {
         throw new Error('transfer_account_required');
       }
-      const toImport = picked.map(({ row, item }) => ({ row, item, candidate: withTransferChoice(row.candidate!, transferChoiceFor(row, transferChoices)) }));
+      const acceptedDescriptions = new Map<number, string>();
+      const toImport = picked.map(({ row, item }) => {
+        const candidate = withTransferChoice(row.candidate!, transferChoiceFor(row, transferChoices));
+        for (const suggestion of aiSuggestions[item.id] ?? []) {
+          if (suggestion.kind === 'category' && !candidate.categoryId && item.categoryOverride === undefined) {
+            const categoryId = suggestion.payload.category_id;
+            if (typeof categoryId === 'string') candidate.categoryId = categoryId;
+          }
+          if (suggestion.kind === 'description') {
+            const description = suggestion.payload.description;
+            if (typeof description === 'string' && description.trim()) {
+              acceptedDescriptions.set(candidate.sourceRow, item.title);
+              candidate.title = description.trim();
+            }
+          }
+        }
+        return { row, item, candidate };
+      });
       // The other side's own pending notification is covered by the leg created on its account.
       const coveredIds = toImport.flatMap(({ row, candidate }) =>
         row.transferMatch?.captureId && candidate.counterpartAccountId === row.transferMatch.accountId && !candidate.pairTransactionId
@@ -224,12 +249,18 @@ export function useNotificationInbox({ householdId, userId, accounts }: { househ
       const tagsBySourceRow = new Map(picked.flatMap(({ row, item }) => (item.tagIds?.length ? [[row.sourceRow, item.tagIds] as const] : [])));
       let taggedTransactionIds: string[] = [];
       let tagsFailed = false;
-      if (tagsBySourceRow.size > 0) {
+      let bankDescriptionsFailed = false;
+      if (tagsBySourceRow.size > 0 || acceptedDescriptions.size > 0) {
         try {
           const created = unwrap(await notificationCaptureRepository.listBatchTransactions(batch.id));
           const byTagSet = new Map<string, { tagIds: string[]; transactionIds: string[] }>();
           for (const transaction of created) {
             const tagIds = tagsBySourceRow.get(transaction.import_source_row);
+            const originalDescription = acceptedDescriptions.get(transaction.import_source_row);
+            if (originalDescription !== undefined) {
+              const { error } = await transactionImportRepository.preserveBankDescription(transaction.id, originalDescription);
+              if (error) bankDescriptionsFailed = true;
+            }
             if (!tagIds) continue;
             const key = [...tagIds].sort().join(',');
             const entry = byTagSet.get(key) ?? { tagIds, transactionIds: [] };
@@ -241,10 +272,11 @@ export function useNotificationInbox({ householdId, userId, accounts }: { househ
             unwrap(await transactionAutomationRepository.replaceTags(householdId, entry.transactionIds, entry.tagIds));
           }
         } catch {
-          tagsFailed = true;
+          if (tagsBySourceRow.size > 0) tagsFailed = true;
+          if (acceptedDescriptions.size > 0) bankDescriptionsFailed = true;
         }
       }
-      return { batchId: batch.id, imported, ids: importedIds, taggedTransactionIds, tagsFailed };
+      return { batchId: batch.id, imported, ids: importedIds, taggedTransactionIds, tagsFailed, bankDescriptionsFailed };
     },
     onSuccess: async () => {
       await queryClient.invalidateQueries({ queryKey: pendingKey });

@@ -15,6 +15,8 @@ import { usePlannedItemMatches, usePlannedItems, usePlannedItemsPreview } from '
 import { useAllTransactions } from '@/features/transactions/hooks/useTransactions';
 import { useHouseholdEffectiveAmounts } from '@/features/transactions/hooks/useTransactionReimbursements';
 import { useTransactionAllocationsForTransactions } from '@/features/transactions/hooks/useTransactionAllocations';
+import { useHouseholdLinks } from '@/features/replenishments/hooks/useReplenishmentLinks';
+import { getLinkedTransferGroupIds } from '@/features/replenishments/linked-transfer-groups';
 import { useToast } from '@/providers/ToastProvider';
 import { useAuth } from '@/providers/AuthProvider';
 import { getLocalCalendarDate } from '@/features/transactions/utils/transaction-create-form';
@@ -87,6 +89,13 @@ export function CategoryBudgetsSection({ month, categories, accounts, onEditLimi
   // (monthly_summary / monthly_category_spending). Only transactions that
   // actually have a reimbursement are in this map.
   const { householdId } = useAuth();
+  const replenishmentLinksQuery = useHouseholdLinks(householdId);
+  const linkedTransferGroupIds = useMemo(
+    () => replenishmentLinksQuery.data
+      ? getLinkedTransferGroupIds(replenishmentLinksQuery.data.links, replenishmentLinksQuery.data.transactions)
+      : new Set<string>(),
+    [replenishmentLinksQuery.data],
+  );
   const effectiveAmountsQuery = useHouseholdEffectiveAmounts(householdId);
   const effectiveAmountById = useMemo(
     () =>
@@ -121,6 +130,7 @@ export function CategoryBudgetsSection({ month, categories, accounts, onEditLimi
     return map;
   }, [allocationsQuery.data]);
   const potInputsLoading = accountsLoading || allocationsQuery.isLoading;
+  const transferLinksReady = !replenishmentLinksQuery.isFetching && !replenishmentLinksQuery.isError;
   const previewQuery = usePlannedItemsPreview(month);
   const itemsQuery = usePlannedItems();
 
@@ -195,7 +205,7 @@ export function CategoryBudgetsSection({ month, categories, accounts, onEditLimi
 
   const viewModel = useMemo(
     () =>
-      previewQuery.data && !potInputsLoading
+      previewQuery.data && !potInputsLoading && transferLinksReady
         ? buildCategoryBudgetViewModel({
             month,
             categories: viewModelCategories,
@@ -204,18 +214,23 @@ export function CategoryBudgetsSection({ month, categories, accounts, onEditLimi
             accounts,
             resolved: previewQuery.data,
             plannedItemNameById,
+            linkedTransferGroupIds,
           })
         : null,
-    [month, viewModelCategories, budgetsQuery.data, transactions, accounts, previewQuery.data, plannedItemNameById, potInputsLoading],
+    [month, viewModelCategories, budgetsQuery.data, transactions, accounts, previewQuery.data, plannedItemNameById, linkedTransferGroupIds, potInputsLoading, transferLinksReady],
   );
 
   const entries = viewModel?.entries ?? [];
-  const isLoading = !viewModel;
+  const isLoading = !viewModel && !replenishmentLinksQuery.isError;
 
   return (
     <Section title={t('budget.categoryBudgets.title')} subtitle={t('budget.categoryBudgets.subtitle')} collapsible defaultCollapsed={false}>
       {isLoading ? (
         <SkeletonRows count={2} rowHeight={120} />
+      ) : replenishmentLinksQuery.isError ? (
+        <Text accessibilityRole="alert" style={{ color: colors.destructive }}>
+          {t('budget.categoryBudgets.replenishmentLinksUnavailable')}
+        </Text>
       ) : entries.length === 0 ? (
         <EmptyState icon="pie-chart-outline" title={t('budget.categoryBudgets.emptyTitle')} description={t('budget.categoryBudgets.empty')} />
       ) : (

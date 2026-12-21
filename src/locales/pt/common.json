@@ -35,10 +35,23 @@
     "noCategory": "Sem categoria",
     "addTags": "Adicionar etiquetas",
     "tagsNotApplied": "Transações adicionadas, mas as etiquetas não foram aplicadas.",
+    "bankDescriptionNotSaved": "Transações adicionadas, mas não foi possível preservar uma descrição bancária original.",
     "imported": "{{count}} transações adicionadas",
     "undone": "Importação anulada",
     "undo": "Anular",
     "currencyMismatch": "Noutra moeda que não a da conta. Adicione manualmente."
+  },
+  "transactionIntelligence": {
+    "suggestions": {
+      "label": "Sugestão de IA",
+      "category": "Categoria: {{category}}",
+      "description": "Descrição: {{description}}",
+      "unknownCategory": "Categoria desconhecida",
+      "accept": "Usar sugestão",
+      "reject": "Agora não",
+      "loading": "A procurar sugestões opcionais de IA…",
+      "unavailable": "As sugestões de IA estão indisponíveis neste momento."
+    }
   },
   "cookieConsent": {
     "bannerLabel": "Preferências de cookies e armazenamento",
@@ -426,6 +439,7 @@
     "categoryBudgets": {
       "title": "Orcamentos por categoria",
       "subtitle": "Defina um limite mensal por categoria e acompanhe o seu progresso.",
+      "replenishmentLinksUnavailable": "Os orçamentos por categoria estão temporariamente ocultos porque não foi possível verificar as ligações de reposição.",
       "empty": "Adicione um limite mensal a uma categoria no formulário acima para começar a acompanhar os gastos.",
       "emptyTitle": "Ainda não há orçamentos de categoria",
       "status": {
@@ -621,7 +635,8 @@
   "settings": {
     "groups": {
       "preferences": "Preferências",
-      "support": "Ajuda e privacidade"
+      "support": "Ajuda e privacidade",
+      "ai": "Privacidade e IA"
     },
     "title": "Definições do Agregado",
     "householdManagement": "Gestão do Agregado",
@@ -634,6 +649,20 @@
     "privacySubtitle": "Veja como o Kintally usa o armazenamento do navegador e altere as suas escolhas de consentimento opcional.",
     "manageCookiePreferences": "Gerir preferências de cookies",
     "openCookiePolicy": "Ler política de cookies",
+    "smartSuggestions": "Sugestões inteligentes (IA)",
+    "aiProvider": "Fornecedor de IA",
+    "aiShared": "IA do Kintally",
+    "aiByok": "A minha chave API",
+    "aiKeyConnected": "Chave Groq ligada ••••{{last4}}",
+    "aiKeyNone": "Nenhuma chave pessoal configurada",
+    "aiUsage": "Pedidos hoje: {{requests}}",
+    "aiDataProcessed": "Quando ativadas, só são enviados descrições mascaradas, valores, datas, direções, tipo de conta e nomes de categorias. Nomes de contas, notas, anexos e identidade não são incluídos.",
+    "aiConsentTitle": "Ativar sugestões inteligentes?",
+    "aiConsentMessage": "Descrições mascaradas, valores, datas, direções e nomes de categorias podem ser processados pela Groq nos Estados Unidos. Nada é enviado enquanto a IA estiver desligada.",
+    "aiEnable": "Ativar",
+    "disconnect": "Desligar",
+    "on": "Ligado",
+    "off": "Desligado",
     "unnamedUser": "Utilizador sem nome",
     "currentHousehold": "Agregado atual: {{value}}",
     "none": "nenhum",
@@ -882,6 +911,7 @@
       "unallocated": "Não Atribuído",
       "otherSubcategory": "Outros",
       "noIncome": "Sem rendimento registado neste período.",
+      "replenishmentLinksUnavailable": "O fluxo do rendimento está temporariamente oculto porque não foi possível verificar as ligações de reposição.",
       "transferFrom": "Transferência de {{account}}",
       "configTitle": "Categorias do fluxo do rendimento",
       "configSubtitle": "Personalize o que conta para cada categoria abaixo. As categorias são avaliadas por ordem, por isso coloque as mais específicas primeiro.",
@@ -960,6 +990,8 @@
     },
     "createSuccess": "Transação criada",
     "updateSuccess": "Transação atualizada",
+    "originalBankText": "Texto bancário original",
+    "monthMoneyFlow": "Ver o fluxo deste rendimento",
     "deleteSuccess": "Transação eliminada",
     "transferCreateSuccess": "Transferência criada",
     "transferUpdateSuccess": "Transferência atualizada",
@@ -1828,6 +1860,33 @@
     "emptyTitle": "Ainda não há reposições ligadas",
     "emptyDescription": "Abra uma transferência ou uma despesa na Atividade e ligue a transferência que repõe a despesa.",
     "into": "para {{account}}",
+    "monthView": {
+      "title": "Acompanhe o rendimento durante o mês",
+      "subtitle": "Escolha um salário ou outro rendimento para ver as transferências, poupanças e despesas ligadas.",
+      "noIncome": "Não foram encontrados rendimentos sem transferência.",
+      "open": "Ver fluxo mensal",
+      "flowTitle": "Fluxo do rendimento"
+    },
+    "routingSuggestions": {
+      "sectionTitle": "Sugestões de encaminhamento",
+      "title": "Percurso de dinheiro sugerido",
+      "route": "{{from}} → {{to}} · {{amount}}",
+      "fromTransfer": "Da transferência {{title}} · {{date}}",
+      "accept": "Ligar percurso",
+      "reject": "Não é isto",
+      "linked": "Percurso ligado",
+      "dismissed": "Sugestão de encaminhamento descartada"
+    },
+    "flow": {
+      "title": "Fluxo do dinheiro",
+      "view": "Ver fluxo",
+      "edge": "{{from}} → {{to}}",
+      "unallocated": "{{name}}: {{amount}} ainda por atribuir",
+      "outstanding": "{{name}}: {{amount}} ainda por repor",
+      "emptyTitle": "Ainda nada ligado",
+      "emptyDescription": "Ligue uma transferência a uma despesa na Atividade para ver para onde foi o dinheiro.",
+      "loadFailed": "Não foi possível carregar o fluxo. Tente novamente."
+    },
     "chips": {
       "expense": "Reposta {{percent}}%",
       "transfer_one": "Repõe {{count}} · faltam {{amount}}",
@@ -2452,6 +2511,7 @@
     }
   },
   "auth": {
+    "accessNotAllowed": "Esta aplicação está atualmente disponível apenas por convite. A tua conta não tem acesso.",
     "brand": "Kintally",
     "loginSubtitle": "Inicie sessão com Google",
     "loginTitle": "Inicie sessão com Google",
@@ -2498,11 +2558,14 @@
   "statementImport": {
     "open": "Importar extrato",
     "title": "Importar extrato",
-    "subtitle": "Traz movimentos de um extrato bancário em PDF",
+    "subtitle": "Traz movimentos de um extrato bancário em PDF ou CSV",
     "account": "Conta",
     "accountPlaceholder": "Escolhe a conta a que este extrato pertence",
-    "chooseFile": "Escolher PDF",
-    "supported": "Suportado: Trade Republic",
+    "chooseFile": "Escolher PDF ou CSV",
+    "supported": "Suportado: Trade Republic, Trading 212, ActivoBank. Outros bancos: qualquer exportação CSV, escolhendo as colunas.",
+    "invalidLine": "Linha {{line}}: {{errors}}",
+    "rowErrors": {"title_required": "sem descrição", "amount_invalid": "sem montante legível", "date_invalid": "sem data legível", "type_invalid": "não se percebe se é entrada ou saída"},
+    "mapping": {"title": "Que coluna é qual?", "intro": "Este CSV ainda não é de um banco que o Kintally conheça. Escolhe as colunas uma vez e confirma a pré-visualização antes de importar.", "moneyMode": "Como está escrito o montante", "oneAmount": "Uma coluna de montante", "debitCredit": "Colunas de débito e crédito", "fields": {"date": "Data", "title": "Descrição", "amount": "Montante (negativo = saída)", "debit": "Débito (saída)", "credit": "Crédito (entrada)"}, "example": "Primeira linha: {{value}}", "numberFormat": "Formato dos números", "dateOrder": "Formato da data", "dmy": "Dia/mês/ano", "mdy": "Mês/dia/ano", "continue": "Pré-visualizar"},
     "analyzing": "A ler o extrato…",
     "overview": "{{bank}} · {{start}} – {{end}}",
     "opening": "Saldo inicial",
@@ -2538,6 +2601,7 @@
     "noInvestmentAccounts": "Ainda não tens uma conta de investimento. Cria uma em Contas, ou desmarca as linhas de ETF.",
     "confirm": "Importar {{count}} movimentos",
     "imported": "{{count}} movimentos importados",
+    "bankDescriptionNotSaved": "Movimentos importados, mas não foi possível preservar uma descrição bancária original.",
     "undo": "Anular importação",
     "undone": "Importação anulada",
     "viewTransactions": "Ver movimentos",
@@ -2555,6 +2619,7 @@
       "file_too_large": "O ficheiro tem mais de 10 MB.",
       "balance_mismatch": "Os saldos do extrato não batem certo, por isso nada foi importado. Tenta descarregar o extrato novamente.",
       "no_transactions": "Este extrato não tem movimentos.",
+      "unsupported_rows": "Esta exportação tem linhas que ainda não podem ser importadas (só são suportados movimentos da conta à ordem), por isso nada foi importado.",
       "malformed": "Não foi possível ler este extrato com segurança, por isso nada foi importado.",
       "network_error": "Não foi possível contactar o servidor. Verifica a ligação e tenta novamente.",
       "already_imported": "Alguns destes movimentos já foram importados. Analisa o ficheiro novamente.",

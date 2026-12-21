@@ -1,3 +1,4 @@
+import { router } from "expo-router";
 import { useMemo, useState } from "react";
 import { ActivityIndicator, Pressable, StyleSheet, Text, View } from "react-native";
 import { useTranslation } from "react-i18next";
@@ -30,6 +31,8 @@ import {
 type Props = {
   householdId: string;
   accountNames: Map<string, string>;
+  /** Closes the surrounding dialog before "View flow" navigates away (dialogs are Modals). */
+  onLeave?: () => void;
 } & ({ kind: "expense"; expenseId: string } | { kind: "transfer"; transferGroupId: string });
 
 type LegEdit = (links: ReplenishmentLinks) => ReplenishmentLinks;
@@ -105,6 +108,7 @@ function ExpenseLinks({
   householdId,
   expenseId,
   accountNames,
+  onLeave,
   applyToLeg,
   busy,
 }: Props & { kind: "expense"; applyToLeg: Apply; busy: boolean }) {
@@ -181,6 +185,7 @@ function ExpenseLinks({
       })}
 
       {data.links.allocations.length > 0 ? <Text style={styles.muted}>{t("replenishments.links.lockedHint")}</Text> : null}
+      {data.links.allocations.length > 0 ? <ViewFlowButton params={{ expense: expenseId }} onLeave={onLeave} /> : null}
 
       {openUnits.length > 0 && !adding ? (
         <Button label={t("replenishments.links.linkTransfer")} icon="link-outline" variant="secondary" onPress={() => setAdding(true)} />
@@ -230,6 +235,7 @@ function TransferLinks({
   householdId,
   transferGroupId,
   accountNames,
+  onLeave,
   applyToLeg,
   busy,
 }: Props & { kind: "transfer"; applyToLeg: Apply; busy: boolean }) {
@@ -288,6 +294,7 @@ function TransferLinks({
       })}
 
       {summary.linkCount > 0 ? <Text style={styles.muted}>{t("replenishments.links.lockedHint")}</Text> : null}
+      {summary.linkCount > 0 ? <ViewFlowButton params={{ transfer: transferGroupId }} onLeave={onLeave} /> : null}
 
       {summary.unallocated > 0 && !adding ? (
         <View style={styles.chips}>
@@ -452,6 +459,21 @@ function LinkRow({
         <Ionicons name="close-circle-outline" size={20} color={colors.textSecondary} />
       </Pressable>
     </View>
+  );
+}
+
+function ViewFlowButton({ params, onLeave }: { params: { expense: string } | { transfer: string }; onLeave?: () => void }) {
+  const { t } = useTranslation("common");
+  return (
+    <Button
+      label={t("replenishments.flow.view")}
+      icon="git-network-outline"
+      variant="ghost"
+      onPress={() => {
+        onLeave?.();
+        router.push({ pathname: "/(protected)/replenishment-flow", params });
+      }}
+    />
   );
 }
 

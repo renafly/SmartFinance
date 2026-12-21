@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { View } from 'react-native';
+import { Text, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import { useQuery } from '@tanstack/react-query';
 import { Card, Section } from '@/components/migrated-page';
@@ -12,12 +12,15 @@ import { generateColorShades } from '@/shared/lib/color';
 import { useAuth } from '@/providers/AuthProvider';
 import { useAllTransactions } from '@/features/transactions/hooks/useTransactions';
 import { useHouseholdReimbursements } from '@/features/transactions/hooks/useTransactionReimbursements';
+import { useHouseholdLinks } from '@/features/replenishments/hooks/useReplenishmentLinks';
+import { getLinkedTransferGroupIds } from '@/features/replenishments/linked-transfer-groups';
 import { transactionAllocationsService } from '@/features/transactions/services/transaction-allocations.service';
 import { expandTransactionAllocationLegs, type BasicAllocationRow } from '@/features/transactions/utils/transaction-allocations';
 import { getPersonLabel } from '@/features/dashboard/utils';
 import { buildWageFlowConfigFromCategories, calculateWageFlow, computeDateRange, resolveWageFlowColor } from '@/features/financial-insights';
 import { WageFlowChart, WageFlowCategoryMenu, type WageFlowChartBucket } from '@/features/financial-insights/components/insight-charts';
 import { WageFlowDetailsPanel } from '@/features/financial-insights/components/wage-flow-details-panel';
+import { SkeletonRows } from '@/components/skeleton';
 
 import { useDashboardData } from '@/features/dashboard/hooks/useDashboardData';
 
@@ -29,6 +32,13 @@ export function WageFlowCard() {
   const { colors } = useTheme();
   const responsive = useResponsiveMetrics();
   const { householdId } = useAuth();
+  const replenishmentLinksQuery = useHouseholdLinks(householdId);
+  const linkedTransferGroupIds = useMemo(
+    () => replenishmentLinksQuery.data
+      ? getLinkedTransferGroupIds(replenishmentLinksQuery.data.links, replenishmentLinksQuery.data.transactions)
+      : new Set<string>(),
+    [replenishmentLinksQuery.data],
+  );
   const { accounts, categories, memberMap, savingPotAssignmentsQuery, savingPots } = useDashboardData();
   // ---- Wage Flow (moved here from Insights) --------------------------
   const wageFlowNow = useMemo(() => new Date(), []);
@@ -185,8 +195,9 @@ export function WageFlowCard() {
         range: wageFlowRange,
         otherCategoryLabel: t('insights.wageFlow.otherSubcategory'),
         reimbursements: wageFlowReimbursements,
+        linkedTransferGroupIds,
       }),
-    [accounts, categories, t, wageFlowConfig, wageFlowRange, expandedWageFlowTransactions, wageFlowReimbursements],
+    [accounts, categories, t, wageFlowConfig, wageFlowRange, expandedWageFlowTransactions, wageFlowReimbursements, linkedTransferGroupIds],
   );
   const wageFlowResultById = useMemo(
     () => new Map(wageFlow.categories.map((category) => [category.id, category])),
@@ -271,7 +282,11 @@ export function WageFlowCard() {
             ]}
           />
         </View>
-        {wageFlow.income > 0 ? (
+        {replenishmentLinksQuery.isFetching ? (
+          <SkeletonRows count={2} rowHeight={72} />
+        ) : replenishmentLinksQuery.isError ? (
+          <Text style={{ color: colors.textSecondary }}>{t('insights.wageFlow.replenishmentLinksUnavailable')}</Text>
+        ) : wageFlow.income > 0 ? (
           <View
             style={{
               flexDirection: responsive.isPhone ? 'column' : 'row',

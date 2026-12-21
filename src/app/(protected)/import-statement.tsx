@@ -9,13 +9,23 @@ import { Button, Card, Page, Section, formatCurrency, formatDate } from '@/compo
 import { accountLabels } from '@/features/accounts/account-labels';
 import { useAccountsWithBalances } from '@/features/accounts/hooks/useAccounts';
 import { useHouseholdMemberDetails } from '@/features/households/hooks';
+import { useCategories } from '@/features/categories/hooks/useCategories';
 import { fromCents } from '@/features/replenishments/algorithm/money';
+import { CsvMappingCard } from '@/features/transaction-import/components/CsvMappingCard';
 import { ImportPreviewRowItem } from '@/features/transaction-import/components/ImportPreviewRowItem';
 import { importErrorCode, useStatementImport } from '@/features/transaction-import/hooks/useStatementImport';
 import { groupRowsForReview, summarizeSelection, validateImportSelection } from '@/features/transaction-import/statements/preview';
 import { defaultSelectedRows, transferChoiceFor, type TransferChoices } from '@/features/transaction-import/transfer-choice';
 import type { ImportPreview, TransferChoice } from '@/features/transaction-import/types';
 import { useAuth } from '@/providers/AuthProvider';
+import { AiSuggestionCard } from '@/features/transaction-intelligence/components/AiSuggestionCard';
+import { useAiEnrichment } from '@/features/transaction-intelligence/hooks/useAiEnrichment';
+import {
+  isGenericTransactionTitle,
+  stableAiItemId,
+  type AiEnrichmentItem,
+  type AiSuggestion,
+} from '@/features/transaction-intelligence/service';
 import { displayCurrency } from '@/shared/lib/mask-currency';
 import { usePrivacyStore } from '@/stores/privacyStore';
 import { spacing } from '@/theme/spacing';
@@ -33,7 +43,15 @@ async function readPdf(asset: DocumentPicker.DocumentPickerAsset): Promise<Blob>
   return response.blob();
 }
 
-/** Imports a bank statement (Trade Republic PDF for now) into one account, with a reviewable preview and undo. */
+async function readText(asset: DocumentPicker.DocumentPickerAsset): Promise<string> {
+  if (asset.file && typeof asset.file.text === 'function') return asset.file.text();
+  const response = await fetch(asset.uri);
+  return response.text();
+}
+
+const isCsv = (asset: DocumentPicker.DocumentPickerAsset) => /\.csv$/i.test(asset.name) || asset.mimeType === 'text/csv';
+
+/** Imports a bank statement (bank-specific PDF/CSV parsers, or any CSV through a column mapping) into one account, with a reviewable preview and undo. */
 export default function ImportStatementScreen() {
   const { t } = useTranslation('common');
   const { colors } = useTheme();
@@ -45,14 +63,84 @@ export default function ImportStatementScreen() {
   const { preview, statement } = statementImport;
 
   const [accountId, setAccountId] = useState('');
+  // The last picked CSV, re-read when the user maps its columns.
+  const [pendingCsv, setPendingCsv] = useState<{ text: string; fileName: string } | null>(null);
   const [investmentAccountId, setInvestmentAccountId] = useState('');
   // The selection belongs to one preview; a new preview starts from its default selection.
   const [selection, setSelection] = useState<{ preview: ImportPreview | null; rows: Set<number> }>({ preview: null, rows: new Set() });
   // Transfer decisions the reviewer made, for the same preview.
   const [choices, setChoices] = useState<{ preview: ImportPreview | null; map: TransferChoices }>({ preview: null, map: new Map() });
-  const [result, setResult] = useState<{ batchId: string; imported: number } | null>(null);
+  const [result, setResult] = useState<{ batchId: string; imported: number; bankDescriptionsFailed?: boolean } | null>(null);
   const [undone, setUndone] = useState(false);
   const [actionError, setActionError] = useState<string | null>(null);
+  const [acceptedAiState, setAcceptedAiState] = useState<{
+    preview: ImportPreview | null;
+    bySourceRow: Record<number, AiSuggestion[]>;
+  }>({ preview: null, bySourceRow: {} });
+  const [dismissedAiState, setDismissedAiState] = useState<{
+    preview: ImportPreview | null;
+    keys: Set<string>;
+  }>({ preview: null, keys: new Set() });
+
+  const expenseCategories = useCategories('expense').data ?? [];
+  const incomeCategories = useCategories('income').data ?? [];
+  const aiCategories = useMemo(
+    () => [
+      ...expenseCategories.map((category) => ({ id: category.id, name: category.name, type: 'expense' as const })),
+      ...incomeCategories.map((category) => ({ id: category.id, name: category.name, type: 'income' as const })),
+    ],
+    [expenseCategories, incomeCategories],
+  );
+  const aiItems = useMemo<AiEnrichmentItem[]>(() => {
+    if (!preview || !statement) return [];
+    const accountType = accounts.find((account: any) => account.id === statementImport.accountId)?.type ?? 'bank';
+    return preview.rows.flatMap((row) => {
+      if (!row.candidate || !['ready', 'own_transfer', 'probable_duplicate'].includes(row.status)) return [];
+      return [{
+        id: stableAiItemId(`${householdId}:${statementImport.accountId}:${statement.parserId}:${row.sourceRow}`),
+        title: row.candidate.title,
+        direction: row.candidate.type,
+        amount: row.candidate.amount,
+        date: row.candidate.transactionDate,
+        accountType,
+        categoryId: row.candidate.categoryId,
+        genericTitle: isGenericTransactionTitle(row.candidate.title),
+      }];
+    });
+  }, [accounts, householdId, preview, statement, statementImport.accountId]);
+  const ai = useAiEnrichment({
+    householdId,
+    userId: profile?.id,
+    items: aiItems,
+    categories: aiCategories,
+    enabled: !!preview && !statementImport.isAnalyzing,
+  });
+  const aiSourceRowById = useMemo(() => {
+    const result = new Map<string, number>();
+    for (const row of preview?.rows ?? []) {
+      if (!row.candidate || !statement) continue;
+      result.set(
+        stableAiItemId(`${householdId}:${statementImport.accountId}:${statement.parserId}:${row.sourceRow}`),
+        row.sourceRow,
+      );
+    }
+    return result;
+  }, [householdId, preview, statement, statementImport.accountId]);
+  const aiSuggestionsBySourceRow = useMemo(() => {
+    const grouped = new Map<number, AiSuggestion[]>();
+    for (const suggestion of ai.suggestions) {
+      const sourceRow = aiSourceRowById.get(suggestion.transactionId);
+      if (sourceRow === undefined) continue;
+      grouped.set(sourceRow, [...(grouped.get(sourceRow) ?? []), suggestion]);
+    }
+    return grouped;
+  }, [ai.suggestions, aiSourceRowById]);
+  const acceptedAiSuggestions = acceptedAiState.preview === preview ? acceptedAiState.bySourceRow : {};
+  const dismissedAiSuggestions = dismissedAiState.preview === preview ? dismissedAiState.keys : new Set<string>();
+  const categoryNameById = useMemo(
+    () => new Map(aiCategories.map((category) => [category.id, category.name])),
+    [aiCategories],
+  );
 
   const selectedRows = useMemo(
     () => (selection.preview === preview ? selection.rows : defaultSelection(preview)),
@@ -78,13 +166,20 @@ export default function ImportStatementScreen() {
 
   async function chooseFile() {
     setActionError(null);
-    const picked = await DocumentPicker.getDocumentAsync({ type: ['application/pdf'], copyToCacheDirectory: true, multiple: false });
+    const picked = await DocumentPicker.getDocumentAsync({ type: ['application/pdf', 'text/csv', 'text/comma-separated-values', 'application/vnd.ms-excel'], copyToCacheDirectory: true, multiple: false });
     const asset = picked.canceled ? null : picked.assets?.[0];
     if (!asset) return;
     setResult(null);
     setUndone(false);
     try {
-      await statementImport.analyze({ file: await readPdf(asset), fileName: asset.name, accountId });
+      if (isCsv(asset)) {
+        const text = await readText(asset);
+        setPendingCsv({ text, fileName: asset.name });
+        await statementImport.analyze({ csv: text, fileName: asset.name, accountId });
+      } else {
+        setPendingCsv(null);
+        await statementImport.analyze({ file: await readPdf(asset), fileName: asset.name, accountId });
+      }
     } catch (caught) {
       setActionError(importErrorCode(caught));
     }
@@ -93,7 +188,12 @@ export default function ImportStatementScreen() {
   async function confirmImport() {
     setActionError(null);
     try {
-      setResult(await statementImport.confirm({ selectedRows, investmentAccountId: investmentAccountId || null, transferChoices }));
+      setResult(await statementImport.confirm({
+        selectedRows,
+        investmentAccountId: investmentAccountId || null,
+        transferChoices,
+        aiSuggestions: acceptedAiSuggestions,
+      }));
     } catch (caught) {
       setActionError(importErrorCode(caught));
     }
@@ -153,11 +253,25 @@ export default function ImportStatementScreen() {
         {errorCode ? <Text accessibilityRole="alert" style={[styles.error, { color: colors.destructive }]}>{errorText(errorCode)}</Text> : null}
       </Card>
 
+      {statementImport.csvMappingRequest && pendingCsv && !result ? (
+        <CsvMappingCard
+          key={pendingCsv.fileName}
+          request={statementImport.csvMappingRequest}
+          disabled={statementImport.isAnalyzing}
+          onSubmit={(mapping) => void statementImport.analyze({ csv: pendingCsv.text, mapping, fileName: pendingCsv.fileName, accountId })}
+        />
+      ) : null}
+
       {result ? (
         <Card>
           <Text style={[styles.heading, textStyle]}>
             {undone ? t('statementImport.undone') : t('statementImport.imported', { count: result.imported })}
           </Text>
+          {result.bankDescriptionsFailed && !undone ? (
+            <Text accessibilityRole="alert" style={[styles.small, { color: colors.destructive }]}>
+              {t('statementImport.bankDescriptionNotSaved')}
+            </Text>
+          ) : null}
           <View style={styles.actions}>
             {!undone ? <Button variant="secondary" label={t('statementImport.undo')} onPress={() => void undoImport()} disabled={statementImport.isUndoing} /> : null}
             <Button label={t('statementImport.viewTransactions')} onPress={() => router.push('/transactions')} />
@@ -172,8 +286,8 @@ export default function ImportStatementScreen() {
               {t('statementImport.overview', { bank: statement.bankName, start: formatDate(statement.periodStart), end: formatDate(statement.periodEnd) })}
             </Text>
             <View style={styles.grid}>
-              <Stat label={t('statementImport.opening')} value={money(statement.openingBalance)} />
-              <Stat label={t('statementImport.closing')} value={money(statement.closingBalance)} />
+              {statement.openingBalance !== null ? <Stat label={t('statementImport.opening')} value={money(statement.openingBalance)} /> : null}
+              {statement.closingBalance !== null ? <Stat label={t('statementImport.closing')} value={money(statement.closingBalance)} /> : null}
               <Stat label={t('statementImport.income')} value={money(fromCents(summary.incomeCents))} />
               <Stat label={t('statementImport.expenses')} value={money(fromCents(summary.expenseCents))} />
               <Stat label={t('statementImport.investments')} value={money(fromCents(summary.investmentCents))} />
@@ -181,6 +295,8 @@ export default function ImportStatementScreen() {
               <Stat label={t('statementImport.net')} value={money(fromCents(summary.netCents))} />
             </View>
             <Text style={mutedStyle}>{t('statementImport.selectedCount', { selected: summary.selected, total: summary.total })}</Text>
+            {ai.isLoading ? <Text style={mutedStyle}>{t('transactionIntelligence.suggestions.loading')}</Text> : null}
+            {ai.isError ? <Text accessibilityRole="alert" style={mutedStyle}>{t('transactionIntelligence.suggestions.unavailable')}</Text> : null}
             <Text style={[styles.small, mutedStyle]}>
               {(Object.keys(preview.counts) as (keyof typeof preview.counts)[])
                 .filter((status) => preview.counts[status] > 0)
@@ -221,20 +337,70 @@ export default function ImportStatementScreen() {
                   <Text accessibilityRole="header" style={[mutedStyle, styles.groupHeading]}>
                     {t(`statementImport.status.${group.status}`)} · {group.rows.length}
                   </Text>
-                  {group.rows.map((row) => (
-                    <ImportPreviewRowItem
-                      key={row.sourceRow}
-                      row={row}
-                      selected={selectedRows.has(row.sourceRow)}
-                      onToggle={() => toggle(row.sourceRow)}
-                      investmentAccountName={investmentAccountName}
-                      transfer={{
-                        choice: transferChoiceFor(row, transferChoices),
-                        accounts: otherAccounts,
-                        onChange: (choice) => chooseTransfer(row.sourceRow, choice),
-                      }}
-                    />
-                  ))}
+                  {group.rows.map((row) => {
+                    const accepted = acceptedAiSuggestions[row.sourceRow] ?? [];
+                    const acceptedDescription = accepted.find((suggestion) => suggestion.kind === 'description');
+                    const acceptedCategory = accepted.find((suggestion) => suggestion.kind === 'category');
+                    const candidate = row.candidate ? { ...row.candidate } : null;
+                    if (candidate && acceptedDescription) {
+                      candidate.title = String(acceptedDescription.payload.description ?? candidate.title);
+                    }
+                    if (candidate && acceptedCategory && typeof acceptedCategory.payload.category_id === 'string') {
+                      candidate.categoryId = acceptedCategory.payload.category_id;
+                      candidate.categoryName = categoryNameById.get(candidate.categoryId) ?? null;
+                    }
+                    const displayedRow = candidate ? { ...row, candidate } : row;
+                    const visibleSuggestions = (aiSuggestionsBySourceRow.get(row.sourceRow) ?? []).filter(
+                      (suggestion) => !accepted.some((current) => current.kind === suggestion.kind)
+                        && !dismissedAiSuggestions.has(`${row.sourceRow}:${suggestion.kind}`),
+                    );
+                    const originalTitle = statement?.rows.find((source) => source.sourceRow === row.sourceRow)?.title;
+                    return (
+                      <View key={row.sourceRow}>
+                        <ImportPreviewRowItem
+                          row={displayedRow}
+                          selected={selectedRows.has(row.sourceRow)}
+                          onToggle={() => toggle(row.sourceRow)}
+                          investmentAccountName={investmentAccountName}
+                          transfer={{
+                            choice: transferChoiceFor(row, transferChoices),
+                            accounts: otherAccounts,
+                            onChange: (choice) => chooseTransfer(row.sourceRow, choice),
+                          }}
+                        />
+                        {acceptedDescription && originalTitle ? (
+                          <Text style={[styles.small, mutedStyle]}>
+                            {t('transactions.originalBankText')}: {originalTitle}
+                          </Text>
+                        ) : null}
+                        {visibleSuggestions.map((suggestion) => (
+                          <AiSuggestionCard
+                            key={`${row.sourceRow}:${suggestion.kind}`}
+                            suggestion={suggestion}
+                            categoryName={typeof suggestion.payload.category_id === 'string' ? categoryNameById.get(suggestion.payload.category_id) : null}
+                            onAccept={() => setAcceptedAiState((current) => ({
+                              preview,
+                              bySourceRow: {
+                                ...(current.preview === preview ? current.bySourceRow : {}),
+                                [row.sourceRow]: [
+                                  ...((current.preview === preview ? current.bySourceRow[row.sourceRow] : []) ?? [])
+                                    .filter((entry) => entry.kind !== suggestion.kind),
+                                  suggestion,
+                                ],
+                              },
+                            }))}
+                            onReject={() => setDismissedAiState((current) => ({
+                              preview,
+                              keys: new Set([
+                                ...(current.preview === preview ? current.keys : []),
+                                `${row.sourceRow}:${suggestion.kind}`,
+                              ]),
+                            }))}
+                          />
+                        ))}
+                      </View>
+                    );
+                  })}
                 </View>
               ))}
             </Card>

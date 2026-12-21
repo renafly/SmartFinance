@@ -2,6 +2,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
 import type { LinkTransaction, ReplenishmentLinks } from "@/repositories/replenishments.repository";
 
+import { buildExpenseFlow, buildTransferFlow, type Flow } from "../flow";
 import { summarizeExpense, summarizeLeg, type ExpenseLinkSummary, type LegLinkSummary } from "../links";
 import { replenishmentService } from "../services/replenishment.service";
 
@@ -171,6 +172,48 @@ export function useHouseholdLinks(householdId: string | null | undefined) {
       links.routings.forEach((r) => ids.add(r.inboundLegId).add(r.outboundLegId));
       const transactions = await replenishmentService.listTransactions([...ids]);
       return { links, transactions: new Map(transactions.map((t) => [t.id, t])) };
+    },
+  });
+}
+
+/** The flow picture for one expense or one transfer (by group), from every link in the household. */
+export function useReplenishmentFlow(
+  householdId: string | null | undefined,
+  target: { expenseId?: string; transferGroupId?: string; inboundLegId?: string },
+) {
+  return useQuery({
+    queryKey: ["replenishments", "flow", householdId, target.expenseId, target.transferGroupId, target.inboundLegId],
+    enabled: !!householdId && !!(target.expenseId || target.transferGroupId || target.inboundLegId),
+    queryFn: async (): Promise<{ flow: Flow; title: string | null }> => {
+      const links = await replenishmentService.listHouseholdLinks(householdId!);
+      const ids = new Set<string>([target.expenseId, target.inboundLegId].filter((id): id is string => !!id));
+      links.allocations.forEach((a) => ids.add(a.inboundLegId).add(a.expenseId));
+      links.routings.forEach((r) => ids.add(r.inboundLegId).add(r.outboundLegId));
+      const rows = await replenishmentService.listTransactions([...ids]);
+      const groups = new Set(rows.map((r) => r.transferGroupId).filter((g): g is string => !!g));
+      if (target.transferGroupId) groups.add(target.transferGroupId);
+      const legs = await replenishmentService.listTransferLegs([...groups]);
+      const transactions = new Map([...rows, ...legs].map((t) => [t.id, t]));
+
+      if (target.expenseId) {
+        const units = await replenishmentService.getReplenishableUnits(householdId!, [target.expenseId]);
+        const replenishable = [...units.values()].reduce((sum, u) => sum + u.replenishableAmount, 0);
+        return {
+          flow: buildExpenseFlow(target.expenseId, replenishable, { ...links, transactions }),
+          title: transactions.get(target.expenseId)?.title ?? null,
+        };
+      }
+      if (target.inboundLegId) {
+        const leg = transactions.get(target.inboundLegId);
+        return {
+          flow: leg?.type === "income"
+            ? buildTransferFlow(leg.id, { ...links, transactions })
+            : { nodes: [], edges: [] },
+          title: leg?.title ?? null,
+        };
+      }
+      const leg = legs.find((l) => l.transferGroupId === target.transferGroupId && l.type === "income");
+      return { flow: leg ? buildTransferFlow(leg.id, { ...links, transactions }) : { nodes: [], edges: [] }, title: leg?.title ?? null };
     },
   });
 }

@@ -137,6 +137,8 @@ import { ReplenishmentLinksSection } from "@/features/replenishments/components/
 import { useLinkSummaries } from "@/features/replenishments/hooks/useReplenishmentLinks";
 import { replenishmentErrorKey } from "@/features/replenishments/links";
 import { MarkAsTransferSection } from "@/features/transfers/components/MarkAsTransferSection";
+import { TransactionEditAiSuggestions } from "@/features/transaction-intelligence/components/TransactionEditAiSuggestions";
+import type { AiSuggestion } from "@/features/transaction-intelligence/service";
 import { accountLabels } from "@/features/accounts/account-labels";
 import {
   allocationEntryName,
@@ -149,6 +151,7 @@ import {
 type TransactionEditDraft = {
   id: string;
   title: string;
+  bankDescription: string | null;
   amount: string;
   date: string;
   notes: string;
@@ -1141,6 +1144,7 @@ export default function TransactionsScreen() {
     setEditTransaction({
       id: item.id,
       title: item.title ?? "",
+      bankDescription: item.bank_description ?? null,
       amount: String(item.amount ?? ""),
       date: item.transaction_date?.slice?.(0, 10) ?? getLocalCalendarDate(),
       notes: item.notes ?? "",
@@ -1191,6 +1195,7 @@ export default function TransactionsScreen() {
 
     const editedFields = {
       title: editTransaction.title.trim(),
+      bank_description: editTransaction.bankDescription,
       notes: editTransaction.notes || null,
       category_id: editTransaction.categoryId,
       created_by:
@@ -2571,6 +2576,7 @@ export default function TransactionsScreen() {
                       householdId={householdId}
                       transferGroupId={transferEdit.transferGroupId}
                       accountNames={accountNames}
+                      onLeave={() => setTransferEdit(null)}
                     />
                   ) : null}
                 </>
@@ -2798,6 +2804,49 @@ export default function TransactionsScreen() {
                     }
                   >
                   </EssentialsSection>
+                  {editTransaction.bankDescription ? (
+                    <Text style={{ color: colors.textSecondary, fontSize: typography.fontSize[13] }}>
+                      {t("transactions.originalBankText")}: {editTransaction.bankDescription}
+                    </Text>
+                  ) : null}
+                  {householdId ? (
+                    <TransactionEditAiSuggestions
+                      transaction={editTransaction}
+                      householdId={householdId}
+                      userId={profile?.id ?? null}
+                      accountType={accounts.find((account: any) => account.id === editTransaction.accountId)?.type ?? "bank"}
+                      categories={categories}
+                      onApply={(suggestion: AiSuggestion) => setEditTransaction((current) => {
+                        if (!current) return current;
+                        if (suggestion.kind === "category" && typeof suggestion.payload.category_id === "string") {
+                          return { ...current, categoryId: suggestion.payload.category_id };
+                        }
+                        if (suggestion.kind === "description" && typeof suggestion.payload.description === "string") {
+                          return {
+                            ...current,
+                            title: suggestion.payload.description,
+                            bankDescription: current.bankDescription ?? current.title,
+                          };
+                        }
+                        return current;
+                      })}
+                    />
+                  ) : null}
+                  {editTransaction.type === "income" && !editIsReimbursementIncome ? (
+                    <Button
+                      variant="secondary"
+                      icon="git-network-outline"
+                      label={t("transactions.monthMoneyFlow")}
+                      onPress={() => {
+                        const incomeId = editTransaction.id;
+                        closeEditTransaction();
+                        router.push({
+                          pathname: "/(protected)/replenishment-flow",
+                          params: { income: incomeId },
+                        });
+                      }}
+                    />
+                  ) : null}
                   <PaymentBreakdownSection
                     bare={editIsReimbursementIncome}
                     originalAmount={editAmountValue}
@@ -2929,6 +2978,7 @@ export default function TransactionsScreen() {
                       householdId={householdId}
                       expenseId={editTransaction.id}
                       accountNames={accountNames}
+                      onLeave={closeEditTransaction}
                     />
                   ) : null}
                   {!editIsReimbursementIncome && !editSplitEnabled && householdId ? (

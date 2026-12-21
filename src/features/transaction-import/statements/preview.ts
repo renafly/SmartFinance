@@ -7,7 +7,6 @@ import type { CategorySuggestionCandidate } from '@/features/transactions/catego
 import { classifyImportCandidates, countStatuses, normalizeImportText } from '../preview';
 import { isTransferChoice, rowsNeedingTransferDecision, transferChoiceFor, type TransferChoices } from '../transfer-choice';
 import type { ExistingTransactionMatch, ImportPreview, ImportPreviewRow, ImportTransactionCandidate } from '../types';
-import { expectedRepositionTransfers, type RepositionRunInput } from './repositions';
 import type { ParsedStatement } from './types';
 
 /** History used for category suggestions; tagged entries only suggest for rows of the same type. */
@@ -18,7 +17,6 @@ export function buildStatementPreview(input: {
   accountId: string;
   existing: ExistingTransactionMatch[];
   categoryHistory: StatementCategoryHistory;
-  repositionRuns?: RepositionRunInput[];
   /** Plain rows on the household's other accounts: the possible other legs of own transfers. */
   counterparts?: ExistingTransactionMatch[];
   /** Active categorisation rules; a matching rule beats history (same order as the notification inbox). */
@@ -47,12 +45,12 @@ export function buildStatementPreview(input: {
       categoryId: confident?.categoryId ?? null,
       categoryName: confident?.categoryName ?? null,
       investment,
-      // Frozen as v1: changing this formula needs an explicit compatibility decision.
-      sourceFingerprint: `${input.accountId}|${row.date}|${row.amount.toFixed(2)}|${type}|${normalizeImportText(row.title)}|${row.balanceAfter.toFixed(2)}`,
+      // Frozen as v1 for PDF rows: changing this formula needs an explicit compatibility decision.
+      // Rows without a balance (CSV) are told apart by the bank's id instead.
+      sourceFingerprint: `${input.accountId}|${row.date}|${row.amount.toFixed(2)}|${type}|${normalizeImportText(row.title)}|${row.externalId ? `id:${row.externalId}` : row.balanceAfter?.toFixed(2)}`,
     };
   });
   const rows = classifyImportCandidates(candidates, input.accountId, input.existing, {
-    expectedRepositions: expectedRepositionTransfers(input.repositionRuns ?? [], input.accountId),
     accountHolder: input.statement.accountHolder,
     counterparts: input.counterparts,
   });

@@ -188,6 +188,7 @@ export function resolveActiveCategoryBudgets(budgets: CategoryBudget[]): Map<str
 function computeActualSpendByCategory(
   transactions: CategoryBudgetTransactionLike[],
   accountsById: Map<string, CategoryBudgetAccountLike>,
+  linkedTransferGroupIds: ReadonlySet<string>,
 ): { byCategory: Map<string, { amount: number; transactions: CategoryBudgetTransactionLine[] }> } {
   const legsByTransferGroup = new Map<string, CategoryBudgetTransactionLike[]>();
   for (const transaction of transactions) {
@@ -209,6 +210,7 @@ function computeActualSpendByCategory(
   for (const transaction of transactions) {
     if (transaction.type !== "expense") continue;
     if (!transaction.categoryId) continue;
+    if (transaction.transferGroupId && linkedTransferGroupIds.has(transaction.transferGroupId)) continue;
     if (transaction.transferGroupId && transferDestinationIsPot(transaction.transferGroupId, transaction.accountId)) {
       continue;
     }
@@ -341,15 +343,27 @@ export function buildCategoryBudgetViewModel(input: {
   accounts: CategoryBudgetAccountLike[];
   resolved: ResolvedMonth;
   plannedItemNameById: Map<string, string>;
+  /** Transfer groups already linked to replenishment allocations/routings are funding movements, not additional category spend. */
+  linkedTransferGroupIds?: ReadonlySet<string>;
   /** Percent at/above which a category is "approaching" (real spend) or "planned" (real + still-unpaid) its limit. Defaults to 90. */
   approachingThresholdPercent?: number;
 }): CategoryBudgetViewModel {
-  const { month, categories, budgets, transactions, accounts, resolved, plannedItemNameById, approachingThresholdPercent = 90 } = input;
+  const {
+    month,
+    categories,
+    budgets,
+    transactions,
+    accounts,
+    resolved,
+    plannedItemNameById,
+    linkedTransferGroupIds = new Set<string>(),
+    approachingThresholdPercent = 90,
+  } = input;
 
   const accountsById = new Map(accounts.map((account) => [account.id, account]));
   const categoriesById = new Map(categories.map((category) => [category.id, category]));
   const activeBudgetByCategory = resolveActiveCategoryBudgets(budgets);
-  const { byCategory: actualSpendByCategory } = computeActualSpendByCategory(transactions, accountsById);
+  const { byCategory: actualSpendByCategory } = computeActualSpendByCategory(transactions, accountsById, linkedTransferGroupIds);
   // Built once here (not inside computePlannedLinesByCategory) since it's
   // derived straight from this function's own `transactions` input --
   // every transaction that currently satisfies an occurrence, keyed by

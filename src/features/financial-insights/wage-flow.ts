@@ -420,6 +420,8 @@ export function calculateWageFlow(params: {
   accounts: WageFlowAccount[];
   categories: WageFlowCategory[];
   config: WageFlowCategoryConfig[];
+  /** Replenishment-linked transfer groups should not also appear as category spend. */
+  linkedTransferGroupIds?: ReadonlySet<string>;
   range?: WageFlowRange;
   /** Label for the synthetic leftover group covering the portion of a
    * bucket's amount that isn't tied to a specific transaction category
@@ -431,7 +433,14 @@ export function calculateWageFlow(params: {
    * netReimbursedWageFlowTransactions); omit to use the raw amounts. */
   reimbursements?: readonly WageFlowReimbursement[];
 }): WageFlowReport {
-  const { accounts, categories, config, range = {}, otherCategoryLabel = "Other" } = params;
+  const {
+    accounts,
+    categories,
+    config,
+    range = {},
+    otherCategoryLabel = "Other",
+    linkedTransferGroupIds = new Set<string>(),
+  } = params;
   const transactions = params.reimbursements
     ? netReimbursedWageFlowTransactions(params.transactions, params.reimbursements)
     : params.transactions;
@@ -544,7 +553,11 @@ export function calculateWageFlow(params: {
       // bucket; every transfer already in the system today has no category
       // on either leg, so this is purely additive and changes nothing for
       // them.
-      if (item.type === "expense" && item.category_id) {
+      if (
+        item.type === "expense" &&
+        item.category_id &&
+        !(item.transfer_group_id && linkedTransferGroupIds.has(item.transfer_group_id))
+      ) {
         for (const entry of entries) {
           if (matchesTrackedAccount(entry, item.account_id)) continue;
           if (entry.expandedCategoryIds.has(item.category_id)) {

@@ -32,7 +32,6 @@ jest.mock('../registry', () => ({
 jest.mock('@/repositories/transaction-import.repository', () => ({
   transactionImportRepository: {
     listDuplicateCandidates: jest.fn(async () => ({ data: [], error: null })),
-    listRepositionRuns: jest.fn(async () => ({ data: [], error: null })),
     listTransferCounterparts: jest.fn(async () => ({ data: [], error: null })),
     createBatch: jest.fn(async () => ({ data: { id: 'batch-1' }, error: null })),
     importRows: jest.fn(async () => ({ data: { imported: 1 }, error: null })),

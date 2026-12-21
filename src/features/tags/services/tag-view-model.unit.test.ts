@@ -12,7 +12,7 @@ function summary(overrides: Partial<TagSummary>): TagSummary {
   return {
     id: overrides.id ?? overrides.name ?? "id",
     name: "Tag",
-    color: null,
+    color: "",
     createdAt: "2026-01-01T00:00:00Z",
     transactionCount: 0,
     grossTotal: 0,
@@ -116,7 +116,7 @@ describe("rowToTagSummary", () => {
     const result = rowToTagSummary({
       tag_id: "t",
       name: "Bali",
-      color: null,
+      color: "",
       created_by: "u",
       created_at: "2026-01-01T00:00:00Z",
       updated_at: "2026-01-01T00:00:00Z",
@@ -124,7 +124,7 @@ describe("rowToTagSummary", () => {
       gross_total: "100.10" as any,
       reimbursed_total: "20" as any,
       net_total: "80.10" as any,
-      last_transaction_date: null,
+      last_transaction_date: "",
     });
     expect(result).toMatchObject({ transactionCount: 3, grossTotal: 100.1, reimbursedTotal: 20, netTotal: 80.1 });
   });

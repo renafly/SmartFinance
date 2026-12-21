@@ -5,13 +5,21 @@ import { invalidateHouseholdData } from '@/lib/query-invalidation';
 import { repositories } from '@/repositories';
 import { transactionAutomationRepository } from '@/repositories/transaction-automation.repository';
 import { transactionImportRepository } from '@/repositories/transaction-import.repository';
+import type { AiSuggestion } from '@/features/transaction-intelligence/service';
 
+import { parseCsv } from '../csv';
+import { countStatuses, invalidRow, suggestCsvMapping } from '../preview';
 import { extractPdfText } from '../services/extract-pdf-text';
+import { parseMappedCsv } from '../statements/generic-csv';
 import { buildStatementPreview, validateImportSelection, type StatementCategoryHistory } from '../statements/preview';
-import { detectStatementParser } from '../statements/registry';
+import { detectStatementParser, parseStatementCsv } from '../statements/registry';
 import { transferChoiceFor, withTransferChoice, type TransferChoices } from '../transfer-choice';
 import { StatementParseError, type ParsedStatement } from '../statements/types';
-import type { ImportPreview } from '../types';
+import type { CsvColumnMapping, ImportLocaleOptions, ImportPreview } from '../types';
+
+/** A CSV no bank parser knows: its columns, first record and a guessed mapping, for the user to confirm. */
+export type CsvMappingRequest = { headers: string[]; sample: Record<string, string>; suggestion: Partial<CsvColumnMapping> };
+export type CsvMapping = { columns: CsvColumnMapping; locale: ImportLocaleOptions };
 
 type Analysis = { preview: ImportPreview; statement: ParsedStatement; accountId: string; fileName: string };
 
@@ -38,6 +46,7 @@ export function useStatementImport({ householdId, userId }: { householdId: strin
   const [analysis, setAnalysis] = useState<Analysis | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [isAnalyzing, setIsAnalyzing] = useState(false);
+  const [csvMappingRequest, setCsvMappingRequest] = useState<CsvMappingRequest | null>(null);
   // Kept across failed confirms so a retry reuses the same batch (the RPC is idempotent per batch).
   // shortcut: a batch left in 'preview' by a confirm that fails and is never retried is not cleaned up (it holds no transactions); add a cleanup job if import history shows clutter.
   // Bound to the exact selection: a changed selection gets a new batch, so a completed batch's old count
@@ -45,24 +54,44 @@ export function useStatementImport({ householdId, userId }: { householdId: strin
   const batchIdRef = useRef<{ id: string; selectionKey: string } | null>(null);
 
   const analyze = useCallback(
-    async ({ file, fileName, accountId }: { file: Blob; fileName: string; accountId: string }) => {
+    /**
+     * `file` is a PDF statement; `csv` is the text of a CSV export. A CSV no bank parser knows
+     * sets `csvMappingRequest` instead; call again with the user's `mapping`.
+     */
+    async ({ file, csv, mapping, fileName, accountId }: { file?: Blob; csv?: string; mapping?: CsvMapping; fileName: string; accountId: string }) => {
       batchIdRef.current = null;
       setAnalysis(null);
       setError(null);
+      // Kept while re-reading with a mapping, so the user can adjust the columns.
+      if (!mapping) setCsvMappingRequest(null);
       setIsAnalyzing(true);
       try {
-        const items = await extractPdfText(file);
-        const parser = items.length > 0 ? detectStatementParser(items) : null;
-        if (!parser) {
+        let statement: ParsedStatement | null;
+        let invalid: { sourceRow: number; errors: string[] }[] = [];
+        if (csv !== undefined && mapping) {
+          ({ statement, invalid } = parseMappedCsv(csv, mapping.columns, mapping.locale));
+        } else if (csv !== undefined) {
+          statement = parseStatementCsv(csv);
+          if (!statement) {
+            const { headers, records } = parseCsv(csv);
+            if (headers.length >= 2 && records.length > 0) {
+              setCsvMappingRequest({ headers, sample: records[0], suggestion: suggestCsvMapping(headers) });
+              return;
+            }
+          }
+        } else {
+          const items = file ? await extractPdfText(file) : [];
+          const parser = items.length > 0 ? detectStatementParser(items) : null;
+          statement = parser ? parser.parse(items) : null;
+        }
+        if (!statement) {
           setError('unsupported_format');
           return;
         }
-        const statement = parser.parse(items);
-        const [existing, counterparts, rules, repositionRuns, incomeHistory, expenseHistory, categories] = await Promise.all([
+        const [existing, counterparts, rules, incomeHistory, expenseHistory, categories] = await Promise.all([
           transactionImportRepository.listDuplicateCandidates(householdId, accountId, shiftDays(statement.periodStart, -3), shiftDays(statement.periodEnd, 3)).then(unwrap),
           transactionImportRepository.listTransferCounterparts(householdId, accountId, shiftDays(statement.periodStart, -3), shiftDays(statement.periodEnd, 3)).then(unwrap),
           transactionAutomationRepository.listActiveRules(householdId).then(unwrap),
-          transactionImportRepository.listRepositionRuns(householdId, accountId, shiftDays(statement.periodStart, -7), shiftDays(statement.periodEnd, 7)).then(unwrap),
           repositories.transactions.listCategorySuggestionHistory(householdId, 'income', 500).then(unwrap),
           repositories.transactions.listCategorySuggestionHistory(householdId, 'expense', 500).then(unwrap),
           repositories.categories.listForHousehold(householdId).then(unwrap),
@@ -82,7 +111,11 @@ export function useStatementImport({ householdId, userId }: { householdId: strin
             : [],
         );
         const activeCategoryNames = Object.fromEntries(categories.map((category) => [category.id, category.name]));
-        const preview = buildStatementPreview({ statement, accountId, existing, categoryHistory, repositionRuns, counterparts, rules, activeCategoryNames });
+        let preview = buildStatementPreview({ statement, accountId, existing, categoryHistory, counterparts, rules, activeCategoryNames });
+        if (invalid.length > 0) {
+          const rows = [...preview.rows, ...invalid.map((row) => invalidRow(row.sourceRow, row.errors))].sort((a, b) => a.sourceRow - b.sourceRow);
+          preview = { ...preview, rows, counts: countStatuses(rows) };
+        }
         setAnalysis({ preview, statement, accountId, fileName });
       } catch (caught) {
         setError(importErrorCode(caught));
@@ -94,14 +127,43 @@ export function useStatementImport({ householdId, userId }: { householdId: strin
   );
 
   const confirmMutation = useMutation({
-    mutationFn: async ({ selectedRows, investmentAccountId, transferChoices = new Map() }: { selectedRows: Set<number>; investmentAccountId: string | null; transferChoices?: TransferChoices }) => {
+    mutationFn: async ({
+      selectedRows,
+      investmentAccountId,
+      transferChoices = new Map(),
+      aiSuggestions = {},
+    }: {
+      selectedRows: Set<number>;
+      investmentAccountId: string | null;
+      transferChoices?: TransferChoices;
+      aiSuggestions?: Record<number, AiSuggestion[]>;
+    }) => {
       if (!analysis) throw new Error('nothing_to_import');
       const { preview, statement, accountId, fileName } = analysis;
       const check = validateImportSelection({ rows: preview.rows, selectedRows, investmentAccountId, statementAccountId: accountId, transferChoices });
       if (!check.ok) throw new Error(check.reason);
-      const rows = preview.rows.flatMap((row) => (row.candidate && selectedRows.has(row.sourceRow) ? [withTransferChoice(row.candidate, transferChoiceFor(row, transferChoices))] : []));
+      const acceptedDescriptions = new Map<number, string>();
+      const rows = preview.rows.flatMap((row) => {
+        if (!row.candidate || !selectedRows.has(row.sourceRow)) return [];
+        const candidate = withTransferChoice(row.candidate, transferChoiceFor(row, transferChoices));
+        for (const suggestion of aiSuggestions[row.sourceRow] ?? []) {
+          if (suggestion.kind === 'category' && !candidate.categoryId) {
+            const categoryId = suggestion.payload.category_id;
+            if (typeof categoryId === 'string') candidate.categoryId = categoryId;
+          }
+          if (suggestion.kind === 'description') {
+            const description = suggestion.payload.description;
+            if (typeof description === 'string' && description.trim()) {
+              const original = statement.rows.find((source) => source.sourceRow === row.sourceRow)?.title;
+              if (original !== undefined) acceptedDescriptions.set(row.sourceRow, original);
+              candidate.title = description.trim();
+            }
+          }
+        }
+        return [candidate];
+      });
       // The batch is bound to the exact rows sent, transfer choices included.
-      const selectionKey = `${JSON.stringify(rows.map((row) => [row.sourceRow, row.pairTransactionId, row.counterpartAccountId]))}|${investmentAccountId ?? ''}`;
+      const selectionKey = `${JSON.stringify(rows.map((row) => [row.sourceRow, row.title, row.categoryId, row.pairTransactionId, row.counterpartAccountId]))}|${investmentAccountId ?? ''}`;
       if (batchIdRef.current?.selectionKey !== selectionKey) {
         const batch = unwrap(await transactionImportRepository.createBatch({
           householdId,
@@ -116,7 +178,21 @@ export function useStatementImport({ householdId, userId }: { householdId: strin
       const batchId = batchIdRef.current.id;
       const imported = unwrap(await transactionImportRepository.importRows(batchId, rows, investmentAccountId));
       batchIdRef.current = null;
-      return { batchId, imported };
+      let bankDescriptionsFailed = false;
+      if (acceptedDescriptions.size > 0) {
+        const created = await transactionImportRepository.listBatchTransactions(batchId);
+        if (created.error) {
+          bankDescriptionsFailed = true;
+        } else {
+          for (const transaction of created.data ?? []) {
+            const original = acceptedDescriptions.get(transaction.import_source_row);
+            if (original === undefined) continue;
+            const saved = await transactionImportRepository.preserveBankDescription(transaction.id, original);
+            if (saved.error) bankDescriptionsFailed = true;
+          }
+        }
+      }
+      return { batchId, imported, bankDescriptionsFailed };
     },
     onSuccess: () => invalidateHouseholdData(queryClient),
   });
@@ -133,6 +209,7 @@ export function useStatementImport({ householdId, userId }: { householdId: strin
     accountId: analysis?.accountId ?? null,
     error,
     isAnalyzing,
+    csvMappingRequest,
     confirm: confirmMutation.mutateAsync,
     isImporting: confirmMutation.isPending,
     undo: undoMutation.mutateAsync,

@@ -2,7 +2,7 @@ import type { SupabaseClient } from '@supabase/supabase-js';
 import { supabase } from '@/shared/lib/supabase/client';
 import type { Database } from '@/types/database.types';
 import type { RepoResult } from './base.repository';
-import type { ExistingTransactionMatch, ImportTransactionCandidate, RepositionRunInput } from '@/features/transaction-import';
+import type { ExistingTransactionMatch, ImportTransactionCandidate } from '@/features/transaction-import';
 
 export type ImportBatchRow = {
   id: string; household_id: string; account_id: string; created_by: string;
@@ -53,27 +53,6 @@ export class TransactionImportRepository {
     return { data: ((data ?? []) as any[]).map((row) => ({ id: row.id, accountId: row.account_id, title: row.title, amount: Number(row.amount), type: row.type, transactionDate: row.transaction_date })), error: null };
   }
 
-  /** Confirmed replenishments in the window that covered expenses on the account (for reposition matching). */
-  async listRepositionRuns(householdId: string, accountId: string, from: string, to: string): Promise<RepoResult<RepositionRunInput[]>> {
-    const { data, error } = await table(this.client, 'replenishment_runs')
-      .select('id, title, confirmed_at, sources:replenishment_run_sources(pot_id, resolved_account_id, amount), transactions:replenishment_run_transactions(account_id, amount, new_sources)')
-      .eq('household_id', householdId).eq('status', 'confirmed').gte('confirmed_at', from).lt('confirmed_at', nextDay(to))
-      .eq('transactions.account_id', accountId);
-    if (error) return { data: null, error };
-    const runs = ((data ?? []) as any[]).filter((run) => (run.transactions ?? []).length > 0).map((run): RepositionRunInput => ({
-      runId: run.id,
-      runTitle: run.title ?? null,
-      confirmedAt: run.confirmed_at,
-      sources: (run.sources ?? []).map((source: any) => ({ pot_id: source.pot_id, resolved_account_id: source.resolved_account_id, amount: Number(source.amount) })),
-      transactions: run.transactions.map((transaction: any) => ({
-        account_id: transaction.account_id,
-        amount: Number(transaction.amount),
-        new_sources: transaction.new_sources ? transaction.new_sources.map((source: any) => ({ ...source, amount: Number(source.amount) })) : null,
-      })),
-    }));
-    return { data: runs, error: null };
-  }
-
   /** Imports the selected rows atomically; household, account and creator come from the batch, server-side. */
   async importRows(batchId: string, rows: ImportTransactionCandidate[], investmentAccountId: string | null): Promise<RepoResult<number>> {
     const { data, error } = await rpc(this.client, 'import_statement_batch', {
@@ -82,6 +61,25 @@ export class TransactionImportRepository {
       p_investment_account_id: investmentAccountId,
     });
     return error ? { data: null, error } : { data: Number(data), error: null };
+  }
+
+  async listBatchTransactions(batchId: string): Promise<RepoResult<{ id: string; import_source_row: number }[]>> {
+    const { data, error } = await this.client
+      .from('transactions')
+      .select('id, import_source_row')
+      .eq('import_batch_id', batchId);
+    return error
+      ? { data: null, error }
+      : { data: (data ?? []) as { id: string; import_source_row: number }[], error: null };
+  }
+
+  async preserveBankDescription(id: string, bankDescription: string): Promise<RepoResult<null>> {
+    const { error } = await this.client
+      .from('transactions')
+      .update({ bank_description: bankDescription })
+      .eq('id', id)
+      .is('bank_description', null);
+    return error ? { data: null, error } : { data: null, error: null };
   }
 
   /** Undoes a completed import; refused server-side (import_batch_modified) once anything was changed. */
