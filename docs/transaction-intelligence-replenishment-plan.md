@@ -576,7 +576,7 @@ Statement-import knock-on: `repositions.ts` matches income to runs (±7 days). W
 | 4 | AI settings, consent, BYOK, Edge Fns `transaction-intelligence` and `ai-credentials`, provider adapter (M4) | L |
 | 5 | AI enrichment and categorisation wired into inbox, import and edit dialog | M |
 | 6 | Spider flow screen (built client-side from the household links; no graph RPC was needed) | M–L |
-| 6b | Salary-to-spending traceability (§16): routing suggestions, income as a routing source (M6), month view, budget check for categorised transfers | M |
+| 6b | Salary-to-spending traceability (§16): routing suggestions (one-to-many), Monthly Budget creates routings, income as a routing source (M6), month view, budget check for categorised transfers | M–L |
 | 7 | Hardening: performance, security review, full regression; cleanup migration M5 | M |
 
 Phases 0–3 deliver every financial requirement **without AI.**
@@ -628,7 +628,7 @@ Phases 0–3 deliver every financial requirement **without AI.**
 
 ## 16. Salary-to-spending traceability (added 2026-12-21)
 
-**Scenario.** Salary arrives in ActivoBank. It is distributed: ActivoBank → Revolut (hub) → Revolut Pots, Trade Republic, Trading 212. During the month an expense is paid with the Trade Republic card, and it is repaid with ActivoBank → Revolut → Trade Republic. Goal: follow the money from the salary until it is spent, saved or invested, without distorting balances, expenses or budgets.
+**Scenario.** Salary arrives in ActivoBank. It is distributed: ActivoBank → Revolut (hub) → Revolut Pots, Trade Republic, Trading 212. During the month an expense is paid with the Trade Republic card, and it is repaid with ActivoBank → Revolut → Trade Republic. Goal: follow the money from the salary until it is spent, saved or invested, without distorting balances, expenses or budgets. A variant: one larger transfer (ActivoBank → Revolut €2,000) is split by the Monthly Budget into several Pots (€500 + €1,000 + €200 + €300); those four are shares of the €2,000, not four sources.
 
 **What already works** (Phases 0–3 and 6):
 - **Internal transfers** are two legs sharing `transfer_group_id`, not income or expense, once both sides are paired. Pairing happens at import and in the inbox (Phase 2), or via "Make this a transfer". An unpaired "Enviou transferência" still counts as an expense.
@@ -644,13 +644,14 @@ Phases 0–3 deliver every financial requirement **without AI.**
 
 | # | Gap | Change | Size |
 |---|---|---|---|
-| G1 | Routings are manual: suggestions (§7, Phase 3) only propose allocations. | Suggest routings deterministically: an incoming leg on an account, followed within N days (default 3) by an outgoing transfer from the same account. Same `transaction_suggestions` table, `kind = 'routing'`, same high/possible scoring (exact amount, subset, usual chain, date proximity). Never saved without the user. | S–M |
+| G1 | Routings are manual: suggestions (§7, Phase 3) only propose allocations. | Suggest routings deterministically: an incoming leg on an account, followed within N days (default 3) by an outgoing transfer from the same account. Same `transaction_suggestions` table, `kind = 'routing'`, same high/possible scoring (exact amount, subset, usual chain, date proximity). **One-to-many:** reuse the Phase 3 subset search (2–4 legs) so €2,000 in, then €500 + €1,000 + €200 + €300 out to pots within N days, is proposed as one suggestion. It runs from inbound legs that still have money left, so statement import order doesn't matter. Never saved without the user. | M |
 | G2 | A chain stops at an account (ActivoBank), not at the salary. `transfer_routings.inbound_leg_id` must be the income leg of a transfer. | **M6**: allow the routing's inbound side to be any non-transfer income (salary) on the same account as the outbound leg. `save_replenishment_links` keeps every cap: the money routed out of an income can't exceed its amount, and the guard trigger also covers that income row. Database tests: over-routing, wrong account, wrong household, income that is a reimbursement. | M |
 | G3 | There is no single picture of the month: salary → hub → Pots, investments and spending. Wage Flow shows category buckets, not the account chain. | A "month view": pick an income (default: the latest salary), reuse `buildTransferFlow` and `FlowChart` starting from it (needs G2), and draw what is not yet routed as the grey stub. Entry: the salary's edit dialog and the Replenishments screen. | M |
 | G4 | Unverified: the app lets a transfer carry a category. A repayment transfer given "Groceries" might be counted by the budget as well as the expense. | Check `category-budget-view-model.ts` and Wage Flow. If it is counted twice, warn when categorising a transfer that has replenishment links, or exclude linked transfers from budgets. Add a unit test either way. | S |
+| G5 | The Monthly Budget creates the month's transfers in one batch (`confirm_planned_item_month`, tagged with `monthly_budget_batch_id` and `planned_item_occurrence_id`) but links none of them. So ActivoBank → Revolut €2,000 and Revolut → four pots look like five independent transfers. | After a month is confirmed, for each account that is both a destination and a source in the batch, route its outgoing legs to its incoming legs, up to their amounts. With a single incoming leg that covers them, save directly through `save_replenishment_links` (the user authored the budget); with several, create G1 suggestions. Also verify that statement import matches transfers the budget already created (planned-item matching) instead of importing duplicates; fix it if not. For G4: budget-created transfers carry the planned item's category. | M |
 
 **Known limitation kept:** when a transfer fed several expenses, the expense flow shows everything routed into it, not only this expense's share (see the `shortcut:` comment in `flow.ts`). Revisit only if G3 makes it confusing.
 
 **AI:** detection stays deterministic: amounts, dates and accounts decide, so rules are cheaper and more reliable than a model. Once Phase 4–5 exist, the AI may only add a hint to "possible" suggestions. It never creates a link.
 
-**Order:** G4 first (it is a check), then G1, then M6 (G2) on a Supabase branch before production, then G3.
+**Order:** G4 first (it is a check), then G1, then G5 (it reuses G1's matching for ambiguous cases), then M6 (G2) on a Supabase branch before production, then G3.
