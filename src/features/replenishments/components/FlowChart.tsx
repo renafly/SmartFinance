@@ -52,9 +52,10 @@ export function FlowChart({
   const ribbons = flow.edges.map((edge, index) => {
     const from = box.get(edge.from)!;
     const to = box.get(edge.to)!;
-    const thickness = Math.max(edge.amount * scale, 1.5);
-    const leftTop = from.y + (outUsed.get(edge.from) ?? 0);
-    const rightTop = to.y + (inUsed.get(edge.to) ?? 0);
+    const thickness = Math.min(Math.max(edge.amount * scale, 1.5), from.h, to.h);
+    // Minimum-width ribbons on a tiny bar would stack past it; keep them inside the bar.
+    const leftTop = from.y + Math.min(outUsed.get(edge.from) ?? 0, from.h - thickness);
+    const rightTop = to.y + Math.min(inUsed.get(edge.to) ?? 0, to.h - thickness);
     outUsed.set(edge.from, (outUsed.get(edge.from) ?? 0) + thickness);
     inUsed.set(edge.to, (inUsed.get(edge.to) ?? 0) + thickness);
     const leftX = from.x + BAR;
