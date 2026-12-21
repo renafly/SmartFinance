@@ -567,17 +567,19 @@ Statement-import knock-on: `repositions.ts` matches income to runs (±7 days). W
 
 ## 13. Phased implementation plan
 
-| Phase | Content | Complexity |
-|---|---|---|
-| 0 | `create_transfer` fix + test | S |
-| 1 | Reset `R` (with your approval, branch first) + link model (M1), RPCs, SQL tests; manual "Link transfer" UI in the edit dialog; list chips; wizard removed, menu entry repointed | L |
-| 2 | Transfer pairing for notifications and statements (M2) + counterpart creation; rules applied in statement preview | M |
-| 3 | Deterministic replenishment suggestions + `transaction_suggestions` (M3) + suggestion UI in inbox and import | M |
-| 4 | AI settings, consent, BYOK, Edge Fns `transaction-intelligence` and `ai-credentials`, provider adapter (M4) | L |
-| 5 | AI enrichment and categorisation wired into inbox, import and edit dialog | M |
-| 6 | Spider flow screen (built client-side from the household links; no graph RPC was needed) | M–L |
-| 6b | Salary-to-spending traceability (§16): routing suggestions (one-to-many), Monthly Budget creates routings, income as a routing source (M6), month view, budget check for categorised transfers | M–L |
-| 7 | Hardening: performance, security review, full regression; cleanup migration M5 | M |
+Status as of 2026-12-21.
+
+| Phase | Content | Complexity | Status |
+|---|---|---|---|
+| 0 | `create_transfer` fix + test | S | ✅ Done (#39, in production) |
+| 1 | Reset `R` (with your approval, branch first) + link model (M1), RPCs, SQL tests; manual "Link transfer" UI in the edit dialog; list chips; wizard removed, menu entry repointed | L | ✅ Done (#40, in production) |
+| 2 | Transfer pairing for notifications and statements (M2) + counterpart creation; rules applied in statement preview | M | ✅ Done (#40, in production) |
+| 3 | Deterministic replenishment suggestions + `transaction_suggestions` (M3) + suggestion UI in inbox and import | M | ✅ Done (#40, in production) |
+| 4 | AI settings, consent, BYOK, Edge Fns `transaction-intelligence` and `ai-credentials`, provider adapter (M4) | L | To do (needs the rotated Groq key) |
+| 5 | AI enrichment and categorisation wired into inbox, import and edit dialog | M | To do |
+| 6 | Spider flow screen (built client-side from the household links; no graph RPC was needed) | M–L | ✅ Built (#41, awaiting merge) |
+| 6b | Salary-to-spending traceability (§16): routing suggestions (one-to-many), Monthly Budget creates routings, income as a routing source (M6), month view, budget check for categorised transfers | M–L | To do |
+| 7 | Hardening: performance, security review, full regression; cleanup migration M5 | M | To do |
 
 Phases 0–3 deliver every financial requirement **without AI.**
 
