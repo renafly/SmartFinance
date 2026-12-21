@@ -115,7 +115,7 @@ describe('Trade Republic parser', () => {
 describe('statement preview', () => {
   const s = tradeRepublicParser.parse(fixture.items);
   const p = buildStatementPreview({ statement: s, accountId: 'tr', existing: [], categoryHistory: [] });
-  const twin = { ...s, rows: [s.rows[7], { ...s.rows[7], sourceRow: 99, balanceAfter: s.rows[7].balanceAfter - s.rows[7].amount }] };
+  const twin = { ...s, rows: [s.rows[7], { ...s.rows[7], sourceRow: 99, balanceAfter: s.rows[7].balanceAfter! - s.rows[7].amount }] };
   const fp = p.rows[0].candidate!.sourceFingerprint;
   const again = buildStatementPreview({ statement: s, accountId: 'tr', existing: [{ id: 't1', accountId: 'tr', title: 'Saveback cash reward', amount: 1.46, type: 'income', transactionDate: '2026-12-01T00:00:00Z', importFingerprint: fp }], categoryHistory: [] });
   const cont = s.rows.find((r) => r.title === 'CONTINENTE')!;
