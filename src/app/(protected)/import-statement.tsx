@@ -10,6 +10,7 @@ import { accountLabels } from '@/features/accounts/account-labels';
 import { useAccountsWithBalances } from '@/features/accounts/hooks/useAccounts';
 import { useHouseholdMemberDetails } from '@/features/households/hooks';
 import { fromCents } from '@/features/replenishments/algorithm/money';
+import { CsvMappingCard } from '@/features/transaction-import/components/CsvMappingCard';
 import { ImportPreviewRowItem } from '@/features/transaction-import/components/ImportPreviewRowItem';
 import { importErrorCode, useStatementImport } from '@/features/transaction-import/hooks/useStatementImport';
 import { groupRowsForReview, summarizeSelection, validateImportSelection } from '@/features/transaction-import/statements/preview';
@@ -33,7 +34,15 @@ async function readPdf(asset: DocumentPicker.DocumentPickerAsset): Promise<Blob>
   return response.blob();
 }
 
-/** Imports a bank statement (Trade Republic PDF for now) into one account, with a reviewable preview and undo. */
+async function readText(asset: DocumentPicker.DocumentPickerAsset): Promise<string> {
+  if (asset.file && typeof asset.file.text === 'function') return asset.file.text();
+  const response = await fetch(asset.uri);
+  return response.text();
+}
+
+const isCsv = (asset: DocumentPicker.DocumentPickerAsset) => /\.csv$/i.test(asset.name) || asset.mimeType === 'text/csv';
+
+/** Imports a bank statement (bank-specific PDF/CSV parsers, or any CSV through a column mapping) into one account, with a reviewable preview and undo. */
 export default function ImportStatementScreen() {
   const { t } = useTranslation('common');
   const { colors } = useTheme();
@@ -45,6 +54,8 @@ export default function ImportStatementScreen() {
   const { preview, statement } = statementImport;
 
   const [accountId, setAccountId] = useState('');
+  // The last picked CSV, re-read when the user maps its columns.
+  const [pendingCsv, setPendingCsv] = useState<{ text: string; fileName: string } | null>(null);
   const [investmentAccountId, setInvestmentAccountId] = useState('');
   // The selection belongs to one preview; a new preview starts from its default selection.
   const [selection, setSelection] = useState<{ preview: ImportPreview | null; rows: Set<number> }>({ preview: null, rows: new Set() });
@@ -78,13 +89,20 @@ export default function ImportStatementScreen() {
 
   async function chooseFile() {
     setActionError(null);
-    const picked = await DocumentPicker.getDocumentAsync({ type: ['application/pdf'], copyToCacheDirectory: true, multiple: false });
+    const picked = await DocumentPicker.getDocumentAsync({ type: ['application/pdf', 'text/csv', 'text/comma-separated-values', 'application/vnd.ms-excel'], copyToCacheDirectory: true, multiple: false });
     const asset = picked.canceled ? null : picked.assets?.[0];
     if (!asset) return;
     setResult(null);
     setUndone(false);
     try {
-      await statementImport.analyze({ file: await readPdf(asset), fileName: asset.name, accountId });
+      if (isCsv(asset)) {
+        const text = await readText(asset);
+        setPendingCsv({ text, fileName: asset.name });
+        await statementImport.analyze({ csv: text, fileName: asset.name, accountId });
+      } else {
+        setPendingCsv(null);
+        await statementImport.analyze({ file: await readPdf(asset), fileName: asset.name, accountId });
+      }
     } catch (caught) {
       setActionError(importErrorCode(caught));
     }
@@ -153,6 +171,15 @@ export default function ImportStatementScreen() {
         {errorCode ? <Text accessibilityRole="alert" style={[styles.error, { color: colors.destructive }]}>{errorText(errorCode)}</Text> : null}
       </Card>
 
+      {statementImport.csvMappingRequest && pendingCsv && !result ? (
+        <CsvMappingCard
+          key={pendingCsv.fileName}
+          request={statementImport.csvMappingRequest}
+          disabled={statementImport.isAnalyzing}
+          onSubmit={(mapping) => void statementImport.analyze({ csv: pendingCsv.text, mapping, fileName: pendingCsv.fileName, accountId })}
+        />
+      ) : null}
+
       {result ? (
         <Card>
           <Text style={[styles.heading, textStyle]}>
@@ -172,8 +199,8 @@ export default function ImportStatementScreen() {
               {t('statementImport.overview', { bank: statement.bankName, start: formatDate(statement.periodStart), end: formatDate(statement.periodEnd) })}
             </Text>
             <View style={styles.grid}>
-              <Stat label={t('statementImport.opening')} value={money(statement.openingBalance)} />
-              <Stat label={t('statementImport.closing')} value={money(statement.closingBalance)} />
+              {statement.openingBalance !== null ? <Stat label={t('statementImport.opening')} value={money(statement.openingBalance)} /> : null}
+              {statement.closingBalance !== null ? <Stat label={t('statementImport.closing')} value={money(statement.closingBalance)} /> : null}
               <Stat label={t('statementImport.income')} value={money(fromCents(summary.incomeCents))} />
               <Stat label={t('statementImport.expenses')} value={money(fromCents(summary.expenseCents))} />
               <Stat label={t('statementImport.investments')} value={money(fromCents(summary.investmentCents))} />

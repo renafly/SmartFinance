@@ -11,9 +11,11 @@ export function normalizeImportText(value: string): string {
 
 export function suggestCsvMapping(headers: string[]): Partial<CsvColumnMapping> {
   const aliases: Record<keyof CsvColumnMapping, string[]> = {
-    title: ['title', 'description', 'descricao', 'descrição', 'merchant', 'concept'],
-    amount: ['amount', 'value', 'valor', 'montante', 'total'],
-    date: ['date', 'data', 'transaction date', 'booking date'],
+    title: ['title', 'description', 'descricao', 'merchant', 'concept', 'descritivo', 'movimento', 'descricao do movimento', 'payee', 'name'],
+    amount: ['amount', 'value', 'valor', 'montante', 'total', 'montante eur', 'valor eur', 'importancia'],
+    debit: ['debit', 'debito', 'debitos', 'saida', 'saidas', 'money out', 'paid out'],
+    credit: ['credit', 'credito', 'creditos', 'entrada', 'entradas', 'money in', 'paid in'],
+    date: ['date', 'data', 'transaction date', 'booking date', 'data movimento', 'data mov', 'data lancamento', 'data operacao', 'started date', 'completed date'],
     type: ['type', 'tipo', 'direction', 'debit credit'],
     notes: ['notes', 'memo', 'observacoes', 'observações'],
     category: ['category', 'categoria'],
@@ -26,27 +28,34 @@ export function suggestCsvMapping(headers: string[]): Partial<CsvColumnMapping> 
   return result;
 }
 
-export function buildImportPreview(input: {
+/** Reads every CSV record through a column mapping; invalid records carry error codes instead of a candidate. */
+export function parseMappedRows(input: {
   csv: string;
   mapping: CsvColumnMapping;
   accountId: string;
-  existing?: ExistingTransactionMatch[];
   locale?: ImportLocaleOptions;
   delimiter?: string;
-}): ImportPreview {
+}) {
   const document = parseCsv(input.csv, input.delimiter);
   const parsed = document.records.map((record, index) => {
+    const number = (column?: string) => (column ? parseLocalizedNumber(record[column] ?? '', input.locale?.locale) : null);
     const sourceRow = index + 2;
     const errors: string[] = [];
-    const rawAmount = parseLocalizedNumber(record[input.mapping.amount] ?? '', input.locale?.locale);
-    const date = parseLocalizedDate(record[input.mapping.date] ?? '', input.locale);
+    const credit = number(input.mapping.credit);
+    const debit = number(input.mapping.debit);
+    // Separate columns: credit is money in, debit is money out whatever sign the bank printed.
+    const rawAmount = input.mapping.amount
+      ? number(input.mapping.amount)
+      : credit ? Math.abs(credit) : debit ? -Math.abs(debit) : null;
+    // A trailing time ("2026-12-01 09:30:33") is not part of the date.
+    const date = parseLocalizedDate((record[input.mapping.date] ?? '').trim().split(/[ T]/)[0], input.locale);
     const title = (record[input.mapping.title] ?? '').trim();
     if (!title) errors.push('title_required');
     if (rawAmount === null || rawAmount === 0) errors.push('amount_invalid');
     if (!date) errors.push('date_invalid');
     const rawType = input.mapping.type ? normalizeImportText(record[input.mapping.type] ?? '') : '';
     const type = inferType(rawType, rawAmount, input.locale?.defaultType);
-    if (!type) errors.push('type_invalid');
+    if (!type && rawAmount !== null) errors.push('type_invalid'); // without an amount this says nothing new
     if (errors.length || rawAmount === null || !date || !type) return { sourceRow, errors, candidate: null };
     const candidate: ImportTransactionCandidate = {
       sourceRow, title, amount: Math.abs(rawAmount), type, transactionDate: date,
@@ -58,13 +67,25 @@ export function buildImportPreview(input: {
     };
     return { sourceRow, errors, candidate };
   });
+  return { headers: document.headers, records: document.records, parsed };
+}
+
+export function buildImportPreview(input: {
+  csv: string;
+  mapping: CsvColumnMapping;
+  accountId: string;
+  existing?: ExistingTransactionMatch[];
+  locale?: ImportLocaleOptions;
+  delimiter?: string;
+}): ImportPreview {
+  const { headers, parsed } = parseMappedRows(input);
   const classified = classifyImportCandidates(
     parsed.flatMap((row) => (row.candidate ? [row.candidate] : [])),
     input.accountId,
     input.existing ?? [],
   );
   const rows = parsed.map((row) => classified.find((c) => c.sourceRow === row.sourceRow) ?? invalidRow(row.sourceRow, row.errors));
-  return { headers: document.headers, rows, counts: countStatuses(rows) };
+  return { headers, rows, counts: countStatuses(rows) };
 }
 
 export function countStatuses(rows: ImportPreviewRow[]): ImportPreview['counts'] {
@@ -73,7 +94,7 @@ export function countStatuses(rows: ImportPreviewRow[]): ImportPreview['counts']
   return counts;
 }
 
-function invalidRow(sourceRow: number, errors: string[]): ImportPreviewRow {
+export function invalidRow(sourceRow: number, errors: string[]): ImportPreviewRow {
   return { sourceRow, status: 'invalid', candidate: null, errors, duplicateTransactionId: null, duplicateSourceRow: null, matchedTransaction: null, matchedReposition: null };
 }
 

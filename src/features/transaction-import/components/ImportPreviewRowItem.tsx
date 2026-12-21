@@ -52,7 +52,9 @@ export function ImportPreviewRowItem({ row, selected, onToggle, investmentAccoun
     ? colors.text
     : candidate.type === 'income' ? colors.financialPositive : colors.financialNegative;
 
-  const reason = row.status === 'reposition' && row.matchedReposition
+  const reason = row.status === 'invalid'
+    ? t('statementImport.invalidLine', { line: row.sourceRow, errors: row.errors.map((code) => t(`statementImport.rowErrors.${code}`, { defaultValue: code })).join(', ') })
+    : row.status === 'reposition' && row.matchedReposition
     ? row.matchedReposition.runTitle
       ? t('statementImport.coveredByRun', { title: row.matchedReposition.runTitle })
       : t('statementImport.coveredOn', { date: formatDate(row.matchedReposition.confirmedAt) })

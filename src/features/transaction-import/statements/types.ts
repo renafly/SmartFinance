@@ -14,7 +14,10 @@ export type StatementRow = {
   direction: 'in' | 'out';
   /** Positive. */
   amount: number;
-  balanceAfter: number;
+  /** Null when the format has no running balance (CSV exports). */
+  balanceAfter: number | null;
+  /** The bank's own id for the row, when the format has one; identifies the row instead of the balance. */
+  externalId?: string;
 };
 
 export type ParsedStatement = {
@@ -25,8 +28,8 @@ export type ParsedStatement = {
   accountHolder: string;
   periodStart: string;
   periodEnd: string;
-  openingBalance: number;
-  closingBalance: number;
+  openingBalance: number | null;
+  closingBalance: number | null;
   rows: StatementRow[];
 };
 
@@ -38,7 +41,7 @@ export type StatementParser = {
   parse(items: PdfTextItem[]): ParsedStatement;
 };
 
-export type StatementParseErrorCode = 'balance_mismatch' | 'no_transactions' | 'malformed';
+export type StatementParseErrorCode = 'balance_mismatch' | 'no_transactions' | 'malformed' | 'unsupported_rows';
 
 export class StatementParseError extends Error {
   constructor(

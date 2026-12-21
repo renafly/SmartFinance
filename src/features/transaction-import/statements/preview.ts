@@ -47,8 +47,9 @@ export function buildStatementPreview(input: {
       categoryId: confident?.categoryId ?? null,
       categoryName: confident?.categoryName ?? null,
       investment,
-      // Frozen as v1: changing this formula needs an explicit compatibility decision.
-      sourceFingerprint: `${input.accountId}|${row.date}|${row.amount.toFixed(2)}|${type}|${normalizeImportText(row.title)}|${row.balanceAfter.toFixed(2)}`,
+      // Frozen as v1 for PDF rows: changing this formula needs an explicit compatibility decision.
+      // Rows without a balance (CSV) are told apart by the bank's id instead.
+      sourceFingerprint: `${input.accountId}|${row.date}|${row.amount.toFixed(2)}|${type}|${normalizeImportText(row.title)}|${row.externalId ? `id:${row.externalId}` : row.balanceAfter?.toFixed(2)}`,
     };
   });
   const rows = classifyImportCandidates(candidates, input.accountId, input.existing, {

@@ -1,8 +1,11 @@
 import type { ExpectedReposition } from './statements/repositions';
 
+/** Which CSV column holds what. Money is either one signed `amount` column or separate `debit`/`credit` columns. */
 export type CsvColumnMapping = {
   title: string;
-  amount: string;
+  amount?: string;
+  debit?: string;
+  credit?: string;
   date: string;
   type?: string;
   notes?: string;
