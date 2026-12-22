@@ -71,7 +71,6 @@ export function Inbox() {
   const incomeCategories = useCategories('income').data ?? [];
   const [error, setError] = useState<string | null>(null);
   const [acceptedAiSuggestions, setAcceptedAiSuggestions] = useState<Record<string, AiSuggestion[]>>({});
-  const [dismissedAiSuggestions, setDismissedAiSuggestions] = useState<Set<string>>(() => new Set());
 
   const aiCategories = useMemo(
     () => [
@@ -83,21 +82,21 @@ export function Inbox() {
   const aiItems = useMemo<AiEnrichmentItem[]>(
     () => inbox.inbox.groups.flatMap((group) => group.items.flatMap((item, index) => {
       const candidate = group.rows[index]?.candidate;
-      if (!candidate) return [];
-      const account = accounts.find((value) => value.id === group.accountId);
+      // Own transfers and duplicates are not going to get a category.
+      if (!candidate || group.rows[index].status !== 'ready') return [];
       return [{
         id: item.id,
         title: candidate.title,
         direction: candidate.type,
-        amount: candidate.amount,
-        date: candidate.transactionDate,
-        accountType: account?.type ?? 'bank',
         categoryId: candidate.categoryId,
+        // Cash can be spent on anything, so a withdrawal never gets a suggested category.
+        categoryResolved: item.kind === 'withdrawal',
         manualCategoryOverride: item.categoryOverride !== undefined,
         genericTitle: !!item.genericTitle,
+        source: 'candidate' as const,
       }];
     })),
-    [inbox.inbox.groups, accounts],
+    [inbox.inbox.groups],
   );
   const ai = useAiEnrichment({
     householdId,
@@ -247,8 +246,7 @@ export function Inbox() {
                           ? { ...row, candidate: { ...row.candidate, title: String(acceptedDescription.payload.description ?? row.candidate.title) } }
                           : row;
                         const visibleSuggestions = (aiSuggestionsByItemId.get(item.id) ?? []).filter(
-                          (suggestion) => !accepted.some((current) => current.kind === suggestion.kind)
-                            && !dismissedAiSuggestions.has(`${item.id}:${suggestion.kind}`),
+                          (suggestion) => !accepted.some((current) => current.kind === suggestion.kind),
                         );
                         return (
                           <>
@@ -290,11 +288,14 @@ export function Inbox() {
                       key={`${item.id}:${suggestion.kind}`}
                       suggestion={suggestion}
                       categoryName={typeof suggestion.payload.category_id === 'string' ? categoryNameById.get(suggestion.payload.category_id) : null}
-                      onAccept={() => setAcceptedAiSuggestions((current) => ({
-                        ...current,
-                        [item.id]: [...(current[item.id] ?? []).filter((entry) => entry.kind !== suggestion.kind), suggestion],
-                      }))}
-                      onReject={() => setDismissedAiSuggestions((current) => new Set(current).add(`${item.id}:${suggestion.kind}`))}
+                      onAccept={() => {
+                        ai.decide(suggestion, 'accepted');
+                        setAcceptedAiSuggestions((current) => ({
+                          ...current,
+                          [item.id]: [...(current[item.id] ?? []).filter((entry) => entry.kind !== suggestion.kind), suggestion],
+                        }));
+                      }}
+                      onReject={() => ai.decide(suggestion, 'rejected')}
                     />
                   ))}
                   {row.errors.includes('currency_mismatch') ? (

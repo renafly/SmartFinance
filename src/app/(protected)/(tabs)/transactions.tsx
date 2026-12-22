@@ -2814,7 +2814,6 @@ export default function TransactionsScreen() {
                       transaction={editTransaction}
                       householdId={householdId}
                       userId={profile?.id ?? null}
-                      accountType={accounts.find((account: any) => account.id === editTransaction.accountId)?.type ?? "bank"}
                       categories={categories}
                       onApply={(suggestion: AiSuggestion) => setEditTransaction((current) => {
                         if (!current) return current;

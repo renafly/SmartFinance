@@ -315,15 +315,14 @@ Let `out(T)` be the sum of allocations and routings drawing on inbound leg T, `i
 
 AI is called only for items still generic (`genericTitle`), uncategorised, or of ambiguous type after those. **A manual correction writes a `transaction_rules`/`merchant_aliases` row (after the user opts in with "Always do this") or a `rejected` suggestion. The cache key includes the user's rejections, so the same suggestion is not offered again.**
 
-**Payload (minimal) [R].** For each item:
-- normalised description, with digit runs of 5 or more and anything IBAN-like masked to `•••`;
-- direction;
-- amount (rounded to the cent; it is needed for type and replenishment hints);
-- date (day precision);
-- account *type* only;
-- MCC-like hints from the parser.
+**Payload (minimal), as built since prompt version 2 (2026-12-22).** The app sends the function, for each row: id, masked description, direction and the tasks wanted. Groq gets less than that:
+- one line per transaction, `number|direction|tasks|description`. No ids, amounts, dates or account types;
+- before them, the categories as `number|Parent > Child`, only for the directions in the batch. The function reads them from the database; the app no longer sends them. They come first because Groq only caches an identical prefix;
+- the reply is `{n, category, description, confidence}` with the short numbers, mapped back to ids in the function.
 
-Per batch: the household's categories as `{id, name, type}`. Never sent: account names, numbers or IBANs, other people's names (the payer/payee field is masked unless it is the merchant), notes, attachments, user identity.
+Never sent: account names, numbers or IBANs, phone numbers, emails, notes, attachments, user identity, and transfers to or from people. A transfer is recognised by bank wording (`isPrivateTransfer`): a name without any transfer wording is not caught. Generic titles ("Pagamento") are not asked for a category.
+
+**Asking again.** A stored suggestion is returned without a new request until the user rejects it; a rejected kind is never asked again for that transaction. An empty answer is cached for 1 day, a real one for 30.
 
 **Structured output.** The JSON Schema is enforced by the provider (Groq strict `json_schema` on `openai/gpt-oss-120b`; see §10). Whatever the provider guarantees, the response is then **re-validated with zod in the function**:
 - the category id must exist in the household's list and match the direction;
@@ -516,10 +515,11 @@ Sources were fetched on 2026-12-18. **Disclosure: this plan was written by Claud
 - **Controls:**
   - only AI-eligible rows are sent;
   - batches are sent from the inbox or import preview;
-  - household-scoped cache keyed on `sha256(normalised description | direction | categories hash | model | prompt_version)`;
+  - household-scoped cache keyed on `sha256(prompt version | model | normalised description | direction | tasks | hash of that direction's categories)`: no amount or date, so a repeated merchant is a hit;
   - an in-flight dedupe key;
   - per-user daily caps on the shared key;
-  - a 429 → backoff → "suggestions unavailable" state.
+  - 20 rows per request, one request at a time; on a 429 the app waits for Groq's `retry-after` (up to 60 s, twice), then keeps what it has and shows "suggestions unavailable";
+  - `reasoning_effort: low`, a 30 s timeout, and a log line with counts, tokens and error codes only.
 - **Latency.** Calls are asynchronous and never block confirmation.
 - **Data retention (Groq "Your data" page).**
   - Inputs and outputs are not retained by default, but may be logged for up to 30 days for reliability or abuse investigation.

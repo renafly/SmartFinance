@@ -12,48 +12,56 @@ export type AiEnrichmentItem = {
   id: string;
   title: string;
   direction: "income" | "expense";
-  amount: number;
-  date: string;
-  accountType: string;
   categoryId?: string | null;
   categoryResolved?: boolean;
   manualCategoryOverride?: boolean;
   genericTitle?: boolean;
   allowDescription?: boolean;
-  // Not yet saved (e.g. statement preview): the server skips DB checks and storage.
-  ephemeral?: boolean;
+  /** Where the row lives: a saved transaction (default), a notification waiting for review, or nowhere yet. */
+  source?: "transaction" | "candidate" | "ephemeral";
 };
 
 export type AiSuggestion = {
   transactionId: string;
   kind: "category" | "description";
   payload: Record<string, unknown>;
-  confidence: "high" | "possible" | "unrelated";
+  confidence: "high" | "possible";
 };
 
 export type PreparedAiItem = {
   id: string;
   description: string;
   direction: "income" | "expense";
-  amount: number;
-  date: string;
-  accountType: string;
+  tasks: AiTask[];
+  candidateId?: string;
   ephemeral?: boolean;
 };
 
 export type PreparedAiRequest = {
   items: PreparedAiItem[];
-  tasks: AiTask[];
   allowedKindsById: Map<string, Set<AiTask>>;
 };
 
-const ibanPattern = /\b[A-Z]{2}\s?\d{2}(?:[\s-]?[A-Z0-9]){11,30}\b/gi;
-
+// Mirrors supabase/functions/_shared/ai/enrichment.ts, which masks again; enrichment.unit.test.ts compares them.
 export function maskTransactionDescription(value: string): string {
   return value
-    .replace(ibanPattern, "•••")
+    .normalize("NFKC")
+    .replace(/\S+@\S+\.\S+/g, "•••")
+    .replace(/\b[A-Z]{2}\s?\d{2}(?:[\s-]?[A-Z0-9]){11,30}\b/gi, "•••")
+    .replace(/\+?\d(?:[\s.-]?\d){8,}/g, "•••")
     .replace(/\d{5,}/g, "•••")
     .slice(0, 200);
+}
+
+/** Transfers usually name a person, so they are never sent to the AI. Company names are fine. */
+export function isPrivateTransfer(value: string): boolean {
+  const text = value.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+  if (/\b(?:lda|unipessoal|ltd|limited|gmbh|llc|inc|plc)\b|\bs\.a\b/.test(text)) return false;
+  return (
+    /\b(?:trf|transf|transferencias?|transfers?)\b/.test(text) ||
+    /\bmb ?way\s+(?:para|de|p\/|to|from)\s*\S/.test(text) ||
+    /^\s*(?:to|from|enviad[oa]|recebid[oa]|sent|received)\s/.test(text)
+  );
 }
 
 export function isGenericTransactionTitle(value: string): boolean {
@@ -66,18 +74,21 @@ export function prepareTransactionIntelligenceRequest(
 ): PreparedAiRequest {
   const preparedItems: PreparedAiItem[] = [];
   const allowedKindsById = new Map<string, Set<AiTask>>();
-  const tasks = new Set<AiTask>();
 
   for (const item of items) {
+    if (isPrivateTransfer(item.title)) continue;
     const kinds = new Set<AiTask>();
+    const generic = item.genericTitle ?? isGenericTransactionTitle(item.title);
+    // "Pagamento" says nothing about what was bought, so there is no category to read from it.
     if (
+      !generic &&
       !item.manualCategoryOverride &&
       !item.categoryId &&
       !item.categoryResolved
     ) {
       kinds.add("category");
     }
-    if (item.allowDescription ?? item.genericTitle ?? isGenericTransactionTitle(item.title)) {
+    if (item.allowDescription ?? generic) {
       kinds.add("description");
     }
     if (kinds.size === 0) continue;
@@ -86,16 +97,14 @@ export function prepareTransactionIntelligenceRequest(
       id: item.id,
       description: maskTransactionDescription(item.title),
       direction: item.direction,
-      amount: Math.round(item.amount * 100) / 100,
-      date: item.date.slice(0, 10),
-      accountType: item.accountType.slice(0, 40),
-      ...(item.ephemeral ? { ephemeral: true } : {}),
+      tasks: [...kinds],
+      ...(item.source === "candidate" ? { candidateId: item.id } : {}),
+      ...(item.source === "ephemeral" ? { ephemeral: true } : {}),
     });
     allowedKindsById.set(item.id, kinds);
-    kinds.forEach((kind) => tasks.add(kind));
   }
 
-  return { items: preparedItems, tasks: [...tasks], allowedKindsById };
+  return { items: preparedItems, allowedKindsById };
 }
 
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -109,7 +118,7 @@ function parseSuggestions(value: unknown): AiSuggestion[] {
     if (
       typeof raw.transaction_id !== "string" ||
       (raw.kind !== "category" && raw.kind !== "description") ||
-      (raw.confidence !== "high" && raw.confidence !== "possible" && raw.confidence !== "unrelated")
+      (raw.confidence !== "high" && raw.confidence !== "possible")
     ) {
       return [];
     }
@@ -122,69 +131,86 @@ function parseSuggestions(value: unknown): AiSuggestion[] {
   });
 }
 
-// Small batches keep each model reply inside its output-token limit.
-const AI_CHUNK_SIZE = 10;
-const AI_PARALLEL_REQUESTS = 3;
+const AI_CHUNK_SIZE = 20;
+const MAX_RATE_LIMIT_WAITS = 2;
+const MAX_WAIT_SECONDS = 60;
 
+class TransactionIntelligenceError extends Error {
+  constructor(readonly code: string, readonly retryAfterSeconds: number | null) {
+    super(`transaction-intelligence: ${code}`);
+  }
+}
+
+async function invokeChunk(householdId: string, items: PreparedAiItem[]): Promise<unknown> {
+  const { data, error } = await supabase.functions.invoke("transaction-intelligence", {
+    body: { householdId, items },
+  });
+  if (!error) return data;
+  const detail = await (error as { context?: Response }).context?.clone().json().catch(() => null);
+  if (typeof detail?.error !== "string") throw error;
+  throw new TransactionIntelligenceError(
+    detail.error,
+    typeof detail.retry_after === "number" ? detail.retry_after : null,
+  );
+}
+
+/** Asks for one chunk, waiting when Groq's per-minute limit is reached. */
+async function requestChunk(householdId: string, items: PreparedAiItem[], signal?: AbortSignal): Promise<unknown> {
+  for (let waits = 0; ; waits += 1) {
+    try {
+      return await invokeChunk(householdId, items);
+    } catch (error) {
+      const waitSeconds = error instanceof TransactionIntelligenceError ? error.retryAfterSeconds : null;
+      if (waitSeconds === null || waitSeconds > MAX_WAIT_SECONDS || waits >= MAX_RATE_LIMIT_WAITS) throw error;
+      await new Promise((resolve) => setTimeout(resolve, waitSeconds * 1000));
+      if (signal?.aborted) throw error;
+    }
+  }
+}
+
+/**
+ * Chunks go one at a time: Groq limits tokens per minute, and the shared category list is only
+ * cached for the next request once the previous one is done. When a later chunk fails, the
+ * suggestions already received are kept and `incomplete` is set.
+ */
 export async function requestTransactionIntelligence(input: {
   householdId: string;
   items: AiEnrichmentItem[];
   categories: AiCategory[];
-}): Promise<AiSuggestion[]> {
+  signal?: AbortSignal;
+}): Promise<{ suggestions: AiSuggestion[]; incomplete: boolean }> {
   const prepared = prepareTransactionIntelligenceRequest(input.items);
-  if (prepared.items.length === 0) return [];
-
-  const itemById = new Map(input.items.map((item) => [item.id, item]));
+  const directionById = new Map(prepared.items.map((item) => [item.id, item.direction]));
   const categoriesById = new Map(input.categories.map((category) => [category.id, category]));
-  const chunks: PreparedAiItem[][] = [];
-  for (let offset = 0; offset < prepared.items.length; offset += AI_CHUNK_SIZE) {
-    chunks.push(prepared.items.slice(offset, offset + AI_CHUNK_SIZE));
-  }
 
-  const requestChunk = async (chunk: PreparedAiItem[]): Promise<AiSuggestion[]> => {
-    const chunkTasks = new Set<AiTask>();
-    chunk.forEach((item) => {
-      prepared.allowedKindsById.get(item.id)?.forEach((kind) => chunkTasks.add(kind));
-    });
-    const { data, error } = await supabase.functions.invoke("transaction-intelligence", {
-      body: {
-        householdId: input.householdId,
-        items: chunk,
-        categories: input.categories,
-        tasks: [...chunkTasks],
-      },
-    });
-    if (error) {
-      const context = (error as { context?: Response }).context;
-      const detail = await context?.clone().json().catch(() => null);
-      const code = typeof detail?.error === "string" ? detail.error : null;
-      throw code ? new Error(`transaction-intelligence: ${code}`) : error;
+  const isUsable = (suggestion: AiSuggestion) => {
+    if (!prepared.allowedKindsById.get(suggestion.transactionId)?.has(suggestion.kind)) return false;
+    if (suggestion.kind === "category") {
+      const category = categoriesById.get(String(suggestion.payload.category_id));
+      return !!category && category.type === directionById.get(suggestion.transactionId);
     }
-
-    return parseSuggestions(data).filter((suggestion) => {
-      const original = itemById.get(suggestion.transactionId);
-      if (!original || !prepared.allowedKindsById.get(suggestion.transactionId)?.has(suggestion.kind)) return false;
-      if (suggestion.kind === "category") {
-        const categoryId = suggestion.payload.category_id;
-        const category = typeof categoryId === "string" ? categoriesById.get(categoryId) : undefined;
-        return !!category && category.type === original.direction;
-      }
-      const description = suggestion.payload.description;
-      return (
-        typeof description === "string" &&
-        description.trim().length > 0 &&
-        description.length <= 60 &&
-        !/\d{5,}|[A-Z]{2}\d{7,}/i.test(description)
-      );
-    });
+    const description = suggestion.payload.description;
+    return (
+      typeof description === "string" &&
+      description.trim().length > 0 &&
+      description.length <= 60 &&
+      !/\d/.test(description)
+    );
   };
 
   const suggestions: AiSuggestion[] = [];
-  for (let offset = 0; offset < chunks.length; offset += AI_PARALLEL_REQUESTS) {
-    const results = await Promise.all(chunks.slice(offset, offset + AI_PARALLEL_REQUESTS).map(requestChunk));
-    results.forEach((result) => suggestions.push(...result));
+  for (let offset = 0; offset < prepared.items.length; offset += AI_CHUNK_SIZE) {
+    if (input.signal?.aborted) return { suggestions, incomplete: true };
+    try {
+      const chunk = prepared.items.slice(offset, offset + AI_CHUNK_SIZE);
+      const data = await requestChunk(input.householdId, chunk, input.signal);
+      suggestions.push(...parseSuggestions(data).filter(isUsable));
+    } catch (error) {
+      if (offset === 0) throw error;
+      return { suggestions, incomplete: true };
+    }
   }
-  return suggestions;
+  return { suggestions, incomplete: false };
 }
 
 export function stableAiItemId(value: string): string {
@@ -212,9 +238,6 @@ export function aiRequestSignature(input: {
       item.id,
       maskTransactionDescription(item.title),
       item.direction,
-      item.amount,
-      item.date,
-      item.accountType,
       item.categoryId ?? null,
       item.categoryResolved ?? false,
       item.manualCategoryOverride ?? false,

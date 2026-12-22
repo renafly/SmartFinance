@@ -111,22 +111,19 @@ export default function ImportStatementScreen() {
   );
   const aiItems = useMemo<AiEnrichmentItem[]>(() => {
     if (!preview || !statement) return [];
-    const accountType = accounts.find((account: any) => account.id === statementImport.accountId)?.type ?? 'bank';
     return preview.rows.flatMap((row) => {
-      if (!row.candidate || !['ready', 'own_transfer', 'probable_duplicate'].includes(row.status)) return [];
+      // Own transfers, investments and probable duplicates are not going to get a category.
+      if (!row.candidate || row.candidate.investment || row.status !== 'ready') return [];
       return [{
         id: stableAiItemId(`${householdId}:${statementImport.accountId}:${statement.parserId}:${row.sourceRow}`),
         title: row.candidate.title,
         direction: row.candidate.type,
-        amount: row.candidate.amount,
-        date: row.candidate.transactionDate,
-        accountType,
         categoryId: row.candidate.categoryId,
         genericTitle: isGenericTransactionTitle(row.candidate.title),
-        ephemeral: true,
+        source: 'ephemeral' as const,
       }];
     });
-  }, [accounts, householdId, preview, statement, statementImport.accountId]);
+  }, [householdId, preview, statement, statementImport.accountId]);
   const ai = useAiEnrichment({
     householdId,
     userId: profile?.id,
