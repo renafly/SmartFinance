@@ -64,7 +64,10 @@ export class TransactionSuggestionsRepository {
     };
   }
 
-  /** Records the user's decision on a suggestion; deciding the same suggestion again updates it. */
+  /**
+   * Records the user's decision on a suggestion. The database only accepts new rows as pending and
+   * lets a member decide a pending row once, so the row is created (if missing) and then decided.
+   */
   async recordDecision(input: {
     householdId: string;
     transactionId: string;
@@ -76,7 +79,7 @@ export class TransactionSuggestionsRepository {
     status: "accepted" | "rejected";
     userId: string;
   }): Promise<RepoResult<null>> {
-    const { error } = await table(this.client, "transaction_suggestions").upsert(
+    const created = await table(this.client, "transaction_suggestions").upsert(
       {
         household_id: input.householdId,
         transaction_id: input.transactionId,
@@ -85,13 +88,22 @@ export class TransactionSuggestionsRepository {
         payload: input.payload,
         confidence: input.confidence,
         origin: input.origin,
-        status: input.status,
-        decided_by: input.userId,
-        decided_at: new Date().toISOString(),
       },
-      { onConflict: "transaction_id,kind,suggestion_key" },
+      { onConflict: "transaction_id,kind,suggestion_key", ignoreDuplicates: true },
     );
-    return error ? { data: null, error } : { data: null, error: null };
+    if (created.error) return { data: null, error: created.error };
+
+    const { data, error } = await table(this.client, "transaction_suggestions")
+      .update({ status: input.status, decided_by: input.userId, decided_at: new Date().toISOString() })
+      .eq("transaction_id", input.transactionId)
+      .eq("kind", input.kind)
+      .eq("suggestion_key", input.key)
+      .eq("status", "pending")
+      .select("id");
+    if (error) return { data: null, error };
+    // An update that matches no row is not an error for the database, but nothing was saved.
+    if (!data?.length) return { data: null, error: new Error("Suggestion was already decided.") };
+    return { data: null, error: null };
   }
 }
 
