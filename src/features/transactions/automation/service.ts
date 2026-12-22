@@ -10,7 +10,7 @@ import type {
 } from "./types";
 
 export class TransactionAutomationService {
-  // Saves "this bank text -> this category" rules for categories the user accepted.
+  // Saves "this bank text -> this category" rules for categories the user accepted or corrected.
   // Best effort: a failure here must never fail the import itself.
   async learnCategoryRules(
     householdId: string,
@@ -22,16 +22,21 @@ export class TransactionAutomationService {
       await transactionAutomationRepository.listActiveRules(householdId);
     if (existing.error) return 0;
 
-    let created = 0;
-    for (const draft of buildLearnedRules(inputs, existing.data)) {
+    const { drafts, corrections } = buildLearnedRules(inputs, existing.data);
+    let saved = 0;
+    for (const { id, categoryId } of corrections) {
+      const result = await transactionAutomationRepository.updateRuleCategory(householdId, id, categoryId);
+      if (!result.error) saved += 1;
+    }
+    for (const draft of drafts) {
       const result = await transactionAutomationRepository.createRule({
         ...draft,
         household_id: householdId,
         created_by: userId,
       });
-      if (!result.error) created += 1;
+      if (!result.error) saved += 1;
     }
-    return created;
+    return saved;
   }
 
   async suggestFromRules(

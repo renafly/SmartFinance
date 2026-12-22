@@ -34,6 +34,17 @@ export class TransactionAutomationRepository {
     return error ? { data: null, error } : { data, error: null };
   }
 
+  async updateRuleCategory(householdId: string, ruleId: string, categoryId: string): Promise<RepoResult<Rule>> {
+    const { data, error } = await this.client
+      .from("transaction_rules")
+      .update({ category_id: categoryId })
+      .eq("household_id", householdId)
+      .eq("id", ruleId)
+      .select("*")
+      .single();
+    return error ? { data: null, error } : { data, error: null };
+  }
+
   async createMerchantAlias(input: MerchantAliasInsert) {
     const { data, error } = await this.client
       .from("merchant_aliases")
