@@ -20,6 +20,8 @@ import type { CsvColumnMapping, ImportLocaleOptions, ImportPreview } from '../ty
 /** A CSV no bank parser knows: its columns, first record and a guessed mapping, for the user to confirm. */
 export type CsvMappingRequest = { headers: string[]; sample: Record<string, string>; suggestion: Partial<CsvColumnMapping> };
 export type CsvMapping = { columns: CsvColumnMapping; locale: ImportLocaleOptions };
+/** A reviewer's manual changes to one preview row. */
+export type RowEdit = { title?: string; categoryId?: string | null };
 
 type Analysis = { preview: ImportPreview; statement: ParsedStatement; accountId: string; fileName: string };
 
@@ -132,11 +134,13 @@ export function useStatementImport({ householdId, userId }: { householdId: strin
       investmentAccountId,
       transferChoices = new Map(),
       aiSuggestions = {},
+      edits = {},
     }: {
       selectedRows: Set<number>;
       investmentAccountId: string | null;
       transferChoices?: TransferChoices;
       aiSuggestions?: Record<number, AiSuggestion[]>;
+      edits?: Record<number, RowEdit>;
     }) => {
       if (!analysis) throw new Error('nothing_to_import');
       const { preview, statement, accountId, fileName } = analysis;
@@ -159,6 +163,17 @@ export function useStatementImport({ householdId, userId }: { householdId: strin
               candidate.title = description.trim();
             }
           }
+        }
+        const edit = edits[row.sourceRow];
+        const editedTitle = edit?.title?.trim();
+        if (editedTitle && editedTitle !== candidate.title) {
+          // The bank's wording is kept as the transaction's original bank text.
+          const original = statement.rows.find((source) => source.sourceRow === row.sourceRow)?.title;
+          if (original !== undefined) acceptedDescriptions.set(row.sourceRow, original);
+          candidate.title = editedTitle;
+        }
+        if (edit && edit.categoryId !== undefined) {
+          candidate.categoryId = edit.categoryId;
         }
         return [candidate];
       });
@@ -206,6 +221,7 @@ export function useStatementImport({ householdId, userId }: { householdId: strin
     analyze,
     preview: analysis?.preview ?? null,
     statement: analysis?.statement ?? null,
+    fileName: analysis?.fileName ?? null,
     accountId: analysis?.accountId ?? null,
     error,
     isAnalyzing,

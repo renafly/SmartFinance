@@ -37,18 +37,20 @@ export function AiSuggestionCard({
       style={{
         gap: spacing(1),
         marginTop: spacing(2),
-        padding: spacing(2),
-        borderWidth: 1,
-        borderColor: colors.border,
-        borderRadius: 10,
-        backgroundColor: colors.surface,
+        marginBottom: spacing(1),
+        paddingVertical: spacing(2),
+        paddingHorizontal: spacing(3),
+        borderLeftWidth: 4,
+        borderLeftColor: colors.info,
+        borderRadius: 8,
+        backgroundColor: colors.infoSoft,
       }}
     >
-      <Text style={{ color: colors.text, fontWeight: "600" }}>
-        {t("transactionIntelligence.suggestions.label")}
+      <Text style={{ color: colors.info, fontWeight: "700", fontSize: 12, letterSpacing: 0.5 }}>
+        {`✦ ${t("transactionIntelligence.suggestions.label")}`}
       </Text>
-      <Text style={{ color: colors.textSecondary }}>{suggestionText}</Text>
-      <View style={{ flexDirection: "row", flexWrap: "wrap", gap: spacing(1) }}>
+      <Text style={{ color: colors.text, fontWeight: "600", fontSize: 15 }}>{suggestionText}</Text>
+      <View style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: spacing(1) }}>
         <Button
           label={t("transactionIntelligence.suggestions.accept")}
           disabled={disabled}

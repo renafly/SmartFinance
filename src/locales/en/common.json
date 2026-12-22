@@ -2570,7 +2570,16 @@
     "overview": "{{bank}} · {{start}} – {{end}}",
     "opening": "Opening balance",
     "closing": "Closing balance",
+    "file": "File: {{name}}",
     "selectedCount": "{{selected}} of {{total}} selected",
+    "edit": {
+      "open": "Edit",
+      "close": "Done",
+      "name": "Name",
+      "category": "Category",
+      "noCategory": "No category",
+      "keptAsOriginal": "The bank's text is kept as the original bank text."
+    },
     "income": "Income",
     "expenses": "Expenses",
     "investments": "Investments",

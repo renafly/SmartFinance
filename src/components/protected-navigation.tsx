@@ -82,6 +82,23 @@ function MenuAvatarButton() {
   );
 }
 
+function BackButton({ fallback }: { fallback: string }) {
+  const { t } = useTranslation("common");
+  const { colors } = useTheme();
+
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={t("common.back", { defaultValue: "Back" })}
+      onPress={() => (router.canGoBack() ? router.back() : router.replace(fallback as any))}
+      hitSlop={6}
+      style={({ pressed }) => [styles.headerIconButton, pressed && styles.pressed]}
+    >
+      <Ionicons name="chevron-back" size={24} color={colors.text} />
+    </Pressable>
+  );
+}
+
 function useHeaderOptions() {
   const { colors } = useTheme();
   return {
@@ -121,7 +138,13 @@ export function ProtectedStackLayout() {
         <Stack.Screen name="feedback" options={{ title: t("drawer.feedback") }} />
         <Stack.Screen name="admin-feedback" options={{ title: t("drawer.adminFeedback") }} />
         <Stack.Screen name="notification-inbox" options={{ title: t("notificationInbox.title") }} />
-        <Stack.Screen name="import-statement" options={{ title: t("statementImport.title") }} />
+        <Stack.Screen
+          name="import-statement"
+          options={{
+            title: t("statementImport.title"),
+            headerLeft: () => <BackButton fallback="/(protected)/(tabs)/transactions" />,
+          }}
+        />
         <Stack.Screen name="diagnostics" options={{ title: t("drawer.diagnostics") }} />
         <Stack.Screen name="settings" options={{ title: t("drawer.settings") }} />
       </Stack>

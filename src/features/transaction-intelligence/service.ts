@@ -20,6 +20,8 @@ export type AiEnrichmentItem = {
   manualCategoryOverride?: boolean;
   genericTitle?: boolean;
   allowDescription?: boolean;
+  // Not yet saved (e.g. statement preview): the server skips DB checks and storage.
+  ephemeral?: boolean;
 };
 
 export type AiSuggestion = {
@@ -36,6 +38,7 @@ export type PreparedAiItem = {
   amount: number;
   date: string;
   accountType: string;
+  ephemeral?: boolean;
 };
 
 export type PreparedAiRequest = {
@@ -86,6 +89,7 @@ export function prepareTransactionIntelligenceRequest(
       amount: Math.round(item.amount * 100) / 100,
       date: item.date.slice(0, 10),
       accountType: item.accountType.slice(0, 40),
+      ...(item.ephemeral ? { ephemeral: true } : {}),
     });
     allowedKindsById.set(item.id, kinds);
     kinds.forEach((kind) => tasks.add(kind));
@@ -118,6 +122,10 @@ function parseSuggestions(value: unknown): AiSuggestion[] {
   });
 }
 
+// Small batches keep each model reply inside its output-token limit.
+const AI_CHUNK_SIZE = 10;
+const AI_PARALLEL_REQUESTS = 3;
+
 export async function requestTransactionIntelligence(input: {
   householdId: string;
   items: AiEnrichmentItem[];
@@ -128,10 +136,12 @@ export async function requestTransactionIntelligence(input: {
 
   const itemById = new Map(input.items.map((item) => [item.id, item]));
   const categoriesById = new Map(input.categories.map((category) => [category.id, category]));
-  const suggestions: AiSuggestion[] = [];
+  const chunks: PreparedAiItem[][] = [];
+  for (let offset = 0; offset < prepared.items.length; offset += AI_CHUNK_SIZE) {
+    chunks.push(prepared.items.slice(offset, offset + AI_CHUNK_SIZE));
+  }
 
-  for (let offset = 0; offset < prepared.items.length; offset += 50) {
-    const chunk = prepared.items.slice(offset, offset + 50);
+  const requestChunk = async (chunk: PreparedAiItem[]): Promise<AiSuggestion[]> => {
     const chunkTasks = new Set<AiTask>();
     chunk.forEach((item) => {
       prepared.allowedKindsById.get(item.id)?.forEach((kind) => chunkTasks.add(kind));
@@ -144,31 +154,36 @@ export async function requestTransactionIntelligence(input: {
         tasks: [...chunkTasks],
       },
     });
-    if (error) throw error;
+    if (error) {
+      const context = (error as { context?: Response }).context;
+      const detail = await context?.clone().json().catch(() => null);
+      const code = typeof detail?.error === "string" ? detail.error : null;
+      throw code ? new Error(`transaction-intelligence: ${code}`) : error;
+    }
 
-    for (const suggestion of parseSuggestions(data)) {
+    return parseSuggestions(data).filter((suggestion) => {
       const original = itemById.get(suggestion.transactionId);
-      if (!original || !prepared.allowedKindsById.get(suggestion.transactionId)?.has(suggestion.kind)) continue;
+      if (!original || !prepared.allowedKindsById.get(suggestion.transactionId)?.has(suggestion.kind)) return false;
       if (suggestion.kind === "category") {
         const categoryId = suggestion.payload.category_id;
         const category = typeof categoryId === "string" ? categoriesById.get(categoryId) : undefined;
-        if (!category || category.type !== original.direction) continue;
+        return !!category && category.type === original.direction;
       }
-      if (suggestion.kind === "description") {
-        const description = suggestion.payload.description;
-        if (
-          typeof description !== "string" ||
-          description.trim().length === 0 ||
-          description.length > 60 ||
-          /\d{5,}|[A-Z]{2}\d{7,}/i.test(description)
-        ) {
-          continue;
-        }
-      }
-      suggestions.push(suggestion);
-    }
-  }
+      const description = suggestion.payload.description;
+      return (
+        typeof description === "string" &&
+        description.trim().length > 0 &&
+        description.length <= 60 &&
+        !/\d{5,}|[A-Z]{2}\d{7,}/i.test(description)
+      );
+    });
+  };
 
+  const suggestions: AiSuggestion[] = [];
+  for (let offset = 0; offset < chunks.length; offset += AI_PARALLEL_REQUESTS) {
+    const results = await Promise.all(chunks.slice(offset, offset + AI_PARALLEL_REQUESTS).map(requestChunk));
+    results.forEach((result) => suggestions.push(...result));
+  }
   return suggestions;
 }
 

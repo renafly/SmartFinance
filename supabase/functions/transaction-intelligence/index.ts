@@ -1,24 +1,17 @@
 import { createClient } from "npm:@supabase/supabase-js@2.108.2";
 import { z } from "npm:zod@4.4.3";
 import { GroqProvider } from "../_shared/ai/groq.ts";
+import { corsHeaders } from "../_shared/cors.ts";
 
-const corsHeaders = {
-  "Access-Control-Allow-Methods": "POST, OPTIONS",
-  "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
-};
+const allowedMethods = "POST, OPTIONS";
 
 const promptVersion = 1;
 const cacheTtlDays = 30;
 
 function json(status: number, body: Record<string, unknown>, req: Request) {
-  const origin = req.headers.get("Origin");
   return new Response(JSON.stringify(body), {
     status,
-    headers: {
-      ...corsHeaders,
-      "Content-Type": "application/json",
-      ...(origin ? { "Access-Control-Allow-Origin": origin } : {}),
-    },
+    headers: { ...corsHeaders(req, allowedMethods), "Content-Type": "application/json" },
   });
 }
 
@@ -52,9 +45,13 @@ const itemSchema = z.object({
   amount: z.number().finite().min(0),
   date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
   accountType: z.string().max(40),
+  ephemeral: z.boolean().optional(),
 }).superRefine((item, context) => {
   if (item.candidateId && item.candidateId !== item.id) {
     context.addIssue({ code: "custom", message: "candidate id must match item id" });
+  }
+  if (item.candidateId && item.ephemeral) {
+    context.addIssue({ code: "custom", message: "candidates cannot be ephemeral" });
   }
 });
 
@@ -126,7 +123,7 @@ const cachedItemSchema = z.array(z.object({
 }));
 
 Deno.serve(async (req) => {
-  if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
+  if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders(req, allowedMethods) });
   if (req.method !== "POST") return json(405, { error: "method_not_allowed" }, req);
 
   const url = Deno.env.get("SUPABASE_URL");
@@ -146,11 +143,12 @@ Deno.serve(async (req) => {
   const body = parsed.data;
   const admin = createClient(url, serviceKey);
 
-  const { data: membership } = await admin.rpc("is_household_member", {
+  const { data: membership, error: membershipError } = await userClient.rpc("is_household_member", {
     p_household_id: body.householdId,
     p_user_id: userId,
   });
-  if (!membership) return json(403, { error: "not_authorized" }, req);
+  if (membershipError) console.error("membership check failed", membershipError.message);
+  if (!membership) return json(403, { error: "not_household_member" }, req);
   const { data: settings } = await admin
     .from("user_ai_settings")
     .select("*")
@@ -160,7 +158,7 @@ Deno.serve(async (req) => {
     return json(403, { error: "ai_disabled" }, req);
   }
 
-  const transactionItems = body.items.filter((item) => !item.candidateId);
+  const transactionItems = body.items.filter((item) => !item.candidateId && !item.ephemeral);
   const candidateItems = body.items.filter((item) => item.candidateId);
   if (transactionItems.length > 0) {
     const { data: visibleTransactions, error } = await userClient
@@ -169,7 +167,7 @@ Deno.serve(async (req) => {
       .eq("household_id", body.householdId)
       .in("id", transactionItems.map((item) => item.id));
     if (error || visibleTransactions?.length !== transactionItems.length) {
-      return json(403, { error: "not_authorized" }, req);
+      return json(403, { error: "transactions_not_visible" }, req);
     }
   }
   if (candidateItems.length > 0) {
@@ -179,7 +177,7 @@ Deno.serve(async (req) => {
       .eq("household_id", body.householdId)
       .in("id", candidateItems.map((item) => item.candidateId!));
     if (error || visibleCandidates?.length !== candidateItems.length) {
-      return json(403, { error: "not_authorized" }, req);
+      return json(403, { error: "candidates_not_visible" }, req);
     }
   }
 
@@ -468,8 +466,10 @@ Deno.serve(async (req) => {
       }));
   });
 
-  if (suggestions.length > 0) {
-    const rows = suggestions.map((suggestion) => ({
+  const ephemeralIds = new Set(body.items.filter((item) => item.ephemeral).map((item) => item.id));
+  const persistable = suggestions.filter((suggestion) => !ephemeralIds.has(suggestion.transaction_id));
+  if (persistable.length > 0) {
+    const rows = persistable.map((suggestion) => ({
       household_id: body.householdId,
       transaction_id: suggestion.candidate_id ? null : suggestion.transaction_id,
       candidate_id: suggestion.candidate_id,

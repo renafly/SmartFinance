@@ -2570,7 +2570,16 @@
     "overview": "{{bank}} · {{start}} – {{end}}",
     "opening": "Saldo inicial",
     "closing": "Saldo final",
+    "file": "Ficheiro: {{name}}",
     "selectedCount": "{{selected}} de {{total}} selecionados",
+    "edit": {
+      "open": "Editar",
+      "close": "Concluído",
+      "name": "Nome",
+      "category": "Categoria",
+      "noCategory": "Sem categoria",
+      "keptAsOriginal": "O texto do banco é guardado como texto original do banco."
+    },
     "income": "Receitas",
     "expenses": "Despesas",
     "investments": "Investimentos",
