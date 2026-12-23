@@ -19,8 +19,10 @@ import { DailyBars, type Bar } from './daily-bars';
 // The card looks the same in both themes, so it reads the dark palette directly.
 const { financialNeutral: block, background: ink, foreground: onInk, financialAttention: attention } = darkColors;
 
-const PADDING = 24;
+const PADDING = 20;
 const CENTS_SCALE = 0.42;
+/** Buttons are 36 high; a finger gets 44. */
+const TOUCH = { top: 4, bottom: 4 };
 
 type SpendingCardProps = {
   data: HomeSpending | null;
@@ -55,7 +57,7 @@ function Message({ text, action, onPress }: { text: string; action: string; onPr
     <View style={styles.card}>
       <Text style={styles.message}>{text}</Text>
       <View style={styles.row}>
-        <Pressable accessibilityRole="button" onPress={onPress} style={[styles.choice, { backgroundColor: ink }]}>
+        <Pressable accessibilityRole="button" onPress={onPress} hitSlop={TOUCH} style={[styles.choice, { backgroundColor: ink }]}>
           <Text style={[styles.choiceText, { color: onInk }]}>{action}</Text>
         </Pressable>
       </View>
@@ -252,6 +254,7 @@ function Content({
                       setChart('balance');
                       setDate(item.date);
                     }}
+                    hitSlop={TOUCH}
                     style={[styles.choice, { backgroundColor: isShown ? '#FFFFFF' : ink }]}
                   >
                     <Text style={[text, styles.itemFixed]}>
@@ -285,7 +288,7 @@ function BigNumber({ value, format, counts }: { value: number; format: (value: n
   const [whole, cents] = split(value);
   // A digit is about 0.56 of the font size wide. adjustsFontSizeToFit does nothing on web, so long amounts shrink here.
   const fitting = width / ((whole.length + cents.length * CENTS_SCALE) * 0.56);
-  const size = Math.floor(Math.min(190, Math.max(62, width * 0.15), fitting));
+  const size = Math.floor(Math.min(84, Math.max(52, width * 0.1), fitting));
   const part = (index: 0 | 1) =>
     counts ? <CountUp value={value} format={(amount) => split(amount)[index]} /> : [whole, cents][index];
 
@@ -309,6 +312,7 @@ function Choice({ selected, onPress, children }: { selected: boolean; onPress: (
       accessibilityRole="button"
       {...pressedState(selected)}
       onPress={onPress}
+      hitSlop={TOUCH}
       style={[styles.choice, { backgroundColor: selected ? ink : 'rgba(255, 255, 255, 0.28)' }]}
     >
       <Text style={[styles.choiceText, { color: selected ? onInk : ink }]}>{children}</Text>
@@ -322,7 +326,7 @@ const pressedState = (on: boolean) => (Platform.OS === 'web' ? { 'aria-pressed':
 const semibold = { fontFamily: typography.fontFamily.semibold, color: ink } as const;
 
 const styles = StyleSheet.create({
-  card: { backgroundColor: block, borderRadius: 32, padding: PADDING, gap: 18 },
+  card: { backgroundColor: block, borderRadius: 24, padding: PADDING, gap: 12 },
   message: { ...semibold, fontSize: 18, lineHeight: 24 },
   spread: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: 10 },
   // react-native-web never shrinks a View by itself, so without this the buttons run past the card instead of wrapping
@@ -330,30 +334,30 @@ const styles = StyleSheet.create({
   items: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   numberButton: { minHeight: 44 },
   number: { ...semibold, fontVariant: ['tabular-nums'] },
-  facts: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-  fact: { ...semibold, fontSize: 15, lineHeight: 21, paddingVertical: 9, paddingHorizontal: 4 },
+  facts: { flexDirection: 'row', flexWrap: 'wrap', columnGap: 8, rowGap: 0 },
+  fact: { ...semibold, fontSize: 14, lineHeight: 20, paddingVertical: 6, paddingHorizontal: 4 },
   pill: {
     ...semibold,
-    fontSize: 15,
-    lineHeight: 21,
-    paddingVertical: 9,
-    paddingHorizontal: 16,
-    borderRadius: 20,
+    fontSize: 14,
+    lineHeight: 20,
+    paddingVertical: 6,
+    paddingHorizontal: 14,
+    borderRadius: 16,
     overflow: 'hidden',
   },
   dark: { backgroundColor: ink, color: onInk },
   attention: { backgroundColor: attention },
   readout: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'baseline', columnGap: 6, flexShrink: 1 },
-  readAmount: { ...semibold, fontSize: 22, lineHeight: 30, letterSpacing: -0.44, fontVariant: ['tabular-nums'] },
-  readDay: { fontFamily: typography.fontFamily.medium, fontSize: 15, lineHeight: 21, color: ink },
-  axis: { flexDirection: 'row', justifyContent: 'space-between', marginTop: 8 },
-  axisText: { ...semibold, fontSize: 14, lineHeight: 20 },
+  readAmount: { ...semibold, fontSize: 18, lineHeight: 26, letterSpacing: -0.36, fontVariant: ['tabular-nums'] },
+  readDay: { fontFamily: typography.fontFamily.medium, fontSize: 14, lineHeight: 20, color: ink },
+  axis: { flexDirection: 'row', justifyContent: 'space-between', marginTop: 6 },
+  axisText: { ...semibold, fontSize: 12, lineHeight: 16 },
   choice: {
     maxWidth: '100%',
-    minHeight: 44,
+    minHeight: 36,
     paddingVertical: 4,
-    paddingHorizontal: 16,
-    borderRadius: 22,
+    paddingHorizontal: 14,
+    borderRadius: 18,
     flexDirection: 'row',
     alignItems: 'center',
     gap: 10,
