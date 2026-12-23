@@ -3,6 +3,8 @@ import { Pressable, Text, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import { Ionicons } from '@expo/vector-icons';
 
+import { Chevron } from '@/components/chevron';
+import { Collapse } from '@/components/collapse';
 import { Badge } from '@/components/data-surface';
 import { Button, Field, formatCurrency } from '@/components/migrated-page';
 import { useTheme } from '@/theme/ThemeProvider';
@@ -491,15 +493,13 @@ function ActualSpendTransactions({
         <Text style={{ color: mutedColor, fontSize: typography.fontSize[13] } as any}>
           {t('budget.categoryBudgets.actualSpentWithCount', { amount: displayCurrency(formatCurrency(actualSpent), hideValues), count: transactions.length })}
         </Text>
-        <Ionicons name={expanded ? 'chevron-up' : 'chevron-down'} size={14} color={mutedColor} />
+        <Chevron expanded={expanded} size={14} color={mutedColor} />
       </Pressable>
-      {expanded ? (
-        <View style={{ paddingLeft: spacing(4) } as any}>
-          {transactions.map((transaction) => (
-            <TransactionRow key={transaction.id} transaction={transaction} month={month} hideValues={hideValues} textColor={textColor} mutedColor={mutedColor} />
-          ))}
-        </View>
-      ) : null}
+      <Collapse expanded={expanded} gap={spacing(1)} style={{ paddingLeft: spacing(4) }}>
+        {transactions.map((transaction) => (
+          <TransactionRow key={transaction.id} transaction={transaction} month={month} hideValues={hideValues} textColor={textColor} mutedColor={mutedColor} />
+        ))}
+      </Collapse>
     </View>
   );
 }
@@ -614,12 +614,11 @@ export function CategoryBudgetRow({
                   amount: displayCurrency(formatCurrency(Math.abs(entry.remaining)), hideValues),
                 })}
           </Text>
-          <Ionicons name={expanded ? 'chevron-up' : 'chevron-down'} size={16} color={colors.textSecondary} />
+          <Chevron expanded={expanded} size={16} color={colors.textSecondary} />
         </View>
       </Pressable>
 
-      {expanded ? (
-        <View style={{ gap: spacing(4) } as any}>
+      <Collapse expanded={expanded} gap={spacing(2)} style={{ gap: spacing(4) }}>
           <View style={{ gap: spacing(1) } as any}>
             <ActualSpendTransactions
               actualSpent={entry.own.actualSpent}
@@ -635,8 +634,7 @@ export function CategoryBudgetRow({
           {entry.childBreakdown.map((child) => (
             <CategoryBreakdownBlock key={child.categoryId} own={child} month={month} mainCategoryId={entry.mainCategoryId} hideValues={hideValues} />
           ))}
-        </View>
-      ) : null}
+      </Collapse>
     </View>
   );
 }

@@ -1,7 +1,7 @@
 import { useMemo, useRef, useState, type ReactNode } from 'react';
 import { ActivityIndicator, Text, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
-import Animated, { FadeInDown } from 'react-native-reanimated';
+import Animated, { FadeInDown, LinearTransition } from 'react-native-reanimated';
 
 import { Button, Card, Field, Page } from '@/components/migrated-page';
 import { SegmentedControl } from '@/components/segmented-control';
@@ -14,6 +14,7 @@ import type { NoteAutosave } from '@/features/notes/services/note-autosave';
 import { filterNotes, sortNotes } from '@/features/notes/services/note-view-model';
 import { NOTE_SORT_KEYS, type Note, type NoteSortKey } from '@/features/notes/types';
 import { useToast } from '@/providers/ToastProvider';
+import { motion } from '@/theme/motion';
 import { useResponsiveMetrics } from '@/theme/responsive';
 import { spacing } from '@/theme/spacing';
 import { typography } from '@/theme/typography';
@@ -186,13 +187,14 @@ export default function NotesScreen() {
       ) : (
         <View style={{ gap: spacing(2) }}>
           {visibleNotes.map((note) => (
-            <NoteListItem
-              key={note.id}
-              note={note}
-              selected={editing?.noteId === note.id}
-              onOpen={() => void openNote(note)}
-              onDelete={() => requestDeleteFromList(note)}
-            />
+            <Animated.View key={note.id} layout={LinearTransition.duration(motion.move.duration)}>
+              <NoteListItem
+                note={note}
+                selected={editing?.noteId === note.id}
+                onOpen={() => void openNote(note)}
+                onDelete={() => requestDeleteFromList(note)}
+              />
+            </Animated.View>
           ))}
         </View>
       )}

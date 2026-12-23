@@ -2,6 +2,8 @@ import { Ionicons } from "@expo/vector-icons";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import { useTranslation } from "react-i18next";
 
+import { Chevron } from "@/components/chevron";
+import { Collapse } from "@/components/collapse";
 import { Button, formatCurrency } from "@/components/migrated-page";
 import { displayCurrency } from "@/shared/lib/mask-currency";
 import { radius } from "@/theme/radius";
@@ -88,11 +90,7 @@ export function TagSummaryCard({
               </Text>
             ) : null}
           </View>
-          <Ionicons
-            name={expanded ? "chevron-up" : "chevron-down"}
-            size={18}
-            color={colors.textSecondary}
-          />
+          <Chevron expanded={expanded} size={18} color={colors.textSecondary} />
         </Pressable>
         {/* Phones: rename/delete move into the expanded area (as labelled
             buttons) so the collapsed row stays readable at narrow widths. */}
@@ -125,8 +123,7 @@ export function TagSummaryCard({
         </View>
         ) : null}
       </View>
-      {expanded ? (
-        <View style={{ marginTop: spacing(3), gap: spacing(3) }}>
+      <Collapse expanded={expanded} style={{ paddingTop: spacing(3), gap: spacing(3) }}>
           {responsive.isPhone ? (
             <View style={{ flexDirection: "row", gap: spacing(2) }}>
               <Button label={t("tags.rename")} variant="secondary" onPress={onRename} />
@@ -134,8 +131,7 @@ export function TagSummaryCard({
             </View>
           ) : null}
           <TagTransactionsList tagId={tag.id} range={range} hideValues={hideValues} />
-        </View>
-      ) : null}
+      </Collapse>
     </View>
   );
 }

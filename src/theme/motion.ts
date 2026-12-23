@@ -4,4 +4,6 @@ export const motion = {
   press: { duration: 120 },
   /** A control changing state: selected, shown, hidden. */
   state: { duration: 200 },
+  /** Something moving to another place, or opening. */
+  move: { duration: 280 },
 } as const;
