@@ -33,6 +33,13 @@ describe('DailyBars', () => {
     expect(positive.height / negative.height).toBeCloseTo(2);
   });
 
+  it('keeps a tiny negative value inside the chart', async () => {
+    await renderBars([3000, -1]);
+    const [, negative] = barStyles();
+    expect(negative.height).toBe(4);
+    expect(negative.top + negative.height).toBeLessThanOrEqual(210);
+  });
+
   it('survives a month with no spending', async () => {
     await renderBars([0, 0, 0], 2, 0);
     expect(JSON.stringify(screen.toJSON(), (_key, value) => (Number.isNaN(value) ? 'NaN' : value))).not.toContain('NaN');

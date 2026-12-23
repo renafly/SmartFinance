@@ -90,7 +90,7 @@ export function DailyBars({ bars, selected, onSelect, average, describe }: Daily
                     styles.bar,
                     styles[tone],
                     index === selected && styles.selected,
-                    { height, top: value < 0 ? zero : Math.max(0, zero - height) },
+                    { height, top: value < 0 ? Math.min(zero, HEIGHT - height) : Math.max(0, zero - height) },
                   ]}
                 />
               </View>

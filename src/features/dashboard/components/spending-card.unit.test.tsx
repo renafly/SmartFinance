@@ -113,6 +113,14 @@ describe('SpendingCard', () => {
     expect(chart()).toHaveAccessibilityValue({ text: '€2,248.40, on 26 December, expected' });
   });
 
+  it('goes back to today when the chosen day has no spending yet', async () => {
+    await renderCard();
+    await press(/Electricity/);
+    await press('Spending');
+    expect(screen.getByText('today')).toBeTruthy();
+    expect(chart()).toHaveAccessibilityValue({ text: '€10.00, today', now: 22 });
+  });
+
   it('says how much it is over', async () => {
     await renderCard({ data: withFree({ freeToSpend: -240, perDay: null }) });
     expect(screen.getByText('Over by €240.00')).toBeTruthy();

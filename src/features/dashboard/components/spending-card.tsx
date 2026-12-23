@@ -166,6 +166,7 @@ function Content({
           accessibilityRole="button"
           accessibilityLabel={t('dashboard.home.openTransactions', { label: metricLabel, amount: money(number) })}
           onPress={onOpenTransactions}
+          style={styles.numberButton}
         >
           <BigNumber value={number} format={money} counts={!hideValues} />
         </Pressable>
@@ -253,9 +254,13 @@ function Content({
                     }}
                     style={[styles.choice, { backgroundColor: isShown ? '#FFFFFF' : ink }]}
                   >
-                    <Text style={text}>{item.anyDay ? t('dashboard.home.anyDay') : dayOf(item.date, 'short')}</Text>
+                    <Text style={[text, styles.itemFixed]}>
+                      {item.anyDay ? t('dashboard.home.anyDay') : dayOf(item.date, 'short')}
+                    </Text>
                     <Text style={[text, styles.itemTitle]}>{item.title}</Text>
-                    <Text style={text}>{`${item.amount > 0 && !hideValues ? '+' : ''}${money(item.amount)}`}</Text>
+                    <Text
+                      style={[text, styles.itemFixed]}
+                    >{`${item.amount > 0 && !hideValues ? '+' : ''}${money(item.amount)}`}</Text>
                   </Pressable>
                 );
               })}
@@ -320,8 +325,10 @@ const styles = StyleSheet.create({
   card: { backgroundColor: block, borderRadius: 32, padding: PADDING, gap: 18 },
   message: { ...semibold, fontSize: 18, lineHeight: 24 },
   spread: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: 10 },
-  row: { flexDirection: 'row', flexWrap: 'wrap', gap: 4 },
+  // react-native-web never shrinks a View by itself, so without this the buttons run past the card instead of wrapping
+  row: { flexDirection: 'row', flexWrap: 'wrap', gap: 4, flexShrink: 1 },
   items: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+  numberButton: { minHeight: 44 },
   number: { ...semibold, fontVariant: ['tabular-nums'] },
   facts: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   fact: { ...semibold, fontSize: 15, lineHeight: 21, paddingVertical: 9, paddingHorizontal: 4 },
@@ -342,6 +349,7 @@ const styles = StyleSheet.create({
   axis: { flexDirection: 'row', justifyContent: 'space-between', marginTop: 8 },
   axisText: { ...semibold, fontSize: 14, lineHeight: 20 },
   choice: {
+    maxWidth: '100%',
     minHeight: 44,
     paddingVertical: 4,
     paddingHorizontal: 16,
@@ -352,4 +360,6 @@ const styles = StyleSheet.create({
   },
   choiceText: { ...semibold, fontSize: 14, lineHeight: 20 },
   itemTitle: { flexShrink: 1 },
+  // only the title wraps; an amount could otherwise break after its minus sign
+  itemFixed: { flexShrink: 0 },
 });
