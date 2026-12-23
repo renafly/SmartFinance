@@ -359,7 +359,8 @@ const styles = StyleSheet.create({
     gap: 10,
   },
   choiceText: { ...semibold, fontSize: 14, lineHeight: 20 },
-  itemTitle: { flexShrink: 1 },
+  // minWidth: a long code without spaces would otherwise push the amount out on web
+  itemTitle: { flexShrink: 1, minWidth: 0 },
   // only the title wraps; an amount could otherwise break after its minus sign
   itemFixed: { flexShrink: 0 },
 });

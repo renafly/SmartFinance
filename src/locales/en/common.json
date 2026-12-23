@@ -894,7 +894,10 @@
       "openCustomize": "Customize",
       "openTransactions": "{{label}}: {{amount}}. Open this month's transactions",
       "loadFailed": "Could not load your spending.",
-      "retry": "Try again"
+      "retry": "Try again",
+      "sectionLoadFailed": "Could not load this section.",
+      "refresh": "Refresh",
+      "updated": "Updated {{time}}"
     }
   },
   "accounts": {

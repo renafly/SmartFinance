@@ -1,6 +1,6 @@
 # Home: the new dashboard
 
-Status: approved 2026-12-23. Phase 1 plan: `docs/superpowers/plans/2026-12-23-home-phase-1.md`. Nothing is built.
+Status: approved 2026-12-23. Phase 1 plan: `docs/superpowers/plans/2026-12-23-home-phase-1.md`. Phase 1 is built (2026-12-23); its migration `20261224090000_dashboard_home_configs.sql` must be applied before release. Later phases are not built.
 Mockup: https://claude.ai/artifact/7vcxwfXwSk5JWtbYiAwEKG
 
 ## Why

@@ -283,6 +283,17 @@ describe('useHomeSpending', () => {
     await waitFor(() => expect(result.current.data?.spending.days).toHaveLength(24));
   });
 
+  it('moves to the new day when the sources refetch, without a focus event', async () => {
+    const { client, result } = await setupLoaded();
+    jest.setSystemTime(new Date(2026, 11, 24, 9));
+    answer(transactionsRepository.listForHousehold, [transaction({ transaction_date: '2026-12-24T00:00:00+00:00' })]);
+    const requests = (accountsRepository.listWithBalances as jest.Mock).mock.calls.length;
+    await act(async () => void client.invalidateQueries());
+    await waitFor(() => expect(result.current.data?.spending.days.at(-1)).toMatchObject({ date: '2026-12-24', amount: 100 }));
+    await waitFor(() => expect(client.isFetching()).toBe(0));
+    expect(accountsRepository.listWithBalances).toHaveBeenCalledTimes(requests + 1);
+  });
+
   it('shows no data of the old month as the new month', async () => {
     const { result } = await setupLoaded();
     const answerJanuary = hold(repositories.categoryBudgets.listEffectiveForMonth);

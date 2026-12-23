@@ -42,10 +42,14 @@ const HOUSEHOLD_QUERY_KEYS = [
   ["dashboard"],
   ["transaction-movements-summary"],
   ["transaction-allocations-bulk"],
+  ["notification-capture", "pending"],
+  ["dashboard-home-config"],
 ] as const;
 
-export function invalidateHouseholdData(queryClient: QueryClient) {
-  for (const queryKey of HOUSEHOLD_QUERY_KEYS) {
-    queryClient.invalidateQueries({ queryKey: [...queryKey] });
-  }
+/** Resolves when the queries on screen have refetched. A mutation's onSuccess
+ * must not return it, or the mutation would stay pending until then. */
+export async function invalidateHouseholdData(queryClient: QueryClient): Promise<void> {
+  await Promise.all(
+    HOUSEHOLD_QUERY_KEYS.map((queryKey) => queryClient.invalidateQueries({ queryKey: [...queryKey] })),
+  );
 }

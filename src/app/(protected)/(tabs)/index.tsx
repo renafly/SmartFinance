@@ -1,95 +1,286 @@
 import { useMemo, useState } from 'react';
+import { useQueryClient, type UseQueryResult } from '@tanstack/react-query';
 import { router } from 'expo-router';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Platform, Pressable, RefreshControl, StyleSheet, Text, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import { Ionicons } from '@expo/vector-icons';
 
 import { Amount } from '@/components/amount';
 import { Card, Page, Section, formatCurrency, formatDate, Button } from '@/components/migrated-page';
-import { Badge, MetricCard } from '@/components/data-surface';
+import { Badge, EmptyState, MetricCard } from '@/components/data-surface';
 import { SelectionOptionRow, SelectionShell, SelectionTrigger } from '@/components/selection-shell';
+import { SkeletonRows } from '@/components/skeleton';
 import { AuthLoadingTransition } from '@/features/auth/components/auth-loading-transition';
+import { AllocationDonut } from '@/features/dashboard/components/allocation-donut';
+import { AllocationLegend } from '@/features/dashboard/components/allocation-legend';
+import { CustomizeHomePanel } from '@/features/dashboard/components/customize-home-panel';
+import { SpendingCard } from '@/features/dashboard/components/spending-card';
+import type { HomeSection } from '@/features/dashboard/home-config';
+import { useDashboardData } from '@/features/dashboard/hooks/useDashboardData';
+import { useDashboardHomeConfig } from '@/features/dashboard/hooks/useDashboardHomeConfig';
+import { useHomeSpending } from '@/features/dashboard/hooks/useHomeSpending';
+import type { AllocationSegment } from '@/features/dashboard/types';
+import { HouseholdSetupCard } from '@/features/households/components/household-setup-card';
+import { useDefaultHousehold, useMyHouseholds } from '@/features/households/hooks';
+import { usePendingCaptures } from '@/features/notification-capture/hooks/useNotificationInbox';
+import { FirstRunCard } from '@/features/onboarding/first-run-card';
+import { useTransactionMovementsInfinite } from '@/features/transactions/hooks/useTransactions';
+import { resolveMovementKind } from '@/features/transactions/utils/transaction-amount';
+import { getLocalCalendarDate } from '@/features/transactions/utils/transaction-create-form';
+import { invalidateHouseholdData } from '@/lib/query-invalidation';
+import { useAuth } from '@/providers/AuthProvider';
+import { displayCurrency } from '@/shared/lib/mask-currency';
+import { usePrivacyStore } from '@/stores/privacyStore';
 import { useTheme } from '@/theme/ThemeProvider';
 import { textStyles, typography } from '@/theme/typography';
 import { spacing } from '@/theme/spacing';
 import { useResponsiveMetrics } from '@/theme/responsive';
 import { radius } from '@/theme/radius';
-import { displayCurrency } from '@/shared/lib/mask-currency';
-import { usePrivacyStore } from '@/stores/privacyStore';
 
-import { useAuth } from '../../../providers/AuthProvider';
-import { useDefaultHousehold, useMyHouseholds } from '../../../features/households/hooks';
-import { HouseholdSetupCard } from '../../../features/households/components/household-setup-card';
-import { useTransactionMovementsInfinite, useTransactionMovementsSummary } from '../../../features/transactions/hooks/useTransactions';
-import { usePendingCaptures } from '@/features/notification-capture/hooks/useNotificationInbox';
-import { resolveMovementKind } from '@/features/transactions/utils/transaction-amount';
+/** The sections that exist so far; the settings know more. */
+const AVAILABLE = ['spend', 'wealth', 'needs', 'latest'] as const satisfies readonly HomeSection[];
 
-import { AllocationDonut } from '../../../features/dashboard/components/allocation-donut';
-import { AllocationLegend } from '../../../features/dashboard/components/allocation-legend';
-import type { AllocationSegment } from '../../../features/dashboard/types';
-
-
-import { useDashboardData } from '@/features/dashboard/hooks/useDashboardData';
-import { FirstRunCard } from '@/features/onboarding/first-run-card';
 function formatSignedCurrency(value: number) {
   return `${value > 0 ? '+' : ''}${formatCurrency(value)}`;
 }
 
+type QueryState = Pick<UseQueryResult, 'isPending' | 'isError' | 'isPlaceholderData' | 'dataUpdatedAt'>;
+
+/** What a section fed by these queries can show. `updatedAt` is its oldest data. */
+function sectionState(queries: QueryState[]) {
+  const isError = queries.some((query) => query.isError);
+  // a placeholder is the previous household's data
+  const isPending = queries.some((query) => query.isPending || query.isPlaceholderData);
+  return { isError, isPending, updatedAt: isError || isPending ? null : Math.min(...queries.map((query) => query.dataUpdatedAt)) };
+}
 
 export default function DashboardScreen() {
-  const { t } = useTranslation('common');
+  const { t, i18n } = useTranslation('common');
   const { profile, householdId, isLoading: isAuthLoading, sessionError } = useAuth();
   const { colors } = useTheme();
   const responsive = useResponsiveMetrics();
-  const hideValues = usePrivacyStore((state) => state.hideValues);
-  const {
-    accountsQuery,
-    categoriesQuery,
-    currentMonthBounds,
-    dashboardNetworkConfigQuery,
-    investmentAccounts,
-    investmentMonthlyChange,
-    investmentTotal,
-    membersQuery,
-    monthlyTransactionsQuery,
-    savingPotAssignmentsQuery,
-    savingPotBalancesQuery,
-    savingPots,
-    savingPotsQuery,
-    savingPotsTotal,
-    savingsAccountTotal,
-    savingsAccounts,
-    savingsMonthlyChange,
-  } = useDashboardData();
+  const queryClient = useQueryClient();
+  const settings = useDashboardHomeConfig();
+  const { config } = settings;
+  const visible = config.sectionOrder.filter(
+    (section): section is (typeof AVAILABLE)[number] =>
+      (AVAILABLE as readonly HomeSection[]).includes(section) && !config.hiddenSections.includes(section),
+  );
+
+  // Also loaded while the spending section is hidden: Customize lists its accounts.
+  const spending = useHomeSpending(config);
+  const dashboard = useDashboardData();
+  const latestQuery = useTransactionMovementsInfinite({}, 5, { enabled: visible.includes('latest') });
+  const capturesQuery = usePendingCaptures(visible.includes('needs') ? (householdId ?? '') : '', profile?.id ?? '');
+
   const householdsQuery = useMyHouseholds();
   const setDefaultHousehold = useDefaultHousehold();
   const [householdPickerOpen, setHouseholdPickerOpen] = useState(false);
-  const isPreparingDashboard = [
-    accountsQuery,
-    monthlyTransactionsQuery,
-    savingPotsQuery,
-    savingPotBalancesQuery,
-    membersQuery,
-    householdsQuery,
-    categoriesQuery,
-    dashboardNetworkConfigQuery,
-    savingPotAssignmentsQuery,
-  ].some((query) => query.isPending && query.fetchStatus === 'fetching');
+  const [customizeOpen, setCustomizeOpen] = useState(false);
+  const [refreshing, setRefreshing] = useState(false);
+  // Settings that failed to load are pending again on each refresh; only the first load covers the page.
+  const [settingsSettled, setSettingsSettled] = useState(false);
+  if (!settingsSettled && !settings.isPending) setSettingsSettled(true);
 
   const households = householdsQuery.data ?? [];
   const currentHousehold = households.find((item: any) => item.id === householdId);
   const currentHouseholdName = currentHousehold?.name?.trim() || t('settings.currentHouseholdLabel');
+  const welcome = t('dashboard.subtitle', { name: profile?.full_name ? `, ${profile.full_name}` : '' });
+
+  // Household setup is offered only once membership has been *successfully*
+  // loaded from the database and is empty. While it's loading, or if the load
+  // failed, householdId === null means "unknown", not "no household".
+  const needsHouseholdSetup = !isAuthLoading && !sessionError && householdId === null;
+
+  if (needsHouseholdSetup) {
+    return (
+      <Page title={t('dashboard.title')} subtitle={welcome}>
+        <HouseholdSetupCard />
+      </Page>
+    );
+  }
+
+  if (householdId === null || !settingsSettled) return <AuthLoadingTransition />;
+
+  async function refresh() {
+    if (refreshing) return;
+    setRefreshing(true);
+    await invalidateHouseholdData(queryClient);
+    setRefreshing(false);
+  }
+
+  const states = {
+    spend: spending, // the card draws its own loading and error states
+    wealth: sectionState([
+      dashboard.accountsQuery,
+      dashboard.savingPotAssignmentsQuery,
+      dashboard.monthlyTransactionsQuery,
+      // not requested when nothing is split
+      ...(dashboard.monthlyAllocationsQuery.isEnabled ? [dashboard.monthlyAllocationsQuery] : []),
+      dashboard.savingPotsQuery,
+      dashboard.savingPotBalancesQuery,
+    ]),
+    needs: sectionState([capturesQuery]),
+    latest: sectionState([latestQuery]),
+  };
+
+  // The oldest data on screen, so the time is never newer than a number shown.
+  // Left out until every visible section has loaded.
+  const times = visible.map((section) => states[section].updatedAt);
+  const updatedAt = times.length > 0 && !times.includes(null) ? new Date(Math.min(...(times as number[]))) : null;
+  const updated =
+    updatedAt &&
+    t('dashboard.home.updated', {
+      time: updatedAt.toLocaleString(i18n.language?.startsWith('pt') ? 'pt-PT' : 'en-GB', {
+        ...(getLocalCalendarDate(updatedAt) === getLocalCalendarDate() ? null : { day: 'numeric', month: 'short' }),
+        hour: '2-digit',
+        minute: '2-digit',
+      }),
+    });
+
+  const drawSection = (section: (typeof AVAILABLE)[number]) => {
+    if (section === 'spend') {
+      return (
+        <SpendingCard
+          key={section}
+          data={spending.data}
+          isError={spending.isError}
+          onRetry={spending.retry}
+          config={config}
+          onCustomize={() => setCustomizeOpen(true)}
+          // shortcut: Transactions takes no dates in its link, so it opens unfiltered; pass this month once it does.
+          onOpenTransactions={() => router.push('/(protected)/(tabs)/transactions')}
+        />
+      );
+    }
+    if (states[section].isError) {
+      return (
+        <EmptyState
+          key={section}
+          icon="cloud-offline-outline"
+          title={t(`dashboard.home.customize.section.${section}`)}
+          description={t('dashboard.home.sectionLoadFailed')}
+          actionLabel={t('dashboard.home.retry')}
+          onAction={() => void refresh()}
+        />
+      );
+    }
+    if (states[section].isPending) {
+      const [count, rowHeight] = { wealth: [2, 160], needs: [1, 52], latest: [5, 56] }[section];
+      return <SkeletonRows key={section} count={count} rowHeight={rowHeight} />;
+    }
+    if (section === 'wealth') return <WealthSection key={section} dashboard={dashboard} />;
+    if (section === 'needs') return <NeedsSection key={section} count={capturesQuery.data?.length ?? 0} />;
+    return <LatestSection key={section} movements={latestQuery.data?.pages[0] ?? []} />;
+  };
+
+  return (
+    <Page
+      title={t('dashboard.title')}
+      subtitle={updated ? `${welcome} ${updated}` : welcome}
+      scrollViewProps={{
+        // web has no pull gesture
+        refreshControl:
+          Platform.OS === 'web' ? undefined : (
+            <RefreshControl refreshing={refreshing} onRefresh={() => void refresh()} tintColor={colors.textSecondary} />
+          ),
+      }}
+      actions={
+        <View style={[styles.actions, responsive.isTablet && styles.actionsTablet]}>
+          {households.length <= 1 ? null : (
+            <View style={responsive.isPhone && styles.fullWidth}>
+              <SelectionTrigger
+                label={t('dashboard.household')}
+                valueLabel={currentHouseholdName}
+                placeholder={t('dashboard.selectHousehold')}
+                iconName="home-outline"
+                disabled={setDefaultHousehold.isPending}
+                onPress={() => setHouseholdPickerOpen(true)}
+              />
+            </View>
+          )}
+          <Button
+            icon="refresh-outline"
+            label={t('dashboard.home.refresh')}
+            onPress={() => void refresh()}
+            disabled={refreshing}
+            variant="secondary"
+          />
+          <Button
+            icon="options-outline"
+            label={t('dashboard.home.openCustomize')}
+            onPress={() => setCustomizeOpen(true)}
+            disabled={settings.isPending}
+            variant="secondary"
+          />
+          <Button
+            icon="add"
+            label={t('transactions.addTransaction')}
+            onPress={() => router.push({ pathname: '/transactions', params: { new: '1' } } as any)}
+          />
+        </View>
+      }
+    >
+      {dashboard.accountsQuery.data?.length === 0 ? <FirstRunCard /> : null}
+
+      {visible.map(drawSection)}
+
+      <CustomizeHomePanel
+        visible={customizeOpen}
+        onClose={() => setCustomizeOpen(false)}
+        config={config}
+        canEdit={settings.canEdit}
+        available={AVAILABLE}
+        accounts={spending.data?.everydayAccounts ?? []}
+        onChange={settings.save}
+      />
+      <SelectionShell
+        visible={householdPickerOpen}
+        title={t('dashboard.selectHousehold')}
+        closeLabel={t('cancel')}
+        onClose={() => setHouseholdPickerOpen(false)}
+      >
+        <View style={{ gap: spacing(2) }}>
+          {households.map((household: any) => (
+            <SelectionOptionRow
+              key={household.id}
+              title={household.name}
+              subtitle={household.id === householdId ? t('settings.default') : undefined}
+              active={household.id === householdId}
+              iconName="home-outline"
+              onPress={() => {
+                if (household.id === householdId) {
+                  setHouseholdPickerOpen(false);
+                  return;
+                }
+
+                void setDefaultHousehold.mutateAsync(household.id).then(() => setHouseholdPickerOpen(false));
+              }}
+            />
+          ))}
+        </View>
+      </SelectionShell>
+    </Page>
+  );
+}
+
+function WealthSection({ dashboard }: { dashboard: ReturnType<typeof useDashboardData> }) {
+  const { t } = useTranslation('common');
+  const { colors } = useTheme();
+  const responsive = useResponsiveMetrics();
+  const hideValues = usePrivacyStore((state) => state.hideValues);
+  const {
+    investmentAccounts,
+    investmentMonthlyChange,
+    investmentTotal,
+    savingPots,
+    savingPotsTotal,
+    savingsAccountTotal,
+    savingsAccounts,
+    savingsMonthlyChange,
+  } = dashboard;
 
   const netWorthTotal = investmentTotal + savingsAccountTotal;
-  // This month's money in and out, same numbers as the Activity summary;
-  // transfers move money between the household's own accounts, so they're left out.
-  const monthSummary = useTransactionMovementsSummary({
-    from: currentMonthBounds.start,
-    to: currentMonthBounds.end,
-    excludeTransfers: true,
-  }).data;
-  const latestMovements = (useTransactionMovementsInfinite({}, 3).data?.pages[0] ?? []).slice(0, 3) as any[];
-  const pendingCaptureCount = usePendingCaptures(householdId ?? '', profile?.id ?? '').data?.length ?? 0;
   // Month-to-date movement of the same accounts that make up net worth.
   const netWorthMonthlyChange = investmentMonthlyChange + savingsMonthlyChange;
   // With values hidden, don't leak the direction through color or icon either.
@@ -123,43 +314,8 @@ export default function DashboardScreen() {
   const totalSavingsAccounts = savingsAccounts.length;
   const totalPots = savingPots.length;
 
-  // Household setup is offered only once membership has been *successfully*
-  // loaded from the database and is empty. While it's loading, or if the load
-  // failed, householdId === null means "unknown", not "no household".
-  const needsHouseholdSetup = !isAuthLoading && !sessionError && householdId === null;
-
-  if (needsHouseholdSetup) {
-    return (
-      <Page
-        title={t('dashboard.title')}
-        subtitle={t('dashboard.subtitle', { name: profile?.full_name ? `, ${profile.full_name}` : '' })}
-      >
-        <HouseholdSetupCard />
-      </Page>
-    );
-  }
-
-  if (isPreparingDashboard || householdId === null) return <AuthLoadingTransition />;
-
   return (
-    <Page
-      title={t('dashboard.title')}
-      subtitle={t('dashboard.subtitle', { name: profile?.full_name ? `, ${profile.full_name}` : '' })}
-      actions={
-        households.length <= 1 ? undefined : (
-        <SelectionTrigger
-          label={t('dashboard.household')}
-          valueLabel={currentHouseholdName}
-          placeholder={t('dashboard.selectHousehold')}
-          iconName="home-outline"
-          disabled={setDefaultHousehold.isPending}
-          onPress={() => setHouseholdPickerOpen(true)}
-        />
-        )
-      }
-    >
-      {accountsQuery.data?.length === 0 ? <FirstRunCard /> : null}
-
+    <>
       <View style={[styles.heroCard, { backgroundColor: colors.surface, borderColor: colors.border, flexDirection: responsive.isPhone ? 'column' : 'row', padding: responsive.isPhone ? spacing(4) : spacing(5) }]}>
         <View style={styles.heroCopy}>
           <Badge label={t('dashboard.netWorthScope')} tone="primary" />
@@ -175,7 +331,7 @@ export default function DashboardScreen() {
             {t('dashboard.netWorthTotal')}
           </Text>
           <Amount
-            value={accountsQuery.data ? netWorthTotal : undefined}
+            value={netWorthTotal}
             size="hero"
             style={
               responsive.isPhone && {
@@ -205,11 +361,6 @@ export default function DashboardScreen() {
             {t('dashboard.allocationSubtitle')}
           </Text>
           <View style={[styles.heroActions, responsive.isPhone && styles.heroActionsPhone]}>
-            <Button
-              icon="add"
-              label={t('transactions.addTransaction')}
-              onPress={() => router.push({ pathname: '/transactions', params: { new: '1' } } as any)}
-            />
             <Button icon="wallet-outline" label={t('dashboard.viewAllAccounts')} onPress={() => router.push('/accounts' as any)} variant="secondary" />
             <Button icon="flag-outline" label={t('dashboard.savingPotsTitle')} onPress={() => router.push('/savings' as any)} variant="ghost" />
           </View>
@@ -220,119 +371,91 @@ export default function DashboardScreen() {
         </View>
       </View>
 
-      {pendingCaptureCount > 0 ? (
-        <Pressable
-          accessibilityRole="link"
-          onPress={() => router.push('/(protected)/notification-inbox')}
-          style={({ pressed }) => [styles.reviewBanner, { backgroundColor: colors.warningSoft }, pressed && { opacity: 0.85 }]}
-        >
-          <Ionicons name="notifications-outline" size={18} color={colors.warning} />
-          <Text style={[styles.reviewBannerText, { color: colors.warning }]}>{t('transactions.toReview', { count: pendingCaptureCount })}</Text>
-          <Ionicons name="chevron-forward" size={16} color={colors.warning} />
-        </Pressable>
-      ) : null}
-
-      <Card>
-        <Section title={t('budget.plannedItems.thisMonth')}>
-          <View style={styles.monthRow}>
-            <View style={styles.monthCell}>
-              <Text style={[styles.monthLabel, { color: colors.textSecondary }]}>{t('transactions.summary.income')}</Text>
-              <Amount value={monthSummary?.income_total} tone="income" size="title" />
-            </View>
-            <View style={styles.monthCell}>
-              <Text style={[styles.monthLabel, { color: colors.textSecondary }]}>{t('transactions.summary.expense')}</Text>
-              <Amount value={monthSummary?.expense_total} tone="expense" size="title" />
-            </View>
-            <View style={styles.monthCell}>
-              <Text style={[styles.monthLabel, { color: colors.textSecondary }]}>{t('transactions.summary.net')}</Text>
-              <Amount value={monthSummary && (monthSummary.income_total ?? 0) - (monthSummary.expense_total ?? 0)} size="title" />
-            </View>
-          </View>
-        </Section>
-      </Card>
-
-      {latestMovements.length > 0 ? (
-        <Card>
-          <Section title={t('transactions.latestTitle')}>
-            {latestMovements.map((item) => {
-              const kind = resolveMovementKind(item);
-              return (
-                <Pressable
-                  key={item.movement_id}
-                  accessibilityRole="link"
-                  // Transfer legs have no edit link of their own yet; they open the list.
-                  onPress={() =>
-                    kind === 'transfer'
-                      ? router.push('/(protected)/(tabs)/transactions')
-                      : router.push({ pathname: '/(protected)/transactions/[id]', params: { id: item.transaction_id } })
-                  }
-                  style={({ pressed }) => [styles.latestRow, { borderColor: colors.border }, pressed && { opacity: 0.85 }]}
-                >
-                  <View style={styles.latestCopy}>
-                    <Text numberOfLines={1} style={[styles.latestTitle, { color: colors.text }]}>{item.title}</Text>
-                    <Text style={[styles.monthLabel, { color: colors.textSecondary }]}>{formatDate(item.transaction_date)}</Text>
-                  </View>
-                  <Amount value={item.amount} tone={kind} />
-                </Pressable>
-              );
-            })}
-          </Section>
-        </Card>
-      ) : null}
-
       <View style={[styles.metricGrid, responsive.isPhone && styles.metricGridPhone]}>
-        <MetricCard label={t('dashboard.savingsAccounts')} value={displayCurrency(formatCurrency(savingsAccountTotal), hideValues)} icon="wallet-outline" hint={`${totalSavingsAccounts} ${t('dashboard.account').toLowerCase()}`} />
-        <MetricCard label={t('dashboard.invested')} value={displayCurrency(formatCurrency(investmentTotal), hideValues)} icon="trending-up-outline" hint={`${totalInvestmentAccounts} ${t('dashboard.account').toLowerCase()}`} />
-        <MetricCard label={t('dashboard.pots')} value={displayCurrency(formatCurrency(savingPotsTotal), hideValues)} icon="flag-outline" hint={`${totalPots} ${t('dashboard.savingPotsTitle').toLowerCase()}`} />
+        <MetricCard label={t('dashboard.savingsAccounts')} value={displayCurrency(formatCurrency(savingsAccountTotal), hideValues)} icon="wallet-outline" hint={`${totalSavingsAccounts} ${t('dashboard.account').toLowerCase()}`} onPress={() => router.push('/accounts')} />
+        <MetricCard label={t('dashboard.invested')} value={displayCurrency(formatCurrency(investmentTotal), hideValues)} icon="trending-up-outline" hint={`${totalInvestmentAccounts} ${t('dashboard.account').toLowerCase()}`} onPress={() => router.push('/accounts')} />
+        <MetricCard label={t('dashboard.pots')} value={displayCurrency(formatCurrency(savingPotsTotal), hideValues)} icon="flag-outline" hint={`${totalPots} ${t('dashboard.savingPotsTitle').toLowerCase()}`} onPress={() => router.push('/savings')} />
         <MetricCard
           label={t('dashboard.investedThisMonth')}
           value={displayCurrency(formatSignedCurrency(investmentMonthlyChange), hideValues)}
           icon="trending-up-outline"
           hint={`${totalInvestmentAccounts} ${t('dashboard.account').toLowerCase()}`}
+          onPress={() => router.push('/accounts')}
         />
         <MetricCard
           label={t('dashboard.addedToSavingsThisMonth')}
           value={displayCurrency(formatSignedCurrency(savingsMonthlyChange), hideValues)}
           icon="add-circle-outline"
           hint={`${totalSavingsAccounts} ${t('dashboard.account').toLowerCase()}`}
+          onPress={() => router.push('/accounts')}
         />
       </View>
-      <SelectionShell
-        visible={householdPickerOpen}
-        title={t('dashboard.selectHousehold')}
-        closeLabel={t('cancel')}
-        onClose={() => setHouseholdPickerOpen(false)}
-      >
-        <View style={{ gap: spacing(2) }}>
-          {households.map((household: any) => (
-            <SelectionOptionRow
-              key={household.id}
-              title={household.name}
-              subtitle={household.id === householdId ? t('settings.default') : undefined}
-              active={household.id === householdId}
-              iconName="home-outline"
-              onPress={() => {
-                if (household.id === householdId) {
-                  setHouseholdPickerOpen(false);
-                  return;
-                }
+    </>
+  );
+}
 
-                void setDefaultHousehold.mutateAsync(household.id).then(() => setHouseholdPickerOpen(false));
-              }}
-            />
-          ))}
-        </View>
-      </SelectionShell>
-    </Page>
+function NeedsSection({ count }: { count: number }) {
+  const { t } = useTranslation('common');
+  const { colors } = useTheme();
+  if (count === 0) return null;
+
+  return (
+    <Pressable
+      accessibilityRole="link"
+      onPress={() => router.push('/(protected)/notification-inbox')}
+      style={({ pressed }) => [styles.reviewBanner, { backgroundColor: colors.warningSoft }, pressed && { opacity: 0.85 }]}
+    >
+      <Ionicons name="notifications-outline" size={18} color={colors.warning} />
+      <Text style={[styles.reviewBannerText, { color: colors.warning }]}>{t('transactions.toReview', { count })}</Text>
+      <Ionicons name="chevron-forward" size={16} color={colors.warning} />
+    </Pressable>
+  );
+}
+
+function LatestSection({ movements }: { movements: any[] }) {
+  const { t } = useTranslation('common');
+  const { colors } = useTheme();
+  if (movements.length === 0) return null;
+
+  return (
+    <Card>
+      <Section title={t('transactions.latestTitle')}>
+        {movements.map((item) => {
+          const kind = resolveMovementKind(item);
+          return (
+            <Pressable
+              key={item.movement_id}
+              accessibilityRole="link"
+              // Transfer legs have no edit link of their own yet; they open the list.
+              onPress={() =>
+                kind === 'transfer'
+                  ? router.push('/(protected)/(tabs)/transactions')
+                  : router.push({ pathname: '/(protected)/transactions/[id]', params: { id: item.transaction_id } })
+              }
+              style={({ pressed }) => [styles.latestRow, { borderColor: colors.border }, pressed && { opacity: 0.85 }]}
+            >
+              <View style={styles.latestCopy}>
+                <Text numberOfLines={1} style={[styles.latestTitle, { color: colors.text }]}>{item.title}</Text>
+                <Text style={[styles.latestDate, { color: colors.textSecondary }]}>{formatDate(item.transaction_date)}</Text>
+              </View>
+              <Amount value={item.amount} tone={kind} />
+            </Pressable>
+          );
+        })}
+      </Section>
+    </Card>
   );
 }
 
 const styles = StyleSheet.create({
+  // react-native-web never shrinks a View by itself, so without this the buttons run off the page instead of wrapping
+  actions: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'flex-end', gap: spacing(2), flexShrink: 1 },
+  // leaves room for the title next to the buttons
+  actionsTablet: { maxWidth: 420, justifyContent: 'flex-end' },
+  fullWidth: { width: '100%' },
   reviewBanner: { flexDirection: 'row', alignItems: 'center', gap: spacing(3), minHeight: 52, paddingHorizontal: spacing(4), borderRadius: 16 },
   reviewBannerText: { flex: 1, fontSize: 14, fontWeight: '600' },
-  monthRow: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing(5) },
-  monthCell: { gap: spacing(1), minWidth: 96 },
-  monthLabel: { fontSize: 13 },
+  latestDate: { fontSize: 13 },
   latestRow: { flexDirection: 'row', alignItems: 'center', gap: spacing(3), minHeight: 56, borderBottomWidth: StyleSheet.hairlineWidth },
   latestCopy: { flex: 1, minWidth: 0, gap: 2 },
   latestTitle: { fontSize: 15, fontWeight: '500' },
@@ -384,31 +507,6 @@ const styles = StyleSheet.create({
     justifyContent: 'flex-end',
     gap: spacing(4),
     minWidth: 0,
-  },
-  networkMetricsRow: {
-    width: '100%',
-    alignSelf: 'stretch',
-    flexDirection: 'row',
-    alignItems: 'flex-start',
-    gap: spacing(4),
-  },
-  networkMetricsStacked: {
-    width: '100%',
-    alignSelf: 'stretch',
-    gap: spacing(5),
-  },
-  networkColumn: {
-    flex: 1.3,
-    minWidth: 0,
-  },
-  fullWidthColumn: {
-    width: '100%',
-  },
-  metricRail: {
-    flex: 1,
-    minWidth: spacing(52),
-    maxWidth: spacing(72),
-    gap: spacing(3),
   },
   metricGrid: {
     width: '100%',

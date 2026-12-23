@@ -48,14 +48,17 @@ type MetricCardProps = {
   value: string;
   icon?: keyof typeof Ionicons.glyphMap;
   hint?: string;
+  onPress: () => void;
 };
 
-export function MetricCard({ label, value, icon, hint }: MetricCardProps) {
+export function MetricCard({ label, value, icon, hint, onPress }: MetricCardProps) {
   const { colors } = useTheme();
   const responsive = useResponsiveMetrics();
 
   return (
-    <View
+    <PressableScale
+      accessibilityRole="link"
+      onPress={onPress}
       style={[
         styles.metricCard,
         {
@@ -84,7 +87,7 @@ export function MetricCard({ label, value, icon, hint }: MetricCardProps) {
         {value}
       </Text>
       {hint ? <Text style={[styles.metricHint, { color: colors.textSecondary }] as any}>{hint}</Text> : null}
-    </View>
+    </PressableScale>
   );
 }
 

@@ -894,7 +894,10 @@
       "openCustomize": "Personalizar",
       "openTransactions": "{{label}}: {{amount}}. Abrir as transações deste mês",
       "loadFailed": "Não foi possível carregar os seus gastos.",
-      "retry": "Tentar novamente"
+      "retry": "Tentar novamente",
+      "sectionLoadFailed": "Não foi possível carregar esta secção.",
+      "refresh": "Atualizar",
+      "updated": "Atualizado: {{time}}"
     }
   },
   "accounts": {

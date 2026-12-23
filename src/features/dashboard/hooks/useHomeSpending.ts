@@ -132,7 +132,11 @@ export function useHomeSpending(config: HomeConfig): {
   // The sources land one by one after a change. Only a complete set is used, so
   // the numbers never mix two moments, nor belong to another household or day.
   const [held, setHeld] = useState(complete);
-  if (complete && complete !== held) setHeld(complete);
+  if (complete && complete !== held) {
+    setHeld(complete);
+    // a page left open overnight gets no focus event: any refresh moves it to the new day
+    setToday(getLocalCalendarDate());
+  }
   const sources = !isError && held?.householdId === householdId && held.today === today ? held : null;
 
   const data = useMemo((): HomeSpending | null => {
