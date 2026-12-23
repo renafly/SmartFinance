@@ -841,7 +841,34 @@
     "account": "Account",
     "viewAllAccounts": "View all accounts",
     "home": {
-      "saveFailed": "Could not save. Your previous choice is back."
+      "saveFailed": "Could not save. Your previous choice is back.",
+      "settingsUnavailable": "Your settings could not be loaded, so they can't be changed right now.",
+      "customize": {
+        "title": "Customize Home",
+        "sections": "Sections",
+        "card": "What the spending card shows",
+        "counting": "What counts as free to spend",
+        "accounts": "Accounts to count",
+        "show": "Show {{name}}",
+        "moveUp": "Move {{name}} up",
+        "moveDown": "Move {{name}} down",
+        "showMainNumber": "Main number",
+        "showDailyAmount": "Safe to spend a day",
+        "showTimeline": "Daily chart and upcoming",
+        "countBills": "Upcoming bills",
+        "countPlannedMoves": "Planned savings",
+        "countExpectedIncome": "Expected income",
+        "section": {
+          "spend": "Spending",
+          "wealth": "Total wealth",
+          "needs": "Needs you",
+          "budgets": "Budgets",
+          "transfers": "Transfers",
+          "latest": "Latest",
+          "invest": "Investments",
+          "goals": "Goals"
+        }
+      }
     }
   },
   "accounts": {

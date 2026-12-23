@@ -841,7 +841,34 @@
     "account": "Conta",
     "viewAllAccounts": "Ver todas as contas",
     "home": {
-      "saveFailed": "Não foi possível guardar. A sua escolha anterior foi reposta."
+      "saveFailed": "Não foi possível guardar. A sua escolha anterior foi reposta.",
+      "settingsUnavailable": "Não foi possível carregar as suas definições, por isso não podem ser alteradas neste momento.",
+      "customize": {
+        "title": "Personalizar o Início",
+        "sections": "Secções",
+        "card": "O que mostra o cartão de despesas",
+        "counting": "O que conta como disponível para gastar",
+        "accounts": "Contas a contar",
+        "show": "Mostrar {{name}}",
+        "moveUp": "Mover {{name}} para cima",
+        "moveDown": "Mover {{name}} para baixo",
+        "showMainNumber": "Número principal",
+        "showDailyAmount": "Quanto pode gastar por dia",
+        "showTimeline": "Gráfico diário e próximos movimentos",
+        "countBills": "Contas a pagar",
+        "countPlannedMoves": "Poupanças planeadas",
+        "countExpectedIncome": "Rendimento previsto",
+        "section": {
+          "spend": "Despesas",
+          "wealth": "Património total",
+          "needs": "Precisa de si",
+          "budgets": "Orçamentos",
+          "transfers": "Transferências",
+          "latest": "Mais recentes",
+          "invest": "Investimentos",
+          "goals": "Objetivos"
+        }
+      }
     }
   },
   "accounts": {
