@@ -4,7 +4,7 @@ import { router } from 'expo-router';
 
 import HomeScreen from '@/app/(protected)/(tabs)/index';
 import '@/config/i18n';
-import { invalidateHouseholdData } from '@/lib/query-invalidation';
+import { refetchHouseholdData } from '@/lib/query-invalidation';
 import { ThemeProvider } from '@/theme/ThemeProvider';
 
 import { DEFAULT_HOME_CONFIG, HOME_SECTIONS, type HomeConfig } from './home-config';
@@ -24,7 +24,7 @@ const failed = { ...loaded(undefined, 0), isError: true };
 
 const mockSave = jest.fn();
 let mockHouseholdId: string | null;
-let mockSettings: { config: HomeConfig; canEdit: boolean; isPending: boolean };
+let mockSettings: { config: HomeConfig; canEdit: boolean; isPending: boolean; isPaused: boolean };
 let mockSpending: { data: null; isError: boolean; updatedAt: number | null; retry: jest.Mock };
 let mockAccountsQuery: ReturnType<typeof loaded>;
 let mockCaptures: ReturnType<typeof loaded>;
@@ -35,7 +35,7 @@ const mockMovements = jest.fn((..._args: unknown[]) => mockLatest);
 jest.mock('react-native-safe-area-context', () => jest.requireActual('react-native-safe-area-context/jest/mock').default);
 jest.mock('@expo/vector-icons', () => ({ Ionicons: () => null }));
 jest.mock('expo-router', () => ({ router: { push: jest.fn() }, usePathname: () => '/' }));
-jest.mock('@/lib/query-invalidation', () => ({ invalidateHouseholdData: jest.fn() }));
+jest.mock('@/lib/query-invalidation', () => ({ refetchHouseholdData: jest.fn() }));
 jest.mock('@/providers/AuthProvider', () => ({
   useAuth: () => ({ householdId: mockHouseholdId, profile: { id: 'p1', full_name: 'Ana' }, isLoading: false, sessionError: false }),
 }));
@@ -93,7 +93,7 @@ describe('Home', () => {
   beforeEach(() => {
     jest.useFakeTimers({ now: at(10, 0), doNotFake: ['setTimeout', 'clearTimeout', 'setImmediate', 'clearImmediate', 'queueMicrotask', 'nextTick'] });
     mockHouseholdId = 'h1';
-    mockSettings = { config: DEFAULT_HOME_CONFIG, canEdit: true, isPending: false };
+    mockSettings = { config: DEFAULT_HOME_CONFIG, canEdit: true, isPending: false, isPaused: false };
     mockSpending = { data: null, isError: true, updatedAt: null, retry: jest.fn() };
     mockAccountsQuery = loaded([{ id: 'a1' }]);
     mockCaptures = loaded([{}, {}]);
@@ -125,7 +125,7 @@ describe('Home', () => {
 
   it('refreshes everything and says when it was updated', async () => {
     let finish!: () => void;
-    jest.mocked(invalidateHouseholdData).mockReturnValue(new Promise<void>((done) => (finish = done)));
+    jest.mocked(refetchHouseholdData).mockImplementation(() => new Promise<void>((done) => (finish = done)));
     mockSpending = { ...mockSpending, isError: false, updatedAt: at(9, 41) };
     await render(tree());
     expect(screen.getByText(/Updated 09:41$/)).toBeTruthy();
@@ -133,10 +133,15 @@ describe('Home', () => {
     await fireEvent.press(button('Refresh'));
     expect(button('Refresh')).toBeDisabled();
     await fireEvent.press(button('Refresh'));
-    expect(invalidateHouseholdData).toHaveBeenCalledTimes(1);
+    expect(refetchHouseholdData).toHaveBeenCalledTimes(1);
 
     await act(async () => finish());
     expect(button('Refresh')).toBeEnabled();
+
+    const [pull] = screen.container.queryAll((node) => node.type === 'RCTRefreshControl');
+    await fireEvent(pull, 'refresh');
+    expect(refetchHouseholdData).toHaveBeenCalledTimes(2);
+    expect(button('Refresh')).toBeDisabled();
   });
 
   it('says the time of the oldest section shown, with its day when that is not today', async () => {
@@ -152,6 +157,19 @@ describe('Home', () => {
     mockOther = loaded([], at(9, 45) - 24 * 60 * 60 * 1000);
     await rerender(tree());
     expect(screen.getByText(/Updated 22 Dec, 09:45$/)).toBeTruthy();
+  });
+
+  it('leaves a spending card with nothing to show out of the time', async () => {
+    withConfig({ showMainNumber: false, showDailyAmount: false, showTimeline: false });
+    await render(tree());
+    expect(screen.getByText(/Updated 09:45$/)).toBeTruthy();
+  });
+
+  it('shows the defaults when the settings cannot be asked for offline', async () => {
+    mockSettings = { ...mockSettings, canEdit: false, isPending: true, isPaused: true };
+    await render(tree());
+    expect(sections()).toHaveLength(4);
+    expect(button('Customize')).toBeDisabled();
   });
 
   it('leaves the time out when a section shown did not load', async () => {
@@ -180,7 +198,7 @@ describe('Home', () => {
     expect(screen.getByText('Could not load this section.')).toBeTruthy();
 
     await fireEvent.press(screen.getAllByRole('button', { name: 'Try again' })[1]);
-    expect(invalidateHouseholdData).toHaveBeenCalledTimes(1);
+    expect(refetchHouseholdData).toHaveBeenCalledTimes(1);
   });
 
   it('waits for the settings once, then stays while they are loaded again', async () => {

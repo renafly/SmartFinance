@@ -27,7 +27,7 @@ import { FirstRunCard } from '@/features/onboarding/first-run-card';
 import { useTransactionMovementsInfinite } from '@/features/transactions/hooks/useTransactions';
 import { resolveMovementKind } from '@/features/transactions/utils/transaction-amount';
 import { getLocalCalendarDate } from '@/features/transactions/utils/transaction-create-form';
-import { invalidateHouseholdData } from '@/lib/query-invalidation';
+import { refetchHouseholdData } from '@/lib/query-invalidation';
 import { useAuth } from '@/providers/AuthProvider';
 import { displayCurrency } from '@/shared/lib/mask-currency';
 import { usePrivacyStore } from '@/stores/privacyStore';
@@ -79,8 +79,9 @@ export default function DashboardScreen() {
   const [customizeOpen, setCustomizeOpen] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
   // Settings that failed to load are pending again on each refresh; only the first load covers the page.
+  // Offline the request waits for a connection, and the defaults will do.
   const [settingsSettled, setSettingsSettled] = useState(false);
-  if (!settingsSettled && !settings.isPending) setSettingsSettled(true);
+  if (!settingsSettled && (!settings.isPending || settings.isPaused)) setSettingsSettled(true);
 
   const households = householdsQuery.data ?? [];
   const currentHousehold = households.find((item: any) => item.id === householdId);
@@ -105,7 +106,7 @@ export default function DashboardScreen() {
   async function refresh() {
     if (refreshing) return;
     setRefreshing(true);
-    await invalidateHouseholdData(queryClient);
+    await refetchHouseholdData(queryClient);
     setRefreshing(false);
   }
 
@@ -126,7 +127,10 @@ export default function DashboardScreen() {
 
   // The oldest data on screen, so the time is never newer than a number shown.
   // Left out until every visible section has loaded.
-  const times = visible.map((section) => states[section].updatedAt);
+  const spendingIsEmpty = !config.showMainNumber && !config.showDailyAmount && !config.showTimeline;
+  const times = visible
+    .filter((section) => section !== 'spend' || !spendingIsEmpty)
+    .map((section) => states[section].updatedAt);
   const updatedAt = times.length > 0 && !times.includes(null) ? new Date(Math.min(...(times as number[]))) : null;
   const updated =
     updatedAt &&

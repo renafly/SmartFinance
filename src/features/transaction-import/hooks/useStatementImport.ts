@@ -209,12 +209,12 @@ export function useStatementImport({ householdId, userId }: { householdId: strin
       }
       return { batchId, imported, bankDescriptionsFailed };
     },
-    onSuccess: () => void invalidateHouseholdData(queryClient),
+    onSuccess: () => invalidateHouseholdData(queryClient),
   });
 
   const undoMutation = useMutation({
     mutationFn: async (batchId: string) => unwrap(await transactionImportRepository.rollbackBatch(batchId)),
-    onSuccess: () => void invalidateHouseholdData(queryClient),
+    onSuccess: () => invalidateHouseholdData(queryClient),
   });
 
   return {

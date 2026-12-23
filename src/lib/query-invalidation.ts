@@ -46,10 +46,14 @@ const HOUSEHOLD_QUERY_KEYS = [
   ["dashboard-home-config"],
 ] as const;
 
-/** Resolves when the queries on screen have refetched. A mutation's onSuccess
- * must not return it, or the mutation would stay pending until then. */
-export async function invalidateHouseholdData(queryClient: QueryClient): Promise<void> {
+/** Resolves when the queries on screen have refetched, also when some fail. */
+export async function refetchHouseholdData(queryClient: QueryClient): Promise<void> {
   await Promise.all(
     HOUSEHOLD_QUERY_KEYS.map((queryKey) => queryClient.invalidateQueries({ queryKey: [...queryKey] })),
   );
+}
+
+/** For mutations: returns nothing, so none of them waits for the refetches. */
+export function invalidateHouseholdData(queryClient: QueryClient): void {
+  void refetchHouseholdData(queryClient);
 }

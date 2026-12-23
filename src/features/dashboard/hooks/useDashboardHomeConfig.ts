@@ -52,6 +52,8 @@ export function useDashboardHomeConfig() {
     config: pending ?? query.data ?? DEFAULT_HOME_CONFIG,
     canEdit,
     isPending: query.isPending,
+    /** Waiting for a connection. */
+    isPaused: query.isPaused,
     save(next: HomeConfig) {
       if (canEdit) mutation.mutate(next);
     },

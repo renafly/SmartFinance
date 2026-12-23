@@ -6,6 +6,6 @@ export function useUpdateCompletedTransfer() {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: transactionsService.updateCompletedTransfer,
-    onSuccess: () => void invalidateHouseholdData(queryClient),
+    onSuccess: () => invalidateHouseholdData(queryClient),
   });
 }
