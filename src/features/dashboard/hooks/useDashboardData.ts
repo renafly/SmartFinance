@@ -26,13 +26,12 @@ export function useDashboardData() {
   const { t } = useTranslation('common');
   const { householdId } = useAuth();
   const membersQuery = useHouseholdMemberDetails();
-  const currentMonthBounds = useMemo(() => {
-    const now = new Date();
-    return {
-      start: getLocalCalendarDate(new Date(now.getFullYear(), now.getMonth(), 1)),
-      end: getLocalCalendarDate(new Date(now.getFullYear(), now.getMonth() + 1, 0)),
-    };
-  }, []);
+  // Not memoized: a page left open into a new month moves to it on the next render.
+  const now = new Date();
+  const currentMonthBounds = {
+    start: getLocalCalendarDate(new Date(now.getFullYear(), now.getMonth(), 1)),
+    end: getLocalCalendarDate(new Date(now.getFullYear(), now.getMonth() + 1, 0)),
+  };
 
   const accountsQuery = useQuery({
     queryKey: ['dashboard', 'accounts', householdId],
@@ -215,7 +214,6 @@ export function useDashboardData() {
     accountsQuery,
     categories,
     categoriesQuery,
-    currentMonthBounds,
     dashboardEligibleAccounts,
     dashboardNetworkConfigQuery,
     expandedMonthlyTransactions,

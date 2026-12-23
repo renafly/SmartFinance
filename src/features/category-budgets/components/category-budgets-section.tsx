@@ -12,18 +12,11 @@ import { typography } from '@/theme/typography';
 import { radius } from '@/theme/radius';
 import { spacing } from '@/theme/spacing';
 import { usePlannedItemMatches, usePlannedItems, usePlannedItemsPreview } from '@/features/planned-items/hooks';
-import { useAllTransactions } from '@/features/transactions/hooks/useTransactions';
-import { useHouseholdEffectiveAmounts } from '@/features/transactions/hooks/useTransactionReimbursements';
-import { useTransactionAllocationsForTransactions } from '@/features/transactions/hooks/useTransactionAllocations';
-import { useHouseholdLinks } from '@/features/replenishments/hooks/useReplenishmentLinks';
-import { getLinkedTransferGroupIds } from '@/features/replenishments/linked-transfer-groups';
 import { useToast } from '@/providers/ToastProvider';
-import { useAuth } from '@/providers/AuthProvider';
-import { getLocalCalendarDate } from '@/features/transactions/utils/transaction-create-form';
 
+import { useBudgetTransactions } from '../hooks/useBudgetTransactions';
 import { useCategoryBudgets, useDeleteCategoryBudget } from '../hooks/useCategoryBudgets';
 import { buildCategoryBudgetViewModel, type CategoryBudgetAccountLike } from '../services/category-budget-view-model';
-import { type PotAllocationLike } from '../services/pot-exclusion';
 import { CategoryBudgetRow } from './category-budget-row';
 import { DeleteCategoryBudgetDialog } from './delete-category-budget-dialog';
 
@@ -42,14 +35,6 @@ export type CategoryBudgetsSectionProps = {
   /** True while the household's accounts are still loading -- only bank-account money counts (see pot-exclusion.ts), so totals wait for the account types instead of briefly showing zero. */
   accountsLoading?: boolean;
 };
-
-/** First/last calendar date of `month` ("YYYY-MM"), same local-date convention categoryBrowserPeriodRange (category-browser-data.ts) uses for its own period totals -- kept consistent with that existing feature rather than inventing a second month-bounds convention. */
-function monthDateRange(month: string): { from: string; to: string } {
-  const [year, monthNumber] = month.split('-').map(Number);
-  const from = getLocalCalendarDate(new Date(year, (monthNumber ?? 1) - 1, 1));
-  const to = getLocalCalendarDate(new Date(year, monthNumber ?? 1, 0));
-  return { from, to };
-}
 
 // householdId/createdBy are NOT props here -- useCategoryBudgets and
 // useSetCategoryBudget both pull them from useAuth() internally (same
@@ -78,59 +63,8 @@ export function CategoryBudgetsSection({ month, categories, accounts, onEditLimi
     }
   }
 
-  const { from, to } = useMemo(() => monthDateRange(month), [month]);
-  // useAllTransactions (not useTransactions) -- pages through every row
-  // rather than truncating at PostgREST's default page size, same reason
-  // categories.tsx's own category-browser totals use it (see
-  // categoryBrowserPeriodRange): a budget figure the user relies on must
-  // never silently under-count a high-volume month.
-  const transactionsQuery = useAllTransactions({ from, to });
-  // Spent-so-far is net of reimbursements, the same basis as Monthly Budget
-  // (monthly_summary / monthly_category_spending). Only transactions that
-  // actually have a reimbursement are in this map.
-  const { householdId } = useAuth();
-  const replenishmentLinksQuery = useHouseholdLinks(householdId);
-  const linkedTransferGroupIds = useMemo(
-    () => replenishmentLinksQuery.data
-      ? getLinkedTransferGroupIds(replenishmentLinksQuery.data.links, replenishmentLinksQuery.data.transactions)
-      : new Set<string>(),
-    [replenishmentLinksQuery.data],
-  );
-  const effectiveAmountsQuery = useHouseholdEffectiveAmounts(householdId);
-  const effectiveAmountById = useMemo(
-    () =>
-      new Map(
-        (effectiveAmountsQuery.data ?? [])
-          .filter((row) => row.transaction_id)
-          .map((row) => [row.transaction_id as string, Number(row.effective_amount ?? 0)]),
-      ),
-    [effectiveAmountsQuery.data],
-  );
   const budgetsQuery = useCategoryBudgets(month);
 
-  // Only bank-account money counts (see pot-exclusion.ts). Split expenses
-  // need their funding breakdown so only the bank-funded slices count.
-  const splitExpenseIds = useMemo(
-    () => (transactionsQuery.data ?? []).filter((transaction) => transaction.type === 'expense' && transaction.is_split).map((transaction) => transaction.id),
-    [transactionsQuery.data],
-  );
-  const allocationsQuery = useTransactionAllocationsForTransactions(splitExpenseIds);
-  const allocationsByTransactionId = useMemo(() => {
-    const map = new Map<string, PotAllocationLike[]>();
-    for (const row of allocationsQuery.data ?? []) {
-      const list = map.get(row.transaction_id) ?? [];
-      list.push({
-        sourceType: row.source_type === 'pot' ? 'pot' : 'account',
-        accountId: row.account_id,
-        potId: row.pot_id,
-        amount: Number(row.amount ?? 0),
-      });
-      map.set(row.transaction_id, list);
-    }
-    return map;
-  }, [allocationsQuery.data]);
-  const potInputsLoading = accountsLoading || allocationsQuery.isLoading;
-  const transferLinksReady = !replenishmentLinksQuery.isFetching && !replenishmentLinksQuery.isError;
   const previewQuery = usePlannedItemsPreview(month);
   const itemsQuery = usePlannedItems();
 
@@ -168,35 +102,9 @@ export function CategoryBudgetsSection({ month, categories, accounts, onEditLimi
     return map;
   }, [matchByOccurrenceId]);
 
-  const transactions = useMemo(
-    () =>
-      (transactionsQuery.data ?? []).map((transaction) => {
-        // A transaction this app generated directly (confirm_planned_item_
-        // occurrence/confirm_planned_item_month) carries its own occurrence
-        // id; one linked afterward to a pre-existing transaction only shows
-        // up in the matches lookup instead. A transaction is never both.
-        const linkedOccurrenceId = transaction.planned_item_occurrence_id ?? matchedOccurrenceIdByTransactionId.get(transaction.id) ?? null;
-        return {
-          id: transaction.id,
-          type: transaction.type,
-          amount:
-            transaction.type === 'expense'
-              ? (effectiveAmountById.get(transaction.id) ?? transaction.amount)
-              : transaction.amount,
-          accountId: transaction.account_id,
-          title: transaction.title,
-          transactionDate: transaction.transaction_date,
-          accountName: transaction.account?.name ?? '',
-          categoryId: transaction.category_id,
-          transferGroupId: transaction.transfer_group_id,
-          linkedOccurrenceId,
-          isAutoCreatedTransaction: !!transaction.planned_item_occurrence_id,
-          potId: transaction.pot_id ?? null,
-          allocations: allocationsByTransactionId.get(transaction.id) ?? null,
-        };
-      }),
-    [transactionsQuery.data, matchedOccurrenceIdByTransactionId, effectiveAmountById, allocationsByTransactionId],
-  );
+  const budgetTransactions = useBudgetTransactions(month, matchedOccurrenceIdByTransactionId);
+  const { transactions, linkedTransferGroupIds } = budgetTransactions;
+  const inputsReady = !accountsLoading && !budgetTransactions.isLoading && !budgetTransactions.isError;
 
   const viewModelCategories = useMemo(
     () => categories.map((category) => ({ id: category.id, name: category.name, parentId: category.parent_id ?? null })),
@@ -205,7 +113,7 @@ export function CategoryBudgetsSection({ month, categories, accounts, onEditLimi
 
   const viewModel = useMemo(
     () =>
-      previewQuery.data && !potInputsLoading && transferLinksReady
+      previewQuery.data && inputsReady
         ? buildCategoryBudgetViewModel({
             month,
             categories: viewModelCategories,
@@ -217,17 +125,17 @@ export function CategoryBudgetsSection({ month, categories, accounts, onEditLimi
             linkedTransferGroupIds,
           })
         : null,
-    [month, viewModelCategories, budgetsQuery.data, transactions, accounts, previewQuery.data, plannedItemNameById, linkedTransferGroupIds, potInputsLoading, transferLinksReady],
+    [month, viewModelCategories, budgetsQuery.data, transactions, accounts, previewQuery.data, plannedItemNameById, linkedTransferGroupIds, inputsReady],
   );
 
   const entries = viewModel?.entries ?? [];
-  const isLoading = !viewModel && !replenishmentLinksQuery.isError;
+  const isLoading = !viewModel && !budgetTransactions.isError;
 
   return (
     <Section title={t('budget.categoryBudgets.title')} subtitle={t('budget.categoryBudgets.subtitle')} collapsible defaultCollapsed={false}>
       {isLoading ? (
         <SkeletonRows count={2} rowHeight={120} />
-      ) : replenishmentLinksQuery.isError ? (
+      ) : budgetTransactions.isError ? (
         <Text accessibilityRole="alert" style={{ color: colors.destructive }}>
           {t('budget.categoryBudgets.replenishmentLinksUnavailable')}
         </Text>
