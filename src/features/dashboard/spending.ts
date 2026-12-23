@@ -2,6 +2,9 @@ import type { CategoryBudgetEntry } from '@/features/category-budgets/services/c
 import { fromCents, toCents } from '@/features/transactions/utils/transaction-allocations';
 import { getLocalCalendarDate, parseLocalCalendarDate } from '@/features/transactions/utils/transaction-create-form';
 
+import type { FreeToSpend } from './free-to-spend';
+import type { DashboardAccount } from './types';
+
 export type SpendingRow = { id: string; type: 'income' | 'expense'; amount: number; date: string; transferGroupId: string | null };
 export type SpendingDay = { date: string; amount: number; unusual: boolean };
 export type Spending = {
@@ -14,6 +17,13 @@ export type Spending = {
   lastMonthToDate: number;
 };
 export type BudgetPace = { left: number; ahead: number /* negative when behind */ };
+export type HomeSpending = {
+  free: FreeToSpend;
+  spending: Spending;
+  pace: BudgetPace | null;
+  everydayAccounts: DashboardAccount[];
+  hasCountedAccounts: boolean;
+};
 
 export function buildSpending(rows: SpendingRow[], effectiveAmountById: ReadonlyMap<string, number>, today: string): Spending {
   const centsByDate = new Map<string, number>();
@@ -55,18 +65,17 @@ export function buildSpending(rows: SpendingRow[], effectiveAmountById: Readonly
 }
 
 export function buildBudgetPace(
-  entries: Pick<CategoryBudgetEntry, 'categoryId' | 'parentId' | 'budgetAmount' | 'actualSpent'>[],
+  entries: Pick<CategoryBudgetEntry, 'categoryId' | 'mainCategoryId' | 'budgetAmount' | 'actualSpent'>[],
   today: string,
 ): BudgetPace | null {
   if (entries.length === 0) return null;
 
-  // a budgeted parent's figures already include its children
-  // shortcut: looks one level up, like the two levels the app shows; pass mainCategoryId if deeper categories get budgets
+  // only a main category's figures include other categories, and they include every level below it
   const budgeted = new Set(entries.map((entry) => entry.categoryId));
   let limitCents = 0;
   let spentCents = 0;
   for (const entry of entries) {
-    if (entry.parentId && budgeted.has(entry.parentId)) continue;
+    if (entry.mainCategoryId !== entry.categoryId && budgeted.has(entry.mainCategoryId)) continue;
     limitCents += toCents(entry.budgetAmount);
     spentCents += toCents(entry.actualSpent);
   }

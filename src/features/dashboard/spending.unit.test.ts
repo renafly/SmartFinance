@@ -12,9 +12,9 @@ const row = (date: string, amount: number, extra: Partial<SpendingRow> = {}): Sp
 const build = (rows: SpendingRow[], today = '2026-12-23', effective = new Map<string, number>()) =>
   buildSpending(rows, effective, today);
 
-const budget = (categoryId: string, budgetAmount: number, actualSpent: number, parentId: string | null = null) => ({
+const budget = (categoryId: string, budgetAmount: number, actualSpent: number, mainCategoryId = categoryId) => ({
   categoryId,
-  parentId,
+  mainCategoryId,
   budgetAmount,
   actualSpent,
 });
@@ -98,7 +98,15 @@ describe('buildBudgetPace', () => {
     expect(buildBudgetPace(entries, '2026-12-23')?.left).toBe(100);
   });
 
-  it('counts a subcategory whose parent has no budget', () => {
-    expect(buildBudgetPace([budget('out', 100, 80, 'food')], '2026-12-23')?.left).toBe(20);
+  it('does not count a third level twice under a budgeted main category', () => {
+    // food > out (no budget) > coffee
+    const entries = [budget('food', 400, 300), budget('coffee', 50, 30, 'food')];
+    expect(buildBudgetPace(entries, '2026-12-23')?.left).toBe(100);
+  });
+
+  it('counts both lower levels when the main category has no budget', () => {
+    // food (no budget) > out > coffee: out's figures do not include coffee
+    const entries = [budget('out', 100, 80, 'food'), budget('coffee', 50, 30, 'food')];
+    expect(buildBudgetPace(entries, '2026-12-23')?.left).toBe(40);
   });
 });
