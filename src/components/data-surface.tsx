@@ -213,7 +213,7 @@ export function Table({ columns, children, borderless }: TableProps) {
         ] as any}
       >
         {!responsive.isPhone ? (
-          <View style={[styles.tableHeader, { backgroundColor: borderless ? 'transparent' : colors.surfaceMuted, borderColor: colors.border }] as any}>
+          <View style={[styles.tableHeader, { gap: responsive.tableCellGap, backgroundColor: borderless ? 'transparent' : colors.surfaceMuted, borderColor: colors.border }] as any}>
             {columns.map((column, index) => (
               <Text
                 key={`${column.label}-${index}`}

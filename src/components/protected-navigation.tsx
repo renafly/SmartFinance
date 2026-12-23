@@ -1,5 +1,5 @@
 import { Ionicons } from "@expo/vector-icons";
-import { router, Stack, usePathname } from "expo-router";
+import { Link, router, Stack, usePathname } from "expo-router";
 import { Tabs } from "expo-router/tabs";
 import { useTranslation } from "react-i18next";
 import { Platform, Pressable, ScrollView, StyleSheet, Text, View, type ColorValue } from "react-native";
@@ -109,47 +109,114 @@ function useHeaderOptions() {
   };
 }
 
+type MainPlace = { name: string; label: string; href: string; icon: IconName };
+
+function useMainPlaces(): MainPlace[] {
+  const { t } = useTranslation("common");
+  return [
+    { name: "index", label: t("drawer.dashboard"), href: "/(protected)/(tabs)", icon: "home-outline" },
+    { name: "transactions", label: t("drawer.transactions"), href: "/(protected)/(tabs)/transactions", icon: "receipt-outline" },
+    { name: "new", label: t("transactions.addTransaction"), href: "/(protected)/add", icon: "add-circle" },
+    { name: "accounts", label: t("drawer.accounts"), href: "/(protected)/(tabs)/accounts", icon: "wallet-outline" },
+    { name: "budget", label: t("drawer.monthlyBudget"), href: "/(protected)/(tabs)/budget", icon: "calculator-outline" },
+  ];
+}
+
+function useHasSidebar() {
+  const { isDesktop } = useResponsiveMetrics();
+  return Platform.OS === "web" && isDesktop;
+}
+
+/** Desktop web: sits beside the whole stack, so pushed screens keep it too. */
+export function MainSidebar() {
+  const { colors } = useTheme();
+  const { size } = useResponsiveMetrics();
+  const pathname = usePathname();
+  const places = useMainPlaces();
+  const isCurrent = (name: string) => name !== "new" && pathname === (name === "index" ? "/" : `/${name}`);
+  const onTab = places.some(({ name }) => isCurrent(name));
+
+  return (
+    <View
+      role="navigation"
+      style={[
+        styles.sidebar,
+        { width: size === "xl" ? 360 : 240, backgroundColor: colors.background, borderColor: colors.border },
+      ]}
+    >
+      {places.map(({ name, label, href, icon }) => {
+        const active = isCurrent(name);
+        const color = active ? colors.text : colors.textSecondary;
+        return (
+          // From a pushed screen, dismissTo returns to the open tabs instead of stacking a second
+          // copy of them. Between tabs it does nothing, so those use a plain link.
+          <Link key={name} href={href as any} dismissTo={name !== "new" && !onTab} asChild>
+            <Pressable
+              {...({ "aria-current": active ? "page" : undefined } as object)}
+              style={StyleSheet.flatten([styles.sidebarItem, active && { backgroundColor: colors.surfaceMuted }])}
+            >
+              <Ionicons name={icon} size={24} color={color} />
+              <Text numberOfLines={1} style={[styles.sidebarLabel, { color }]}>
+                {label}
+              </Text>
+            </Pressable>
+          </Link>
+        );
+      })}
+    </View>
+  );
+}
+
 /** Screens pushed over the tabs. Every route in (protected) not in (tabs) lands here. */
 export function ProtectedStackLayout() {
   const { t } = useTranslation("common");
   const { colors } = useTheme();
   const headerOptions = useHeaderOptions();
+  const sidebar = useHasSidebar();
 
   return (
-    <View style={styles.root}>
-      <Stack
-        screenOptions={{
-          ...headerOptions,
-          headerRight: () => <SectionGuideButton />,
-          contentStyle: { backgroundColor: colors.background },
-        }}
-      >
-        <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
-        <Stack.Screen name="menu" options={{ title: t("drawer.menu") }} />
-        <Stack.Screen name="add" options={{ presentation: "modal", headerShown: false }} />
-        <Stack.Screen name="transfers" options={{ title: t("drawer.transfers") }} />
-        <Stack.Screen name="replenishments" options={{ title: t("drawer.replenishments") }} />
-        <Stack.Screen name="replenishment-flow" options={{ title: t("replenishments.flow.title") }} />
-        <Stack.Screen name="category-budgets" options={{ title: t("drawer.categoryBudgets") }} />
-        <Stack.Screen name="tags" options={{ title: t("drawer.tags") }} />
-        <Stack.Screen name="notes" options={{ title: t("drawer.notes") }} />
-        <Stack.Screen name="savings" options={{ title: t("drawer.savings") }} />
-        <Stack.Screen name="categories" options={{ title: t("drawer.categories") }} />
-        <Stack.Screen name="members" options={{ title: t("drawer.members") }} />
-        <Stack.Screen name="feedback" options={{ title: t("drawer.feedback") }} />
-        <Stack.Screen name="admin-feedback" options={{ title: t("drawer.adminFeedback") }} />
-        <Stack.Screen name="notification-inbox" options={{ title: t("notificationInbox.title") }} />
-        <Stack.Screen
-          name="import-statement"
-          options={{
-            title: t("statementImport.title"),
-            headerLeft: () => <BackButton fallback="/(protected)/(tabs)/transactions" />,
-          }}
-        />
-        <Stack.Screen name="diagnostics" options={{ title: t("drawer.diagnostics") }} />
-        <Stack.Screen name="settings" options={{ title: t("drawer.settings") }} />
-      </Stack>
-      <BugReportFab />
+    <View style={styles.shell}>
+      {sidebar ? <MainSidebar /> : null}
+      <View style={styles.root}>
+        <Stack
+          screenOptions={({ route }) => ({
+            ...headerOptions,
+            headerRight: () => (
+              <View style={styles.headerActions}>
+                <SectionGuideButton />
+                {route.name === "menu" ? null : <MenuAvatarButton />}
+              </View>
+            ),
+            contentStyle: { backgroundColor: colors.background },
+          })}
+        >
+          <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
+          <Stack.Screen name="menu" options={{ title: t("drawer.menu") }} />
+          <Stack.Screen name="add" options={{ presentation: "modal", headerShown: false }} />
+          <Stack.Screen name="transfers" options={{ title: t("drawer.transfers") }} />
+          <Stack.Screen name="replenishments" options={{ title: t("drawer.replenishments") }} />
+          <Stack.Screen name="replenishment-flow" options={{ title: t("replenishments.flow.title") }} />
+          <Stack.Screen name="category-budgets" options={{ title: t("drawer.categoryBudgets") }} />
+          <Stack.Screen name="tags" options={{ title: t("drawer.tags") }} />
+          <Stack.Screen name="notes" options={{ title: t("drawer.notes") }} />
+          <Stack.Screen name="savings" options={{ title: t("drawer.savings") }} />
+          <Stack.Screen name="categories" options={{ title: t("drawer.categories") }} />
+          <Stack.Screen name="members" options={{ title: t("drawer.members") }} />
+          <Stack.Screen name="feedback" options={{ title: t("drawer.feedback") }} />
+          <Stack.Screen name="admin-feedback" options={{ title: t("drawer.adminFeedback") }} />
+          <Stack.Screen name="notification-inbox" options={{ title: t("notificationInbox.title") }} />
+          <Stack.Screen
+            name="import-statement"
+            options={{
+              title: t("statementImport.title"),
+              headerLeft: () => <BackButton fallback="/(protected)/(tabs)/transactions" />,
+            }}
+          />
+          <Stack.Screen name="diagnostics" options={{ title: t("drawer.diagnostics") }} />
+          <Stack.Screen name="settings" options={{ title: t("drawer.settings") }} />
+        </Stack>
+        <BugReportFab />
+      </View>
     </View>
   );
 }
@@ -159,16 +226,16 @@ function tabIcon(name: IconName) {
   return TabIcon;
 }
 
-/** The four main places. A bottom bar on phones and tablets; a left sidebar on desktop web. */
+/** The four main places. A bottom bar on phones and tablets; desktop web uses MainSidebar instead. */
 export function ProtectedTabsLayout() {
-  const { t } = useTranslation("common");
   const { colors } = useTheme();
-  const responsive = useResponsiveMetrics();
   const headerOptions = useHeaderOptions();
-  const sidebar = Platform.OS === "web" && responsive.isDesktop;
+  const sidebar = useHasSidebar();
+  const places = useMainPlaces();
 
   return (
     <Tabs
+      tabBar={sidebar ? () => null : undefined}
       screenOptions={{
         ...headerOptions,
         headerRight: () => (
@@ -177,31 +244,29 @@ export function ProtectedTabsLayout() {
             <MenuAvatarButton />
           </View>
         ),
-        tabBarPosition: sidebar ? "left" : "bottom",
-        tabBarVariant: sidebar ? "material" : "uikit",
         tabBarActiveTintColor: colors.text,
         tabBarInactiveTintColor: colors.textSecondary,
         tabBarStyle: { backgroundColor: colors.background, borderColor: colors.border },
         sceneStyle: { backgroundColor: colors.background },
       }}
     >
-      <Tabs.Screen name="index" options={{ title: t("drawer.dashboard"), tabBarIcon: tabIcon("home-outline") }} />
-      <Tabs.Screen name="transactions" options={{ title: t("drawer.transactions"), tabBarIcon: tabIcon("receipt-outline") }} />
-      <Tabs.Screen
-        name="new"
-        options={{
-          title: t("transactions.addTransaction"),
-          tabBarIcon: tabIcon("add-circle"),
-        }}
-        listeners={{
-          tabPress: (event) => {
-            event.preventDefault();
-            router.push("/(protected)/add" as any);
-          },
-        }}
-      />
-      <Tabs.Screen name="accounts" options={{ title: t("drawer.accounts"), tabBarIcon: tabIcon("wallet-outline") }} />
-      <Tabs.Screen name="budget" options={{ title: t("drawer.monthlyBudget"), tabBarIcon: tabIcon("calculator-outline") }} />
+      {places.map(({ name, label, icon }) => (
+        <Tabs.Screen
+          key={name}
+          name={name}
+          options={{ title: label, tabBarIcon: tabIcon(icon) }}
+          listeners={
+            name === "new"
+              ? {
+                  tabPress: (event) => {
+                    event.preventDefault();
+                    router.push("/(protected)/add" as any);
+                  },
+                }
+              : undefined
+          }
+        />
+      ))}
     </Tabs>
   );
 }
@@ -307,7 +372,18 @@ export function ProtectedMenu() {
 }
 
 const styles = StyleSheet.create({
-  root: { flex: 1 },
+  shell: { flex: 1, flexDirection: "row" },
+  root: { flex: 1, minWidth: 0 },
+  sidebar: { padding: spacing(3), borderRightWidth: StyleSheet.hairlineWidth },
+  sidebarItem: {
+    minHeight: 54,
+    paddingHorizontal: spacing(4),
+    borderRadius: radius.full,
+    flexDirection: "row",
+    alignItems: "center",
+    gap: spacing(3),
+  },
+  sidebarLabel: { ...textStyles.label, flex: 1 },
   headerActions: { flexDirection: "row", alignItems: "center", gap: spacing(1), marginRight: spacing(3) },
   headerIconButton: { width: 44, height: 44, alignItems: "center", justifyContent: "center" },
   avatarButton: {

@@ -6,6 +6,7 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { Badge } from '@/components/data-surface';
 import { translateCategoryName } from '@/features/categories/category-names';
 import { radius } from '@/theme/radius';
+import { useResponsiveMetrics } from '@/theme/responsive';
 import { spacing } from '@/theme/spacing';
 import { textStyles, typography } from '@/theme/typography';
 import { useTheme } from '@/theme/ThemeProvider';
@@ -15,12 +16,16 @@ import { movementAmountColor, movementIconBackground } from '../utils/transactio
 /** "Today" / "Yesterday" / "Mon 1 Dec" divider between date groups in the activity list. */
 export function TransactionDateHeading({ label, total }: { label: string; total?: ReactNode }) {
   const { colors } = useTheme();
+  const { isPhone, tableCellGap: gap } = useResponsiveMetrics();
+  // Keeps the total under the Amount column: 5.2 = the four columns before it, 2.1 = the two after (transactions.tsx).
+  const inColumn = total && !isPhone;
   return (
-    <View style={[styles.dateHeading, total ? styles.dateHeadingWithTotal : null]}>
-      <Text accessibilityRole="header" style={[styles.dateHeadingLabel, { color: colors.textSecondary }]}>
+    <View style={[styles.dateHeading, total ? styles.dateHeadingWithTotal : null, inColumn ? { gap } : null]}>
+      <Text accessibilityRole="header" style={[styles.dateHeadingLabel, { color: colors.textSecondary }, inColumn ? { flexGrow: 5.2, flexBasis: 3 * gap } : null]}>
         {label}
       </Text>
-      {total}
+      {inColumn ? <View style={styles.dateHeadingAmount}>{total}</View> : total}
+      {inColumn ? <View style={{ flexGrow: 2.1, flexBasis: gap }} /> : null}
     </View>
   );
 }
@@ -93,6 +98,11 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
+  },
+  dateHeadingAmount: {
+    flexGrow: 1.35,
+    flexBasis: 0,
+    alignItems: 'flex-end',
   },
   dateHeadingLabel: {
     ...textStyles.caption,

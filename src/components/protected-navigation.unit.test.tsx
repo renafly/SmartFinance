@@ -1,16 +1,18 @@
 import { fireEvent, render, screen } from '@testing-library/react-native';
 
 import { shouldShowBugReportFab } from './bug-report-fab';
-import { ProtectedMenu } from './protected-navigation';
+import { MainSidebar, ProtectedMenu } from './protected-navigation';
 
 const mockPush = jest.fn();
 const mockLogout = jest.fn();
 let mockIsAdmin = false;
+let mockPathname = '/menu';
 
 jest.mock('expo-router', () => ({
   router: { push: (href: string) => mockPush(href) },
-  usePathname: () => '/menu',
+  usePathname: () => mockPathname,
   Stack: () => null,
+  Link: ({ children }: any) => children,
 }));
 jest.mock('expo-router/tabs', () => ({ Tabs: () => null }));
 jest.mock('react-i18next', () => ({ useTranslation: () => ({ t: (key: string) => key }) }));
@@ -71,6 +73,21 @@ describe('ProtectedMenu', () => {
     await fireEvent.press(screen.getByLabelText('logout'));
     expect(mockLogout).toHaveBeenCalled();
   });
+});
+
+describe('MainSidebar', () => {
+  const places = ['drawer.dashboard', 'drawer.transactions', 'transactions.addTransaction', 'drawer.accounts', 'drawer.monthlyBudget'];
+
+  it.each([['/category-budgets', null], ['/', 'drawer.dashboard'], ['/budget', 'drawer.monthlyBudget']])(
+    'lists every main place on %s and marks the current one',
+    async (path, current) => {
+      mockPathname = path;
+      await render(<MainSidebar />);
+      for (const place of places) expect(screen.getByText(place)).toBeTruthy();
+      const marked = screen.root!.queryAll((node) => node.props['aria-current'] === 'page');
+      expect(marked).toHaveLength(current ? 1 : 0);
+    },
+  );
 });
 
 describe('shouldShowBugReportFab', () => {
