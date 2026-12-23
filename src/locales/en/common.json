@@ -868,7 +868,33 @@
           "invest": "Investments",
           "goals": "Goals"
         }
-      }
+      },
+      "freeToSpend": "Free to spend",
+      "leftInBudgets": "Left in budgets",
+      "spent": "Spent",
+      "dailyAverage": "Daily average",
+      "month": "Month",
+      "week": "Week",
+      "spending": "Spending",
+      "balance": "Balance",
+      "safePerDay": "Safe to spend: {{amount}} a day",
+      "overBy": "Over by {{amount}}",
+      "aheadOfPace": "{{amount}} ahead of budget pace",
+      "behindPace": "{{amount}} under budget pace",
+      "lessThanLastMonth": "{{amount}} less than by {{date}}",
+      "moreThanLastMonth": "{{amount}} more than by {{date}}",
+      "today": "today",
+      "onDate": "on {{date}}",
+      "chartDay": "Day",
+      "unusual": "unusually high",
+      "expected": "expected",
+      "anyDay": "This month",
+      "nothingUpcoming": "No bills or plans entered",
+      "noAccounts": "No accounts are counted. Choose which ones count.",
+      "openCustomize": "Customize",
+      "openTransactions": "{{label}}: {{amount}}. Open this month's transactions",
+      "loadFailed": "Could not load your spending.",
+      "retry": "Try again"
     }
   },
   "accounts": {
@@ -2599,8 +2625,32 @@
     "chooseFile": "Choose PDF or CSV",
     "supported": "Supported: Trade Republic, Trading 212, ActivoBank. Other banks: any CSV export, by choosing its columns.",
     "invalidLine": "Line {{line}}: {{errors}}",
-    "rowErrors": {"title_required": "no description", "amount_invalid": "no readable amount", "date_invalid": "no readable date", "type_invalid": "can't tell money in or out"},
-    "mapping": {"title": "Which column is which?", "intro": "This CSV isn't from a bank Kintally knows yet. Pick the columns once and check the preview before importing.", "moneyMode": "How the amount is written", "oneAmount": "One amount column", "debitCredit": "Debit and credit columns", "fields": {"date": "Date", "title": "Description", "amount": "Amount (negative = money out)", "debit": "Debit (money out)", "credit": "Credit (money in)"}, "example": "First row: {{value}}", "numberFormat": "Number format", "dateOrder": "Date format", "dmy": "Day/month/year", "mdy": "Month/day/year", "continue": "Preview"},
+    "rowErrors": {
+      "title_required": "no description",
+      "amount_invalid": "no readable amount",
+      "date_invalid": "no readable date",
+      "type_invalid": "can't tell money in or out"
+    },
+    "mapping": {
+      "title": "Which column is which?",
+      "intro": "This CSV isn't from a bank Kintally knows yet. Pick the columns once and check the preview before importing.",
+      "moneyMode": "How the amount is written",
+      "oneAmount": "One amount column",
+      "debitCredit": "Debit and credit columns",
+      "fields": {
+        "date": "Date",
+        "title": "Description",
+        "amount": "Amount (negative = money out)",
+        "debit": "Debit (money out)",
+        "credit": "Credit (money in)"
+      },
+      "example": "First row: {{value}}",
+      "numberFormat": "Number format",
+      "dateOrder": "Date format",
+      "dmy": "Day/month/year",
+      "mdy": "Month/day/year",
+      "continue": "Preview"
+    },
     "analyzing": "Reading the statement…",
     "overview": "{{bank}} · {{start}} – {{end}}",
     "opening": "Opening balance",
