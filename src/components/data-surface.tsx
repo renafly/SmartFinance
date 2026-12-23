@@ -190,9 +190,11 @@ export function TableRow({ children, onPress, backgroundColor, accentColor }: Ta
 type TableProps = {
   columns: TableColumn[];
   children: ReactNode;
+  /** For a table inside a block that already has its own shape. */
+  borderless?: boolean;
 };
 
-export function Table({ columns, children }: TableProps) {
+export function Table({ columns, children, borderless }: TableProps) {
   const { colors } = useTheme();
   const responsive = useResponsiveMetrics();
 
@@ -203,12 +205,12 @@ export function Table({ columns, children }: TableProps) {
           styles.table,
           {
             backgroundColor: responsive.isPhone ? 'transparent' : colors.surface,
-            borderColor: responsive.isPhone ? 'transparent' : colors.border,
+            borderColor: responsive.isPhone || borderless ? 'transparent' : colors.border,
           },
         ] as any}
       >
         {!responsive.isPhone ? (
-          <View style={[styles.tableHeader, { backgroundColor: colors.surfaceMuted, borderColor: colors.border }] as any}>
+          <View style={[styles.tableHeader, { backgroundColor: borderless ? 'transparent' : colors.surfaceMuted, borderColor: colors.border }] as any}>
             {columns.map((column, index) => (
               <Text
                 key={`${column.label}-${index}`}
