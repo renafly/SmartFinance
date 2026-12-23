@@ -2625,32 +2625,8 @@
     "chooseFile": "Choose PDF or CSV",
     "supported": "Supported: Trade Republic, Trading 212, ActivoBank. Other banks: any CSV export, by choosing its columns.",
     "invalidLine": "Line {{line}}: {{errors}}",
-    "rowErrors": {
-      "title_required": "no description",
-      "amount_invalid": "no readable amount",
-      "date_invalid": "no readable date",
-      "type_invalid": "can't tell money in or out"
-    },
-    "mapping": {
-      "title": "Which column is which?",
-      "intro": "This CSV isn't from a bank Kintally knows yet. Pick the columns once and check the preview before importing.",
-      "moneyMode": "How the amount is written",
-      "oneAmount": "One amount column",
-      "debitCredit": "Debit and credit columns",
-      "fields": {
-        "date": "Date",
-        "title": "Description",
-        "amount": "Amount (negative = money out)",
-        "debit": "Debit (money out)",
-        "credit": "Credit (money in)"
-      },
-      "example": "First row: {{value}}",
-      "numberFormat": "Number format",
-      "dateOrder": "Date format",
-      "dmy": "Day/month/year",
-      "mdy": "Month/day/year",
-      "continue": "Preview"
-    },
+    "rowErrors": {"title_required": "no description", "amount_invalid": "no readable amount", "date_invalid": "no readable date", "type_invalid": "can't tell money in or out"},
+    "mapping": {"title": "Which column is which?", "intro": "This CSV isn't from a bank Kintally knows yet. Pick the columns once and check the preview before importing.", "moneyMode": "How the amount is written", "oneAmount": "One amount column", "debitCredit": "Debit and credit columns", "fields": {"date": "Date", "title": "Description", "amount": "Amount (negative = money out)", "debit": "Debit (money out)", "credit": "Credit (money in)"}, "example": "First row: {{value}}", "numberFormat": "Number format", "dateOrder": "Date format", "dmy": "Day/month/year", "mdy": "Month/day/year", "continue": "Preview"},
     "analyzing": "Reading the statement…",
     "overview": "{{bank}} · {{start}} – {{end}}",
     "opening": "Opening balance",

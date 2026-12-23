@@ -2625,32 +2625,8 @@
     "chooseFile": "Escolher PDF ou CSV",
     "supported": "Suportado: Trade Republic, Trading 212, ActivoBank. Outros bancos: qualquer exportação CSV, escolhendo as colunas.",
     "invalidLine": "Linha {{line}}: {{errors}}",
-    "rowErrors": {
-      "title_required": "sem descrição",
-      "amount_invalid": "sem montante legível",
-      "date_invalid": "sem data legível",
-      "type_invalid": "não se percebe se é entrada ou saída"
-    },
-    "mapping": {
-      "title": "Que coluna é qual?",
-      "intro": "Este CSV ainda não é de um banco que o Kintally conheça. Escolhe as colunas uma vez e confirma a pré-visualização antes de importar.",
-      "moneyMode": "Como está escrito o montante",
-      "oneAmount": "Uma coluna de montante",
-      "debitCredit": "Colunas de débito e crédito",
-      "fields": {
-        "date": "Data",
-        "title": "Descrição",
-        "amount": "Montante (negativo = saída)",
-        "debit": "Débito (saída)",
-        "credit": "Crédito (entrada)"
-      },
-      "example": "Primeira linha: {{value}}",
-      "numberFormat": "Formato dos números",
-      "dateOrder": "Formato da data",
-      "dmy": "Dia/mês/ano",
-      "mdy": "Mês/dia/ano",
-      "continue": "Pré-visualizar"
-    },
+    "rowErrors": {"title_required": "sem descrição", "amount_invalid": "sem montante legível", "date_invalid": "sem data legível", "type_invalid": "não se percebe se é entrada ou saída"},
+    "mapping": {"title": "Que coluna é qual?", "intro": "Este CSV ainda não é de um banco que o Kintally conheça. Escolhe as colunas uma vez e confirma a pré-visualização antes de importar.", "moneyMode": "Como está escrito o montante", "oneAmount": "Uma coluna de montante", "debitCredit": "Colunas de débito e crédito", "fields": {"date": "Data", "title": "Descrição", "amount": "Montante (negativo = saída)", "debit": "Débito (saída)", "credit": "Crédito (entrada)"}, "example": "Primeira linha: {{value}}", "numberFormat": "Formato dos números", "dateOrder": "Formato da data", "dmy": "Dia/mês/ano", "mdy": "Mês/dia/ano", "continue": "Pré-visualizar"},
     "analyzing": "A ler o extrato…",
     "overview": "{{bank}} · {{start}} – {{end}}",
     "opening": "Saldo inicial",
