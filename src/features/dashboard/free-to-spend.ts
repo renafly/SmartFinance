@@ -39,12 +39,12 @@ export function buildFreeToSpend(input: {
     return { date, balance: fromCents(cents), expected: date > today };
   });
 
-  const perDay = Math.floor(freeCents / 100 / (monthLength - now.getDate() + 1));
+  const daysLeft = monthLength - now.getDate() + 1;
 
   return {
     balanceToday: fromCents(todayCents),
     freeToSpend: fromCents(freeCents),
-    perDay: perDay > 0 ? perDay : null,
+    perDay: freeCents > 0 ? Math.floor(freeCents / 100 / daysLeft) : null,
     days,
     items,
   };

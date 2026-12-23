@@ -63,7 +63,7 @@ export function buildUpcomingItems(input: {
 
   const transfers = new Map<string, AccountLeg[]>();
   for (const leg of input.legs) {
-    if (leg.date <= today || leg.date > monthEnd) continue;
+    if (!countedAccountIds.has(leg.accountId) || leg.date <= today || leg.date > monthEnd) continue;
     const id = leg.transferGroupId ?? leg.id;
     transfers.set(id, [...(transfers.get(id) ?? []), leg]);
   }

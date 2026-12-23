@@ -100,8 +100,11 @@ describe('buildFreeToSpend', () => {
     expect(result.perDay).toBeNull();
   });
 
-  it('gives no daily amount under a euro a day', () => {
-    expect(build({ accounts: [{ id: 'main', current_balance: 8 }], upcoming: [] }).perDay).toBeNull();
+  it.each([
+    [8, 0],
+    [0, null],
+  ])('gives %d euros over nine days a daily amount of %s', (current_balance, perDay) => {
+    expect(build({ accounts: [{ id: 'main', current_balance }], upcoming: [] }).perDay).toBe(perDay);
   });
 
   it('sums cents exactly', () => {

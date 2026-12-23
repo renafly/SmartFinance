@@ -126,6 +126,24 @@ describe('buildUpcomingItems', () => {
     ]);
   });
 
+  it('dates and names a transfer from its counted leg', () => {
+    const legs = [
+      leg({ id: 'in', title: 'In', accountId: 'savings', amount: 400, date: '2026-12-26', transferGroupId: 'g' }),
+      leg({ id: 'out', title: 'Out', amount: -400, date: '2026-12-30', transferGroupId: 'g' }),
+    ];
+    expect(build({ legs })).toEqual([expect.objectContaining({ title: 'Out', date: '2026-12-30', amount: -400, kind: 'move' })]);
+  });
+
+  it('nets a planned occurrence with several destinations', () => {
+    const split = planned([
+      ['transfer_source', 'main', 30.1],
+      ['transfer_destination', 'card', 30.1],
+      ['transfer_source', 'main', 20.2],
+      ['transfer_destination', 'savings', 20.2],
+    ]);
+    expect(build({ planned: [split] })).toEqual([expect.objectContaining({ kind: 'move', amount: -20.2 })]);
+  });
+
   it('sorts by date, then title', () => {
     const legs = [
       leg({ id: 'a', title: 'B', date: '2026-12-25' }),
