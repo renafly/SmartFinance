@@ -38,7 +38,7 @@ export default function NewsListScreen() {
   return (
     <View style={[styles.page, { backgroundColor: colors.background }]}>
       <PublicHeader />
-      <View role="main">
+      <View role="main" style={styles.main}>
         <ScrollView style={styles.main} contentContainerStyle={styles.content}>
           <View style={[styles.hero, phone && styles.heroPhone]}>
             <Link

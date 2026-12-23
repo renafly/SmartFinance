@@ -31,15 +31,13 @@ function Cta({
     <Magnetic>
       <Link href={href} asChild>
         <Pressable
-          style={({ pressed }) =>
-            StyleSheet.flatten([
-              styles.cta,
-              secondary
-                ? { borderColor: colors.border, backgroundColor: colors.surface }
-                : { backgroundColor: colors.primary },
-              pressed && styles.pressed,
-            ])
-          }
+          // Not a function: Link asChild drops function styles.
+          style={StyleSheet.flatten([
+            styles.cta,
+            secondary
+              ? { borderColor: colors.border, backgroundColor: colors.surface }
+              : { backgroundColor: colors.primary },
+          ])}
         >
           <Text
             style={[
@@ -322,8 +320,12 @@ export default function LandingScreen() {
         </View>
 
         <View style={[styles.finalCta, { backgroundColor: colors.primary }]}>
-          <Text style={styles.finalTitle}>{t("landing.final.title")}</Text>
-          <Text style={styles.finalBody}>{t("landing.final.description")}</Text>
+          <Text style={[styles.finalTitle, { color: colors.primaryForeground }]}>
+            {t("landing.final.title")}
+          </Text>
+          <Text style={[styles.finalBody, { color: colors.primaryForeground }]}>
+            {t("landing.final.description")}
+          </Text>
           <Cta href="/login" label={t("landing.final.action")} secondary />
         </View>
         <PublicFooter />
@@ -522,14 +524,13 @@ const styles = StyleSheet.create({
     alignItems: "center",
   },
   finalTitle: {
-    color: "#FFFFFF",
     textAlign: "center",
     fontSize: 34,
     lineHeight: 42,
     fontWeight: "800",
   },
   finalBody: {
-    color: "rgba(255,255,255,0.82)",
+    opacity: 0.82,
     textAlign: "center",
     fontSize: 16,
     lineHeight: 25,
