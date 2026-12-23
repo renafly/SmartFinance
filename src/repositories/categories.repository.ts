@@ -110,6 +110,17 @@ export class CategoriesRepository extends BaseRepository<"categories"> {
     return { data: null, error: null };
   }
 
+  /** Sets sort_order to each id's position, all in one statement (see 20261223114030_reorder_categories.sql). */
+  async reorder(householdId: string, categoryIds: string[]): Promise<RepoResult<null>> {
+    const { error } = await this.client.rpc("reorder_categories", {
+      p_household_id: householdId,
+      p_category_ids: categoryIds,
+    });
+
+    if (error) return { data: null, error };
+    return { data: null, error: null };
+  }
+
   async updateCategory(
     id: string,
     values: Pick<

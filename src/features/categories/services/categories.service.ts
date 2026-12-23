@@ -105,6 +105,12 @@ class CategoriesService {
     return data;
   }
 
+  async reorderCategories({ householdId, categoryIds }: { householdId: string; categoryIds: string[] }) {
+    const { error } = await repositories.categories.reorder(householdId, categoryIds);
+
+    if (error) throw error;
+  }
+
   async restoreDefaultCategories(householdId: string, locale?: string) {
     const { error } = await repositories.categories.restoreDefaults(householdId, locale);
 

@@ -37,6 +37,7 @@ import {
   TableRow,
 } from "@/components/data-surface";
 import { SkeletonRows } from "@/components/skeleton";
+import { Collapse } from "@/components/collapse";
 import { DialogBackdrop } from "@/components/dialog-backdrop";
 import { HouseholdMemberSelect } from "@/components/household-member-select";
 import {
@@ -54,7 +55,7 @@ import { useHouseholdMemberDetails } from "../../../features/households/hooks";
 import { useTransaction, useTransactionMovementsInfinite, useTransactionMovementsSummary } from "../../../features/transactions/hooks/useTransactions";
 import { TagPicker } from "@/features/tags/components/tag-picker";
 import { useSetTransactionTags, useTransactionTagIds } from "@/features/tags/hooks/useTags";
-import { useDeleteTransaction } from "../../../features/transactions/hooks/useDeleteTransaction";
+import { useUndoableTransactionDelete } from "../../../features/transactions/hooks/useUndoableTransactionDelete";
 import { useDeleteCompletedTransfer } from "../../../features/transactions/hooks/useDeleteCompletedTransfer";
 import { useUpdateCompletedTransfer } from "../../../features/transactions/hooks/useUpdateCompletedTransfer";
 import { useUpdateTransaction } from "../../../features/transactions/hooks/useUpdateTransaction";
@@ -193,7 +194,7 @@ export default function TransactionsScreen() {
   const bulkUpdateTransferCategories = useBulkUpdateTransferCategories();
   const isBulkApplyPending =
     bulkUpdateCategories.isPending || bulkUpdateTransferCategories.isPending;
-  const deleteTransaction = useDeleteTransaction();
+  const { hiddenIds: deletedIds, remove: removeTransaction } = useUndoableTransactionDelete();
   const deleteCompletedTransfer = useDeleteCompletedTransfer();
   const updateCompletedTransfer = useUpdateCompletedTransfer();
   const savingPotsQuery = useSavingPots();
@@ -469,7 +470,6 @@ export default function TransactionsScreen() {
   }
   const isSavingEditReimbursements =
     createReimbursement.isPending || updateReimbursement.isPending || deleteReimbursement.isPending;
-  const [deleteConfirmationOpen, setDeleteConfirmationOpen] = useState(false);
   const [transferToDelete, setTransferToDelete] = useState<any | null>(null);
   const [transferEdit, setTransferEdit] = useState<TransferEditDraft | null>(
     null,
@@ -684,7 +684,16 @@ export default function TransactionsScreen() {
     return rows;
   }, [filtersType, sortBy, transactionsQuery.data]);
   const showDateGroups = isDateSorted(sortBy);
-  const dayTotals = useMemo(() => dailyNetTotals(transactions), [transactions]);
+  // A deleted row stays in the list, collapsed, so Undo can open it again where it was.
+  const visibleTransactions = useMemo(
+    () => transactions.filter((row: any) => !deletedIds.has(row.id)),
+    [transactions, deletedIds],
+  );
+  const visibleDays = useMemo(
+    () => new Set(visibleTransactions.map((row: any) => transactionDay(row.transaction_date))),
+    [visibleTransactions],
+  );
+  const dayTotals = useMemo(() => dailyNetTotals(visibleTransactions), [visibleTransactions]);
   // Repeated names (each member's "Trading 212") get their owner, so pickers can tell them apart.
   const accountNames = useMemo(
     () =>
@@ -1123,14 +1132,12 @@ export default function TransactionsScreen() {
   }, [openNew]);
 
   function closeEditTransaction() {
-    setDeleteConfirmationOpen(false);
     setEditTransaction(null);
     setEditTagIds(null);
     resetEditPaymentState();
   }
 
   function openEditTransaction(item: any) {
-    setDeleteConfirmationOpen(false);
     setEditTagIds(null);
     resetEditPaymentState();
     setEditTransaction({
@@ -1158,11 +1165,9 @@ export default function TransactionsScreen() {
     if (!(deepLinkedTransaction as any).transfer_group_id) openEditTransaction(deepLinkedTransaction);
   }
 
-  async function handleDeleteEditedTransaction() {
+  function handleDeleteEditedTransaction() {
     if (!editTransaction) return;
-    await deleteTransaction.mutateAsync(editTransaction.id);
-    show(t("transactions.deleteSuccess"));
-    setDeleteConfirmationOpen(false);
+    removeTransaction(editTransaction.id);
     closeEditTransaction();
   }
 
@@ -1833,7 +1838,7 @@ export default function TransactionsScreen() {
           >
             {transactionsQuery.isPending ? (
               <SkeletonRows count={6} rowHeight={52} />
-            ) : transactions.length ? (
+            ) : visibleTransactions.length ? (
               <>
                 {bulkSelectionOpen ? (
                   <View style={styles.bulkActionBar}>
@@ -1932,6 +1937,7 @@ export default function TransactionsScreen() {
                     return (
                       <Fragment key={item.id}>
                       {showDateGroups &&
+                      visibleDays.has(transactionDay(item.transaction_date)) &&
                       transactionDay(item.transaction_date) !==
                         transactionDay(transactions[index - 1]?.transaction_date) ? (
                         <TransactionDateHeading
@@ -1946,6 +1952,7 @@ export default function TransactionsScreen() {
                       ) : null}
                       {/* DS v2: neutral rows; the owner stays visible as
                           the thin accent edge instead of a tinted fill. */}
+                      <Collapse expanded={!deletedIds.has(item.id)}>
                       <TableRow accentColor={rowTone.accent}>
                         {[
                         <TableCell key="title" flex={1.7}>
@@ -2355,6 +2362,7 @@ export default function TransactionsScreen() {
                           ))}
                         </View>
                       ) : null}
+                      </Collapse>
                       </Fragment>
                     );
                   })}
@@ -3103,92 +3111,43 @@ export default function TransactionsScreen() {
                   { borderColor: colors.border, flexDirection: "column", alignItems: "stretch" },
                 ]}
               >
-                {deleteConfirmationOpen ? (
-                  <View
-                    style={{
-                      gap: spacing(2),
-                      padding: spacing(3),
-                      borderWidth: 1,
-                      borderColor: colors.destructive,
-                      borderRadius: radius.lg,
-                      backgroundColor: colors.surfaceMuted,
-                    }}
-                  >
-                    <Text
-                      style={{
-                        color: colors.destructive,
-                        fontWeight: typography.fontWeight.bold,
-                      }}
-                    >
-                      {t("transactions.deleteTitle")}
-                    </Text>
-                    <Text style={{ color: colors.textSecondary }}>
-                      {t("transactions.deleteMessage")}
-                    </Text>
-                    <View style={styles.modalActions}>
-                      <Button
-                        label={t("cancel")}
-                        variant="secondary"
-                        onPress={() => setDeleteConfirmationOpen(false)}
-                        disabled={deleteTransaction.isPending}
-                      />
-                      <Button
-                        label={
-                          deleteTransaction.isPending
-                            ? t("deleting")
-                            : t("transactions.delete")
-                        }
-                        variant="danger"
-                        onPress={() => void handleDeleteEditedTransaction()}
-                        disabled={deleteTransaction.isPending}
-                      />
-                    </View>
+                <View style={styles.editFooterActions}>
+                  {/* Delete apart on the left, away from Save. */}
+                  {!editIsReimbursementIncome ? (
+                  <Button
+                    label={t("transactions.delete")}
+                    variant="danger"
+                    onPress={handleDeleteEditedTransaction}
+                    disabled={updateTransaction.isPending}
+                  />
+                  ) : <View />}
+                  <View style={[styles.modalActions, styles.editFooterPrimary]}>
+                  <Button
+                    label={t("cancel")}
+                    variant="secondary"
+                    onPress={closeEditTransaction}
+                  />
+                  <Button
+                    label={
+                      updateTransaction.isPending
+                        ? t("saving")
+                        : t("transactions.saveChanges", {
+                            defaultValue: t("settings.saveChanges"),
+                          })
+                    }
+                    onPress={() => void handleSaveTransaction()}
+                    disabled={
+                      updateTransaction.isPending ||
+                      saveTransactionAllocations.isPending ||
+                      saveTransactionFunding.isPending ||
+                      isSavingEditReimbursements ||
+                      !editPaymentReady ||
+                      editFundingNormalizedId !== editTransaction.id ||
+                      editBlockingFundingErrors.length > 0
+                    }
+                  />
                   </View>
-                ) : null}
-                {!deleteConfirmationOpen ? (
-                  <View style={styles.editFooterActions}>
-                    {/* Delete apart on the left, away from Save. */}
-                    {!editIsReimbursementIncome ? (
-                    <Button
-                      label={t("transactions.delete")}
-                      variant="danger"
-                      onPress={() => setDeleteConfirmationOpen(true)}
-                      disabled={
-                        updateTransaction.isPending ||
-                        deleteTransaction.isPending
-                      }
-                    />
-                    ) : <View />}
-                    <View style={[styles.modalActions, styles.editFooterPrimary]}>
-                    <Button
-                      label={t("cancel")}
-                      variant="secondary"
-                      onPress={closeEditTransaction}
-                      disabled={deleteTransaction.isPending}
-                    />
-                    <Button
-                      label={
-                        updateTransaction.isPending
-                          ? t("saving")
-                          : t("transactions.saveChanges", {
-                              defaultValue: t("settings.saveChanges"),
-                            })
-                      }
-                      onPress={() => void handleSaveTransaction()}
-                      disabled={
-                        updateTransaction.isPending ||
-                        deleteTransaction.isPending ||
-                        saveTransactionAllocations.isPending ||
-                        saveTransactionFunding.isPending ||
-                        isSavingEditReimbursements ||
-                        !editPaymentReady ||
-                        editFundingNormalizedId !== editTransaction.id ||
-                        editBlockingFundingErrors.length > 0
-                      }
-                    />
-                    </View>
-                  </View>
-                ) : null}
+                </View>
               </View>
             ) : null}
           </View>
