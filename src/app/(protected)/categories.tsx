@@ -15,10 +15,12 @@ import { buildCategoryExplorerTree, getDescendantCategoryIds, type ExplorerNode 
 import { CategoryBrowserSidebar } from '@/features/categories/components/category-browser-sidebar';
 import { CategoryBrowserDetailPanel } from '@/features/categories/components/category-browser-detail-panel';
 import { categoryBrowserPeriodRange, computeCategoryBrowserStats, type CategoryBrowserPeriod } from '@/features/categories/category-browser-data';
+import { moveItem } from '@/features/categories/reorder';
 import { useAllTransactions } from '@/features/transactions/hooks/useTransactions';
 
 import { useAuth } from '../../providers/AuthProvider';
-import { useCategories, useCreateCategory, useUpdateCategory, useArchiveCategory, useRestoreCategory, useDeleteCategory, useRestoreDefaultCategories } from '../../features/categories/hooks';
+import { useToast } from '../../providers/ToastProvider';
+import { useCategories, useCreateCategory, useUpdateCategory, useArchiveCategory, useReorderCategories, useRestoreCategory, useDeleteCategory, useRestoreDefaultCategories } from '../../features/categories/hooks';
 
 const types = ['income', 'expense', 'account'] as const;
 const categoryIconSuggestions: Record<(typeof types)[number], readonly string[]> = {
@@ -180,6 +182,8 @@ export default function CategoriesScreen() {
   const archiveCategory = useArchiveCategory();
   const restoreCategory = useRestoreCategory();
   const deleteCategory = useDeleteCategory();
+  const reorderCategories = useReorderCategories();
+  const { show: showToast } = useToast();
   const restoreDefaultCategories = useRestoreDefaultCategories();
   const seedingDefaults = restoreDefaultCategories.isPending;
   // Needs archived categories too (not just active) — the browser tree and
@@ -318,6 +322,22 @@ export default function CategoriesScreen() {
       }
       return next;
     });
+  }
+
+  // The order of the top-level categories is also the order of Wage Flow's buckets.
+  const browserSiblingIds =
+    browserSelectedNode?.depth === 1 ? (tree.nodesById.get(browserSelectedNode.parentId ?? '')?.childIds ?? []) : [];
+  const browserSelectedIndex = browserSelectedNode ? browserSiblingIds.indexOf(browserSelectedNode.id) : -1;
+
+  function handleMoveCategory(id: string, toIndex: number) {
+    const siblingIds = tree.nodesById.get(tree.nodesById.get(id)?.parentId ?? '')?.childIds;
+    if (!householdId || !siblingIds) return;
+    const categoryIds = moveItem(siblingIds, id, toIndex);
+    if (categoryIds === siblingIds) return;
+    reorderCategories.mutate(
+      { householdId, categoryIds },
+      { onError: () => showToast(t('categories.browser.reorderError')) },
+    );
   }
 
   function toggleBrowserCollapse(id: string) {
@@ -742,6 +762,7 @@ export default function CategoriesScreen() {
                 matchedIds={browserMatchedIds}
                 collapsedIds={browserCollapsedIds}
                 onToggleCollapse={toggleBrowserCollapse}
+                onMove={handleMoveCategory}
               />
             </View>
 
@@ -767,6 +788,16 @@ export default function CategoriesScreen() {
                 onAddChild={handleAddChildToBrowserSelected}
                 onArchiveToggle={() => void handleArchiveToggleBrowserSelected()}
                 onDelete={() => void handleDeleteBrowserSelected()}
+                onMoveUp={
+                  browserSelectedNode && browserSelectedIndex > 0
+                    ? () => handleMoveCategory(browserSelectedNode.id, browserSelectedIndex - 1)
+                    : undefined
+                }
+                onMoveDown={
+                  browserSelectedNode && browserSelectedIndex >= 0 && browserSelectedIndex < browserSiblingIds.length - 1
+                    ? () => handleMoveCategory(browserSelectedNode.id, browserSelectedIndex + 1)
+                    : undefined
+                }
                 archivePending={archiveCategory.isPending || restoreCategory.isPending}
                 deletePending={deleteCategory.isPending}
               />

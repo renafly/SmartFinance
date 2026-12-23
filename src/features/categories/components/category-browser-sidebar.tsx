@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import { Pressable, ScrollView, Text, View } from "react-native";
 import { useTranslation } from "react-i18next";
 import { Ionicons } from "@expo/vector-icons";
@@ -10,6 +11,7 @@ import { Field } from "@/components/migrated-page";
 import { Badge } from "@/components/data-surface";
 
 import type { ExplorerNode, ExplorerTree } from "../explorer-data";
+import { ReorderableRows } from "./reorderable-rows";
 
 type CategoryBrowserSidebarProps = {
   tree: ExplorerTree;
@@ -22,6 +24,8 @@ type CategoryBrowserSidebarProps = {
   matchedIds: Set<string> | null;
   collapsedIds: Set<string>;
   onToggleCollapse: (id: string) => void;
+  /** A top-level category was dragged to another place within its type. */
+  onMove: (id: string, toIndex: number) => void;
 };
 
 // Left column of the category browser: a search field plus a nested
@@ -41,6 +45,7 @@ export function CategoryBrowserSidebar({
   matchedIds,
   collapsedIds,
   onToggleCollapse,
+  onMove,
 }: CategoryBrowserSidebarProps) {
   const { t } = useTranslation("common");
 
@@ -71,6 +76,7 @@ export function CategoryBrowserSidebar({
             matchedIds={matchedIds}
             collapsedIds={collapsedIds}
             onToggleCollapse={onToggleCollapse}
+            onMove={onMove}
           />
         ))}
       </ScrollView>
@@ -89,6 +95,8 @@ function BrowserTreeRow({
   matchedIds,
   collapsedIds,
   onToggleCollapse,
+  onMove,
+  handle,
 }: {
   node: ExplorerNode;
   tree: ExplorerTree;
@@ -100,6 +108,9 @@ function BrowserTreeRow({
   matchedIds: Set<string> | null;
   collapsedIds: Set<string>;
   onToggleCollapse: (id: string) => void;
+  onMove: (id: string, toIndex: number) => void;
+  /** Drag handle, on the rows that can be reordered. */
+  handle?: ReactNode;
 }) {
   const { t } = useTranslation("common");
   const { colors } = useTheme();
@@ -119,6 +130,26 @@ function BrowserTreeRow({
     node.depth === 0 ? typography.fontWeight.bold : node.depth === 1 ? typography.fontWeight.bold : typography.fontWeight.regular;
   const labelSize = node.depth === 0 ? typography.fontSize[14] : node.depth === 1 ? typography.fontSize[13] : typography.fontSize[12];
   const badgeTone = node.depth === 0 ? "neutral" : "primary";
+  const renderChild = (id: string, childHandle?: ReactNode) => {
+    const child = tree.nodesById.get(id);
+    return child ? (
+      <BrowserTreeRow
+        key={id}
+        node={child}
+        tree={tree}
+        search={search}
+        selectedId={selectedId}
+        hoverId={hoverId}
+        onSelect={onSelect}
+        onHover={onHover}
+        matchedIds={matchedIds}
+        collapsedIds={collapsedIds}
+        onToggleCollapse={onToggleCollapse}
+        onMove={onMove}
+        handle={childHandle}
+      />
+    ) : null;
+  };
 
   return (
     <View>
@@ -193,24 +224,18 @@ function BrowserTreeRow({
           </View>
           {hasChildren ? <Badge label={String(children.length)} tone={badgeTone} /> : null}
         </Pressable>
+        {handle}
       </View>
-      {isExpanded && hasChildren
-        ? children.map((child) => (
-            <BrowserTreeRow
-              key={child.id}
-              node={child}
-              tree={tree}
-              search={search}
-              selectedId={selectedId}
-              hoverId={hoverId}
-              onSelect={onSelect}
-              onHover={onHover}
-              matchedIds={matchedIds}
-              collapsedIds={collapsedIds}
-              onToggleCollapse={onToggleCollapse}
-            />
-          ))
-        : null}
+      {isExpanded && hasChildren ? (
+        // Top-level categories can be dragged into another order, except in a filtered list.
+        node.depth === 0 && !isSearching && children.length > 1 ? (
+          <ReorderableRows ids={node.childIds} onMove={onMove}>
+            {renderChild}
+          </ReorderableRows>
+        ) : (
+          node.childIds.map((id) => renderChild(id))
+        )
+      ) : null}
     </View>
   );
 }
