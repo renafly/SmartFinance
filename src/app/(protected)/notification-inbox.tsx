@@ -1,13 +1,16 @@
 import { router } from 'expo-router';
 import { useEffect, useMemo, useState } from 'react';
-import { AppState, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
+import { AppState, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 
 import { CategoryPicker, type CategoryPickerCategory } from '@/components/category-picker';
 import { GroupedAccountSelect } from '@/components/grouped-account-select';
 import { EmptyState } from '@/components/data-surface';
-import { Button, Card, Page, Section } from '@/components/migrated-page';
+import { Button, Card, Field, Page, Section } from '@/components/migrated-page';
 import { SkeletonRows } from '@/components/skeleton';
+import { getAccountOwnerToneIndex } from '@/features/accounts/account-ordering';
+import { accountOwnerTones } from '@/features/accounts/account-shades';
+import { useAccountLabels } from '@/features/accounts/hooks/useAccountLabels';
 import { useAccounts } from '@/features/accounts/hooks/useAccounts';
 import { useCategories } from '@/features/categories/hooks/useCategories';
 import { useHouseholdMemberDetails } from '@/features/households/hooks';
@@ -23,7 +26,7 @@ import { defaultSelectedRows, defaultTransferChoice } from '@/features/transacti
 import type { TransferChoice } from '@/features/transaction-import/types';
 import { AiSuggestionCard } from '@/features/transaction-intelligence/components/AiSuggestionCard';
 import { useAiEnrichment } from '@/features/transaction-intelligence/hooks/useAiEnrichment';
-import type { AiEnrichmentItem, AiSuggestion } from '@/features/transaction-intelligence/service';
+import { isPrivateTransfer, type AiEnrichmentItem, type AiSuggestion } from '@/features/transaction-intelligence/service';
 import { useAuth } from '@/providers/AuthProvider';
 import { useDialog } from '@/providers/ModalProvider';
 import { spacing } from '@/theme/spacing';
@@ -34,33 +37,24 @@ import { NotificationCapture } from '../../../modules/kintally-notification-capt
 
 const LOCKED = ['exact_duplicate', 'reposition', 'invalid'];
 
-/** Review and confirm card payments captured from bank notifications (Android). */
+/**
+ * Review and confirm card payments captured from bank notifications. Capturing needs the Android app;
+ * reviewing works anywhere, because the parsed payments are on the server.
+ */
 export default function NotificationInboxScreen() {
-  const { t } = useTranslation('common');
-  if (Platform.OS !== 'android' || !NotificationCapture) {
-    return (
-      <Page title={t('notificationInbox.title')} subtitle={t('notificationInbox.subtitle')}>
-        <EmptyState icon="phone-portrait-outline" title={t('notificationInbox.androidOnly')} />
-      </Page>
-    );
-  }
-  return <Inbox />;
-}
-
-// Exported for tests: the default export gates on Android + the native module.
-export function Inbox() {
   const { t } = useTranslation('common');
   const { colors } = useTheme();
   const dialog = useDialog();
   const { householdId, profile } = useAuth();
   const allAccounts = useAccounts().data ?? [];
   const members = (useHouseholdMemberDetails().data ?? []).filter((member) => member.status === 'accepted');
-  // Personal accounts of other members are never offered (ownership is enforced in app flows).
-  const accounts = useMemo(
+  const accountLabels = useAccountLabels();
+  // A person's own captures go only to their own or a shared account; reviewing covers every household account.
+  const mappableAccounts = useMemo(
     () => allAccounts.filter((account) => !account.owner_profile_id || account.owner_profile_id === profile?.id),
     [allAccounts, profile?.id],
   );
-  const inbox = useNotificationInbox({ householdId: householdId ?? '', userId: profile?.id ?? '', accounts });
+  const inbox = useNotificationInbox({ householdId: householdId ?? '', userId: profile?.id ?? '', accounts: allAccounts });
   const [picked, setPicked] = useState<Record<string, boolean>>({});
   // Transfer decisions by notification id; absent means the row's default.
   const [transferChoices, setTransferChoices] = useState<Record<string, TransferChoice>>({});
@@ -70,6 +64,8 @@ export function Inbox() {
   const expenseCategories = useCategories('expense').data ?? [];
   const incomeCategories = useCategories('income').data ?? [];
   const [error, setError] = useState<string | null>(null);
+  // Names being typed, by notification id; saved on the server when the field loses focus.
+  const [descriptions, setDescriptions] = useState<Record<string, string>>({});
   const [acceptedAiSuggestions, setAcceptedAiSuggestions] = useState<Record<string, AiSuggestion[]>>({});
 
   const aiCategories = useMemo(
@@ -84,6 +80,8 @@ export function Inbox() {
       const candidate = group.rows[index]?.candidate;
       // Own transfers and duplicates are not going to get a category.
       if (!candidate || group.rows[index].status !== 'ready') return [];
+      // A name typed on a bank transfer is often a person's: never sent to the AI.
+      if (item.bankTitle && isPrivateTransfer(item.bankTitle)) return [];
       return [{
         id: item.id,
         title: candidate.title,
@@ -126,14 +124,27 @@ export function Inbox() {
   }, [inbox.sync]);
 
   const muted = { color: colors.textSecondary };
-  const accountName = (id: string) => accounts.find((account) => account.id === id)?.name ?? '';
+  // Without the native module there is nothing to consent to here: this device only reviews.
+  const canReview = !NotificationCapture || inbox.state.consentAt !== null;
+  const memberIds = members.map((member) => member.userId);
+  const ownerTones = accountOwnerTones(colors);
+  /** Whose phone captured the item, in that member's colour; nothing to tell apart in a one-person household. */
+  const capturedBy = (item: PendingCapture) => {
+    const member = members.length > 1 ? members.find((candidate) => candidate.userId === item.createdBy) : undefined;
+    if (!member) return null;
+    return {
+      name: member.fullName?.trim() || member.email || t('settings.unnamedUser'),
+      tone: ownerTones[getAccountOwnerToneIndex(member.userId, memberIds, ownerTones.length)],
+    };
+  };
+  const accountName = (id: string) => accountLabels.get(id) ?? '';
   const labelFor = (key: string) => {
     const [pkg, ref] = key.split('#');
     const bank = notificationParsers.find((parser) => parser.packages.includes(pkg))?.label ?? pkg;
     return ref ? `${bank} …${ref}` : bank;
   };
-  // One selector per bank + account digits seen, plus any bank-wide mapping already made.
-  const mappingKeys = [...new Set([...Object.keys(inbox.accounts), ...inbox.pending.map(accountKey)])].sort();
+  // One selector per bank + account digits seen on this person's phone, plus any bank-wide mapping already made.
+  const mappingKeys = [...new Set([...Object.keys(inbox.accounts), ...inbox.pending.filter((item) => item.createdBy === profile?.id).map(accountKey)])].sort();
   const errorText = (code: string) => t(`statementImport.errors.${code}`, { defaultValue: t('statementImport.errors.generic') });
 
   async function run(action: () => Promise<void>) {
@@ -147,22 +158,26 @@ export function Inbox() {
 
   return (
     <Page title={t('notificationInbox.title')} subtitle={t('notificationInbox.subtitle')}>
-      <CaptureSetupCard
-        capture={NotificationCapture!}
-        consented={inbox.state.consentAt !== null}
-        onConsent={inbox.consent}
-        onTurnOff={inbox.turnOff}
-        parsers={notificationParsers}
-      />
+      {NotificationCapture ? (
+        <CaptureSetupCard
+          capture={NotificationCapture}
+          consented={inbox.state.consentAt !== null}
+          onConsent={inbox.consent}
+          onTurnOff={inbox.turnOff}
+          parsers={notificationParsers}
+        />
+      ) : (
+        <Text style={[styles.small, muted]}>{t('notificationInbox.capturedOnPhone')}</Text>
+      )}
 
-      {inbox.state.consentAt !== null && mappingKeys.length > 0 ? (
+      {canReview && mappingKeys.length > 0 ? (
         <Card>
           <Section title={t('notificationInbox.accountsTitle')} subtitle={t('notificationInbox.accountsHint')}>
             {mappingKeys.map((key) => (
               <GroupedAccountSelect
                 key={key}
                 label={labelFor(key)}
-                accounts={accounts as any}
+                accounts={mappableAccounts as any}
                 members={members as any}
                 value={inbox.accounts[key] ?? ''}
                 placeholder={t('notificationInbox.accountPlaceholder')}
@@ -218,7 +233,7 @@ export function Inbox() {
 
       {inbox.isLoading ? <SkeletonRows count={3} rowHeight={72} label={t('notificationInbox.title')} /> : null}
 
-      {inbox.state.consentAt !== null && !inbox.isLoading && inbox.inbox.groups.length === 0 ? (
+      {canReview && !inbox.isLoading && inbox.inbox.groups.length === 0 && inbox.inbox.unmapped.length === 0 ? (
         <EmptyState icon="notifications-outline" title={t('notificationInbox.empty')} />
       ) : null}
 
@@ -228,7 +243,7 @@ export function Inbox() {
           return !LOCKED.includes(row.status) && (picked[group.items[index].id] ?? defaultSelectedRows([row]).size > 0);
         };
         const choiceFor = (index: number) => transferChoices[group.items[index].id] ?? defaultTransferChoice(group.rows[index]);
-        const otherAccounts = accounts.filter((account) => account.id !== group.accountId).map((account) => ({ id: account.id, name: account.name }));
+        const otherAccounts = allAccounts.filter((account) => account.id !== group.accountId).map((account) => ({ id: account.id, name: accountName(account.id) }));
         const selectedIds = group.items.filter((_, index) => isSelected(index)).map((item) => item.id);
         // Rows that can never be imported (already imported, other currency) are cleared with the selection.
         const dismissIds = group.items.filter((_, index) => isSelected(index) || LOCKED.includes(group.rows[index].status)).map((item) => item.id);
@@ -239,22 +254,34 @@ export function Inbox() {
                     <View key={group.items[index].id}>
                       {(() => {
                         const item = group.items[index];
+                        const captured = capturedBy(item);
                         const accepted = acceptedAiSuggestions[item.id] ?? [];
-                        const acceptedDescription = accepted.find((suggestion) => suggestion.kind === 'description');
+                        const acceptedDescription = item.bankTitle ? undefined : accepted.find((suggestion) => suggestion.kind === 'description');
                         const acceptedCategory = accepted.find((suggestion) => suggestion.kind === 'category');
                         const displayedRow = acceptedDescription && row.candidate
                           ? { ...row, candidate: { ...row.candidate, title: String(acceptedDescription.payload.description ?? row.candidate.title) } }
                           : row;
                         const visibleSuggestions = (aiSuggestionsByItemId.get(item.id) ?? []).filter(
-                          (suggestion) => !accepted.some((current) => current.kind === suggestion.kind),
+                          (suggestion) => !accepted.some((current) => current.kind === suggestion.kind) && !(suggestion.kind === 'description' && item.bankTitle),
                         );
                         return (
-                          <>
+                          <View style={captured ? [styles.captured, { borderLeftColor: captured.tone.accent }] : null}>
+                            <View style={styles.origin}>
+                              {captured ? (
+                                <View style={[styles.member, { backgroundColor: captured.tone.surface }]}>
+                                  <Text style={[styles.memberName, { color: colors.text }]}>{captured.name}</Text>
+                                </View>
+                              ) : null}
+                              <Text style={[styles.time, muted]}>
+                                {t('notificationInbox.notifiedAt', { time: new Date(item.postedAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) })}
+                              </Text>
+                            </View>
                   <ImportPreviewRowItem
                         row={displayedRow}
                     selected={isSelected(index)}
                     onToggle={() => setPicked({ ...picked, [group.items[index].id]: !isSelected(index) })}
                     investmentAccountName={null}
+                    bankTitle={item.bankTitle}
                     transfer={{
                       choice: choiceFor(index),
                       accounts: otherAccounts,
@@ -265,6 +292,20 @@ export function Inbox() {
                       },
                     }}
                   />
+                  {!LOCKED.includes(row.status) ? (
+                    <Field
+                      label={t('notificationInbox.description')}
+                      placeholder={t('notificationInbox.descriptionPlaceholder')}
+                      maxLength={255}
+                      value={descriptions[item.id] ?? (item.genericTitle ? '' : item.title)}
+                      onChangeText={(text) => setDescriptions((current) => ({ ...current, [item.id]: text }))}
+                      onBlur={() => {
+                        const typed = descriptions[item.id]?.trim();
+                        if (typed === undefined || typed === (item.genericTitle ? '' : item.title)) return;
+                        void run(async () => { await inbox.setDescription(item.id, typed === item.bankTitle ? '' : typed); });
+                      }}
+                    />
+                  ) : null}
                   {!LOCKED.includes(row.status) ? (
                     <RowReview
                       item={group.items[index]}
@@ -278,9 +319,9 @@ export function Inbox() {
                       onTags={(tagIds) => void run(async () => { await inbox.setTags(group.items[index].id, tagIds); })}
                     />
                   ) : null}
-                  {acceptedDescription ? (
+                  {acceptedDescription || item.bankTitle ? (
                     <Text style={[styles.small, muted]}>
-                      {t('transactions.originalBankText')}: {item.title}
+                      {t('transactions.originalBankText')}: {item.bankTitle ?? item.title}
                     </Text>
                   ) : null}
                   {visibleSuggestions.map((suggestion) => (
@@ -303,7 +344,7 @@ export function Inbox() {
                       {group.items[index].amount} {group.items[index].currency} · {t('notificationInbox.currencyMismatch')}
                     </Text>
                   ) : null}
-                      </>
+                      </View>
                     );
                   })()}
                 </View>
@@ -329,6 +370,7 @@ export function Inbox() {
                       ids: selectedIds,
                       transferChoices: choices,
                       aiSuggestions,
+                      descriptions,
                     });
                     setResult({ ...done, undone: false });
                   })}
@@ -394,6 +436,11 @@ function RowReview({ item, categoryId, categories, onCategory, onTags }: {
 }
 
 const styles = StyleSheet.create({
+  captured: { borderLeftWidth: 4, paddingLeft: spacing(3), marginBottom: spacing(3) },
+  origin: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: spacing(2) },
+  time: { fontSize: typography.fontSize[12] },
+  member: { alignSelf: 'flex-start', borderRadius: 999, paddingHorizontal: spacing(2), paddingVertical: 2 },
+  memberName: { fontSize: typography.fontSize[12], fontWeight: '600' },
   review: { gap: spacing(2), marginTop: spacing(2), marginBottom: spacing(3) },
   row: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing(2), marginTop: spacing(3) },
   small: { fontSize: typography.fontSize[13], marginTop: spacing(2) },

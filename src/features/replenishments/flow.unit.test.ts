@@ -52,6 +52,17 @@ describe("buildExpenseFlow", () => {
     );
   });
 
+  it("starts at the salary when an income paid for the first transfer", () => {
+    const salary = tx("salary", "savA", "income", 2400);
+    const flow = buildExpenseFlow("holiday", 700, {
+      allocations: links.allocations,
+      routings: [...links.routings, { id: "r3", inboundLegId: "salary", outboundLegId: "t1-out", amount: 300 }],
+      transactions: new Map([...transactions, [salary.id, salary]]),
+    });
+    expect(byKey(flow).get("i:salary:3")).toMatchObject({ column: 0, amount: 300, income: salary });
+    expect(flow.edges).toContainEqual({ from: "i:salary:3", to: "a:savA:2", amount: 300, transactionId: "salary" });
+  });
+
   it("shows no stub when fully replenished and adds cents exactly", () => {
     const flow = buildExpenseFlow("e", 0.3, {
       transactions: new Map([tx("e", "exp", "expense", 0.3), tx("o", "s", "expense", 0.3, "g"), tx("i", "exp", "income", 0.3, "g")].map((t) => [t.id, t])),

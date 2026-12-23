@@ -315,9 +315,10 @@ Let `out(T)` be the sum of allocations and routings drawing on inbound leg T, `i
 
 AI is called only for items still generic (`genericTitle`), uncategorised, or of ambiguous type after those. **A manual correction writes a `transaction_rules`/`merchant_aliases` row (after the user opts in with "Always do this") or a `rejected` suggestion. The cache key includes the user's rejections, so the same suggestion is not offered again.**
 
-**Payload (minimal), as built since prompt version 2 (2026-12-22).** The app sends the function, for each row: id, masked description, direction and the tasks wanted. Groq gets less than that:
+**Payload (minimal), as built since prompt version 2 (2026-12-22; version 3 adds the marks for frequent categories).** The app sends the function, for each row: id, masked description, direction and the tasks wanted. Groq gets less than that:
 - one line per transaction, `number|direction|tasks|description`. No ids, amounts, dates or account types;
-- before them, the categories as `number|Parent > Child`, only for the directions in the batch. The function reads them from the database; the app no longer sends them. They come first because Groq only caches an identical prefix;
+- before them, the categories as `number|name`, each parent once with its sub-categories below it as `number|- name`, only for the directions in the batch. The function reads them from the database; the app no longer sends them. They come first because Groq only caches an identical prefix;
+- a category ends in ` *` when the user filed at least 5 transactions in it in the last 12 months. Only visible transactions count, and transfers do not. Past transactions themselves are never sent;
 - the reply is `{n, category, description, confidence}` with the short numbers, mapped back to ids in the function.
 
 Never sent: account names, numbers or IBANs, phone numbers, emails, notes, attachments, user identity, and transfers to or from people. A transfer is recognised by bank wording (`isPrivateTransfer`): a name without any transfer wording is not caught. Generic titles ("Pagamento") are not asked for a category.
@@ -577,7 +578,7 @@ Status as of 2026-12-21.
 | 3 | Deterministic replenishment suggestions + `transaction_suggestions` (M3) + suggestion UI in inbox and import | M | ✅ Done (#40, in production) |
 | 4 | AI settings, consent, BYOK, Edge Fns `transaction-intelligence` and `ai-credentials`, provider adapter (M4) | L | ✅ Implemented (provider key setup remains external) |
 | 5 | AI enrichment and categorisation wired into inbox, import and edit dialog | M | ✅ Implemented |
-| 6 | Spider flow screen (built client-side from the household links; no graph RPC was needed) | M–L | ✅ Built (#41, awaiting merge) |
+| 6 | Spider flow screen (built client-side from the household links; no graph RPC was needed) | M–L | ✅ Done (#41). An expense's picture starts at the salary since 2026-12-23 |
 | 6b | Salary-to-spending traceability (§16): routing suggestions (one-to-many), Monthly Budget creates routings, income as a routing source (M6), month view, budget check for categorised transfers | M–L | ✅ Implemented; branch validation remaining |
 | 7 | Hardening: performance, security review, full regression; cleanup migration M5 | M | ✅ M5 and SQL fixtures implemented; production review remains |
 
@@ -665,8 +666,10 @@ Phases 0–3 deliver every financial requirement **without AI.**
 
 **What it does, per account that sends budget transfers in the batch:**
 - **One incoming budget leg on the account:** route its outgoing legs to it, in creation order, each up to what is still open on both sides. Save through `save_replenishment_links`, keeping the leg's existing allocations and routings (that call replaces the whole set). Example: ActivoBank → Revolut €2,000 gets routings €500 + €1,000 + €200 + €300 to the four Pots.
-- **Several incoming budget legs:** create pending suggestions only (`transaction_suggestions.kind = 'routing'`, new value for the kind check, `origin = 'deterministic'`, `confidence = 'possible'`, key = the incoming leg id, payload `{inbound_leg_id, outbound_leg_id, amount}`). Pick an incoming leg with exactly the open amount first, else the one with the most left. A rejected suggestion keeps its row, so it is not offered again.
-- **No incoming budget leg** (for example ActivoBank, funded by the salary): nothing until G2.
+- **Several incomes that together cover the account's transfers (changed 2026-12-23):** link them, using the largest income first and splitting a transfer over two incomes where one runs out. With two salaries on one account this is every normal month. Links the user rejected are left out. Migration `20261223100000`.
+- **Several incomes that do not cover them:** create pending suggestions only (`transaction_suggestions.kind = 'routing'`, new value for the kind check, `origin = 'deterministic'`, `confidence = 'possible'`, key = the incoming leg id, payload `{inbound_leg_id, outbound_leg_id, amount}`). Pick an incoming leg with exactly the open amount first, else the one with the most left. A rejected suggestion keeps its row, so it is not offered again.
+- **No income in the batch on that account:** nothing.
+- **Months confirmed before this existed** are not linked by the trigger: call `route_monthly_budget_batch` once per batch as a household member.
 - **Limits:** every link goes through `save_replenishment_links`, so `outbound_over_routed` and `inbound_over_allocated` still apply. Outgoing more than incoming is capped (€100 in, €60 + €60 out → €60 + €40).
 - **Idempotent:** it only routes what is still open. It is also exposed as an RPC (members only, `not_authorized` otherwise) so it can be re-run.
 - **Revert:** `revert_monthly_budget_month` deletes the month's legs, and their links cascade with them.
@@ -682,7 +685,7 @@ Phases 0–3 deliver every financial requirement **without AI.**
 **Money flow.** Nothing new: the routings show up in the existing flow screen. The €2,000 transfer's flow fans out to the four Pots, and an expense paid from a Pot walks back to ActivoBank.
 
 **Tests.**
-- Database: the four-Pot split; re-run changes nothing; cap at the incoming amount; several incoming legs give exact-amount suggestions and no links; a rejected suggestion is not re-offered; another household gets `not_authorized`; a routing failure leaves the confirmation intact.
+- Database: the four-Pot split; re-run changes nothing; cap at the incoming amount; several incomes that cover the transfers are linked largest first, and otherwise give exact-amount suggestions and no links; a rejected suggestion is not re-offered; another household gets `not_authorized`; a routing failure leaves the confirmation intact.
 - Unit: import matching of a budget leg on day 5, and no match outside the month window.
 
 A draft of the migration and the database test exists outside the repo; nothing is applied anywhere.

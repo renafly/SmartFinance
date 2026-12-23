@@ -4,6 +4,7 @@ import {
   buildResponseSchema,
   buildUserPrompt,
   completionTokenLimit,
+  frequentCategoryIds,
   type EnrichmentTask,
   isPrivateTransfer,
   normalizeForCache,
@@ -261,7 +262,23 @@ Deno.serve(async (req) => {
     if (circuitError) return json(503, { error: "provider_circuit_unavailable" }, req);
     if (circuitOpen) return json(503, { error: "provider_circuit_open" }, req);
 
-    const user = buildUserPrompt(promptItems, categories);
+    // Only a hint, so a failed read just leaves the marks out. Transfers are skipped: the app files those itself.
+    // Not part of the cache key: a new habit should not discard every cached answer.
+    let frequentIds = new Set<string>();
+    if (promptItems.some((item) => item.tasks.includes("category"))) {
+      const yearAgo = new Date(Date.now() - 365 * 86_400_000).toISOString();
+      const { data: used } = await userClient
+        .from("transactions")
+        .select("category_id")
+        .eq("household_id", body.householdId)
+        .is("transfer_group_id", null)
+        .not("category_id", "is", null)
+        .gte("transaction_date", yearAgo)
+        .order("transaction_date", { ascending: false })
+        .limit(1000);
+      frequentIds = frequentCategoryIds(used ?? []);
+    }
+    const user = buildUserPrompt(promptItems, categories, frequentIds);
     const maxCompletionTokens = completionTokenLimit(
       promptItems.length,
       positiveInt(Deno.env.get("AI_MAX_COMPLETION_TOKENS"), 4096, 8192),

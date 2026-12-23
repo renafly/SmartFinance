@@ -1,6 +1,7 @@
 import {
   buildResponseSchema,
   buildUserPrompt,
+  frequentCategoryIds,
   isPrivateTransfer as isPrivateTransferOnServer,
   maskDescription,
   normalizeForCache,
@@ -26,13 +27,35 @@ const item = (over: Partial<PromptItem> = {}): PromptItem => ({
 describe("prompt", () => {
   const categories = numberCategories(rows);
 
-  it("sends short numbers and the parent name, only for the types in the batch, categories first", () => {
+  it("sends short numbers, with sub-categories under their parent, only for the types in the batch, categories first", () => {
     const prompt = buildUserPrompt([item()], categories);
     expect(prompt).toBe(
-      "expense categories:\n1|Savings & Investments\n2|Savings & Investments > Casa\n\ntransactions:\n1|expense|category|LIDL LISBOA",
+      "expense categories:\n1|Savings & Investments\n2|- Casa\n\ntransactions:\n1|expense|category|LIDL LISBOA",
     );
     expect(buildUserPrompt([item({ direction: "income" })], categories)).toContain("3|Salary");
     expect(buildUserPrompt([item({ tasks: ["description"] })], categories)).not.toContain("categories:");
+  });
+
+  it("never puts a sub-category under the wrong parent", () => {
+    const expense = (id: string, name: string, parent_id: string | null = null) => ({ id, name, type: "expense", parent_id });
+    const list = numberCategories([
+      expense("a", "Food"), expense("b", "Food & Dining"), expense("a1", "Snacks", "a"), expense("b1", "Restaurants", "b"),
+      // Same name twice, a third level, and a parent of the other type or archived.
+      expense("c", "Home"), expense("d", "Home"), expense("c1", "Rent", "c"), expense("d1", "Water", "d"),
+      expense("b2", "Sushi", "b1"), expense("e1", "Refund", "id-salary"), expense("f1", "Old", "archived"),
+      { id: "id-salary", name: "Salary", type: "income", parent_id: null },
+    ]);
+    expect(buildUserPrompt([item()], list).split("\n\n")[0].split("\n").slice(1).map((line) => line.split("|")[1])).toEqual([
+      "Food", "- Snacks", "Food & Dining", "- Restaurants", "Home", "- Rent", "Home", "- Water",
+      "Old", "Restaurants > Sushi", "Salary > Refund",
+    ]);
+  });
+
+  it("marks a category from its fifth use", () => {
+    const uses = (id: string | null, count: number) => Array.from({ length: count }, () => ({ category_id: id }));
+    const frequent = frequentCategoryIds([...uses("id-casa", 5), ...uses("id-savings", 4), ...uses(null, 9)]);
+    expect([...frequent]).toEqual(["id-casa"]);
+    expect(buildUserPrompt([item()], categories, frequent)).toContain("1|Savings & Investments\n2|- Casa *\n");
   });
 
   it("does not depend on the order the categories were read in", () => {

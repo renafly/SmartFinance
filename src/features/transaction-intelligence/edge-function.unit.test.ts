@@ -16,6 +16,11 @@ const mockQuery = (table: string) => {
     eq: (column: string, value: unknown) => { rows = rows.filter((row) => row[column] === value); return query; },
     in: (column: string, values: unknown[]) => { rows = rows.filter((row) => values.includes(row[column])); return query; },
     gt: (column: string, value: string) => { rows = rows.filter((row) => row[column] > value); return query; },
+    gte: (column: string, value: string) => { rows = rows.filter((row) => row[column] >= value); return query; },
+    is: (column: string, value: unknown) => { rows = rows.filter((row) => (row[column] ?? null) === value); return query; },
+    not: (column: string, _: string, value: unknown) => { rows = rows.filter((row) => (row[column] ?? null) !== value); return query; },
+    order: () => query,
+    limit: (count: number) => { rows = rows.slice(0, count); return query; },
     maybeSingle: async () => ({ data: rows[0] ?? null, error: null }),
     upsert: async (added: Row[]) => { mockTables[table] = [...(mockTables[table] ?? []), ...added]; return { error: null }; },
     then: (resolve: (value: unknown) => unknown) => Promise.resolve({ data: rows, error: null }).then(resolve),
@@ -100,6 +105,24 @@ it("sends a compact prompt without ids, amounts or dates, and maps the answer ba
   expect(result.body.suggestions).toEqual([
     { transaction_id: uuid(1), candidate_id: null, kind: "category", payload: { category_id: groceries }, confidence: "high" },
   ]);
+});
+
+it("marks the categories used often, without counting transfers, old rows or sending any past transaction", async () => {
+  const today = new Date().toISOString();
+  const past = (count: number, over: Row) => Array.from({ length: count }, () => ({
+    household_id: household, title: "PAST SHOP", transfer_group_id: null, transaction_date: today, ...over,
+  }));
+  mockTables.transactions = [
+    ...past(5, { category_id: groceries }),
+    ...past(4, { category_id: casa }),
+    ...past(9, { category_id: casa, transfer_group_id: uuid(300) }),
+    ...past(9, { category_id: casa, transaction_date: "2020-01-01T00:00:00Z" }),
+  ];
+  groqReply([{ n: 1, category: 2, confidence: "high" }]);
+  await call([row(1, "LIDL")]);
+  const prompt = sentToGroq().messages[1].content;
+  expect(prompt).toContain("1|Casa\n2|Groceries *\n");
+  expect(prompt).not.toContain("PAST SHOP");
 });
 
 it("asks for a repeated merchant once, and not at all the next time", async () => {

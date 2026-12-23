@@ -47,7 +47,6 @@ import {
 import { usePlatformAdminAccess } from "@/features/feedback";
 import { useCookieConsent } from "@/features/cookie-consent/core";
 import { useFeatureFlag } from "@/providers/FeatureFlagProvider";
-import { NotificationCapture } from "../../../modules/kintally-notification-capture/src";
 import {
   AI_CONSENT_VERSION,
   deleteAiKey,
@@ -77,7 +76,7 @@ const themeOptions: { value: ThemeMode; labelKey: string }[] = [
 export default function SettingsScreen() {
   const { colors } = useTheme();
   const { t } = useTranslation("common");
-  const showAutomaticTracking = useFeatureFlag("notificationCapture") && Platform.OS === "android" && !!NotificationCapture;
+  const showAutomaticTracking = useFeatureFlag("notificationCapture");
   const dialog = useDialog();
   const { profile, householdId } = useAuth();
   const { openGuide } = useOnboarding();

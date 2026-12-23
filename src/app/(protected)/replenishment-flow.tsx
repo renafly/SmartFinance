@@ -1,5 +1,4 @@
 import { router, useLocalSearchParams } from "expo-router";
-import { useMemo } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import { useTranslation } from "react-i18next";
 import { Ionicons } from "@expo/vector-icons";
@@ -7,7 +6,7 @@ import { Ionicons } from "@expo/vector-icons";
 import { EmptyState } from "@/components/data-surface";
 import { Card, Page, formatCurrency } from "@/components/migrated-page";
 import { SkeletonRows } from "@/components/skeleton";
-import { useAccounts } from "@/features/accounts/hooks/useAccounts";
+import { useAccountLabels } from "@/features/accounts/hooks/useAccountLabels";
 import { FlowChart } from "@/features/replenishments/components/FlowChart";
 import type { FlowNode } from "@/features/replenishments/flow";
 import { useReplenishmentFlow } from "@/features/replenishments/hooks/useReplenishmentLinks";
@@ -33,16 +32,12 @@ export default function ReplenishmentFlowScreen() {
     transferGroupId: params.transfer,
     inboundLegId: params.income,
   });
-  const accountsQuery = useAccounts();
-  const accountName = useMemo(
-    () => new Map(((accountsQuery.data as any[]) ?? []).map((a) => [a.id as string, a.name as string])),
-    [accountsQuery.data],
-  );
+  const accountName = useAccountLabels();
 
   const flow = query.data?.flow;
   const nodeByKey = new Map((flow?.nodes ?? []).map((n) => [n.key, n]));
   const label = (node: FlowNode | undefined) =>
-    node?.expense ? node.expense.title : node?.accountId ? (accountName.get(node.accountId) ?? "?") : "?";
+    node?.expense ? node.expense.title : node?.income ? node.income.title : node?.accountId ? (accountName.get(node.accountId) ?? "?") : "?";
   const open = (id: string) => router.push({ pathname: "/(protected)/transactions/[id]", params: { id } });
   const stubs = (flow?.nodes ?? []).filter((n) => n.stub);
 
@@ -81,7 +76,7 @@ export default function ReplenishmentFlowScreen() {
                 <Text style={styles.rowText} numberOfLines={2}>
                   {t("replenishments.flow.edge", { from: label(nodeByKey.get(edge.from)), to: label(nodeByKey.get(edge.to)) })}
                 </Text>
-                <Text style={styles.rowText}>{money(edge.amount)}</Text>
+                <Text style={[styles.rowText, { flex: 0 }]}>{money(edge.amount)}</Text>
               </Pressable>
             ))}
             {stubs.map((node) => (

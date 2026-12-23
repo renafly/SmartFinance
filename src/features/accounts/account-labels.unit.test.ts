@@ -14,6 +14,19 @@ describe("accountLabels", () => {
     expect([...labels.values()]).toEqual(["Trading 212 · Ana", "Trading 212 · Rui", "Trading 212 · Shared", "Activo Bank"]);
   });
 
+  it("can name the owner of every account that is not shared", () => {
+    const labels = accountLabels(
+      [
+        { id: "a", name: "XTB", owner_profile_id: "u1" },
+        { id: "b", name: "Natal", owner_profile_id: null },
+      ],
+      () => "Ana",
+      undefined,
+      true,
+    );
+    expect([...labels.values()]).toEqual(["XTB · Ana", "Natal"]);
+  });
+
   it("adds the type where the same person has two accounts with one name", () => {
     const labels = accountLabels(
       [

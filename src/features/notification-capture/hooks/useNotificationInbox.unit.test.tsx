@@ -140,6 +140,19 @@ describe('useNotificationInbox', () => {
     expect(JSON.parse(mockStorage.get('kintally.notificationCapture.u1:h1')!).pending).toEqual([]);
   });
 
+  it('reviews payments on another member\'s account but never uploads this phone\'s captures there', async () => {
+    mockMappings.push({ package_name: 'pt.bank', account_ref: '', account_id: 'theirs' });
+    mockRows.push({
+      id: 'row-u2', capture_id: 'u2|1', status: 'pending', created_by: 'u2', account_id: 'theirs', package_name: 'pt.bank', account_ref: '', parser_id: 'fake',
+      type: 'expense', amount: 9, currency: 'EUR', title: 'CAFE', occurred_on: '2026-12-16', posted_at: '2026-12-16T10:00:00Z', category_id: null, category_cleared: false, tag_ids: [],
+    });
+    const accounts = [{ id: 'theirs', currency: 'EUR', owner_profile_id: 'u2' }];
+    const { result } = await renderHook(() => useNotificationInbox({ householdId: 'h1', userId: 'u1', accounts }), { wrapper });
+    await waitFor(() => expect(result.current.inbox.groups[0]?.items.map((item) => item.createdBy)).toContain('u2'));
+    await waitFor(() => expect(mockRepo.uploadCandidates).toHaveBeenCalled());
+    expect(mockRepo.uploadCandidates.mock.calls[0][0][0]).toMatchObject({ title: 'LIDL', account_id: null });
+  });
+
   it('marks confirmed items imported, restores them on undo, and dismisses others', async () => {
     mockMappings.push({ package_name: 'pt.bank', account_ref: '', account_id: 'acc' });
     const { result } = await renderHook(() => useNotificationInbox({ householdId: 'h1', userId: 'u1', accounts: [{ id: 'acc', currency: 'EUR' }] }), { wrapper });
@@ -155,6 +168,18 @@ describe('useNotificationInbox', () => {
     await act(async () => { await result.current.dismiss([id]); });
     expect(mockRepo.setCandidateStatus).toHaveBeenLastCalledWith([id], 'dismissed');
     await waitFor(() => expect(result.current.pending).toHaveLength(0));
+  });
+
+  it('imports a payment under the name typed on it and keeps the bank wording', async () => {
+    mockMappings.push({ package_name: 'pt.bank', account_ref: '', account_id: 'acc' });
+    const { transactionImportRepository } = jest.requireMock('@/repositories/transaction-import.repository');
+    transactionImportRepository.preserveBankDescription = jest.fn(async () => ({ data: null, error: null }));
+    const { result } = await renderHook(() => useNotificationInbox({ householdId: 'h1', userId: 'u1', accounts: [{ id: 'acc', currency: 'EUR' }] }), { wrapper });
+    await waitFor(() => expect(result.current.inbox.groups).toHaveLength(1));
+    const id = result.current.pending[0].id;
+    await act(async () => { await result.current.confirm({ accountId: 'acc', ids: [id], descriptions: { [id]: ' Weekly shop ' } }); });
+    expect(transactionImportRepository.importRows.mock.calls[0][1][0]).toMatchObject({ title: 'Weekly shop' });
+    expect(transactionImportRepository.preserveBankDescription).toHaveBeenCalledWith('tx-a', 'LIDL');
   });
 
   it('pre-fills the category from a previous matching transaction', async () => {

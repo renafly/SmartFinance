@@ -87,6 +87,7 @@ import {
   getAccountOwnerToneIndex,
 } from "../../../features/accounts/account-ordering";
 import {
+  accountOwnerTones,
   buildAccountShadeIndexMap,
   getAccountShadeTone,
 } from "../../../features/accounts/account-shades";
@@ -751,16 +752,7 @@ export default function TransactionsScreen() {
     ...acceptedMembers.map((member) => member.userId),
     SHARED_ACCOUNT_OWNER_KEY,
   ];
-  const ownerTones = [
-    { accent: colors.financialInvested, surface: colors.financialInvestedSoft },
-    { accent: colors.financialPositive, surface: colors.financialPositiveSoft },
-    { accent: colors.financialNeutral, surface: colors.financialNeutralSoft },
-    {
-      accent: colors.financialAttention,
-      surface: colors.financialAttentionSoft,
-    },
-    { accent: colors.financialGoal, surface: colors.financialGoalSoft },
-  ];
+  const ownerTones = accountOwnerTones(colors);
   const filterItemWidth =
     responsive.width >= 1500
       ? "31.8%"

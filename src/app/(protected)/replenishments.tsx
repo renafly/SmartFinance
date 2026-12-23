@@ -7,7 +7,7 @@ import { Ionicons } from "@expo/vector-icons";
 import { EmptyState } from "@/components/data-surface";
 import { Button, Card, Page, formatCurrency, formatDate } from "@/components/migrated-page";
 import { SkeletonRows } from "@/components/skeleton";
-import { useAccounts } from "@/features/accounts/hooks/useAccounts";
+import { useAccountLabels } from "@/features/accounts/hooks/useAccountLabels";
 import { RoutingSuggestionCard } from "@/features/replenishments/components/RoutingSuggestionCard";
 import { SuggestionCard } from "@/features/replenishments/components/SuggestionCard";
 import { useHouseholdLinks } from "@/features/replenishments/hooks/useReplenishmentLinks";
@@ -37,11 +37,7 @@ export default function ReplenishmentsScreen() {
   const routingSuggestions = routingSuggestionsQuery.data ?? [];
   const incomeQuery = useTransactions({ type: "income", limit: 100, sortBy: "newest" });
   const [selectedIncomeId, setSelectedIncomeId] = useState<string | null>(null);
-  const accountsQuery = useAccounts();
-  const accountName = useMemo(
-    () => new Map(((accountsQuery.data as any[]) ?? []).map((a) => [a.id as string, a.name as string])),
-    [accountsQuery.data],
-  );
+  const accountName = useAccountLabels();
   const recentIncomes = useMemo(
     () => (incomeQuery.data ?? [])
       .filter((transaction) => !transaction.transfer_group_id && !transaction.reimbursement_id)

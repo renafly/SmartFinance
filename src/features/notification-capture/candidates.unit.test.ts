@@ -202,6 +202,27 @@ describe('accounts by bank and last account digits', () => {
   });
 });
 
+describe('a direct debit announced ahead', () => {
+  it('is dated on the day it will be charged', () => {
+    const parser: NotificationParser = { ...fakeParser, parse: () => ({ direction: 'out', amount: 1, currency: 'EUR', title: 'Gym', date: '2026-12-20' }) };
+    expect(pendingFromCaptured([captured('x')], [parser]).pending[0].date).toBe('2026-12-20');
+  });
+});
+
+describe('a payment named by the reviewer', () => {
+  it('shows the new name but keeps the fingerprint and transfer match of the captured title', () => {
+    const sent = pending({ id: 'out', title: 'Transferência enviada', genericTitle: true, amount: 50 });
+    const received = pending({ id: 'in', packageName: 'pt.other', direction: 'in', title: 'Transferência recebida', genericTitle: true, amount: 50 });
+    const named = { ...sent, title: 'Rent', bankTitle: sent.title, genericTitle: false };
+    const { groups } = buildInboxGroups({
+      pending: [named, received],
+      accountByPackage: { 'pt.bank': 'a', 'pt.other': 'b' }, currencyByAccount: { a: 'EUR', b: 'EUR' }, existingByAccount: {},
+    });
+    const row = groups.find((group) => group.accountId === 'a')!.rows[0];
+    expect(row).toMatchObject({ status: 'own_transfer', candidate: { title: 'Rent', sourceFingerprint: notificationFingerprint('a', sent) } });
+  });
+});
+
 describe('category chosen on the row', () => {
   const history = (title: string) => [1, 2].map((n) => ({
     title, accountId: 'acc', categoryId: 'food', categoryName: 'Food', transactionDate: `2026-12-0${n}`, createdAt: `2026-12-0${n}`, transactionType: 'expense' as const,

@@ -2,11 +2,11 @@
   "notificationInbox": {
     "title": "Automatic tracking",
     "subtitle": "Card payments from your bank's notifications, waiting for you to confirm.",
-    "androidOnly": "Automatic tracking is only available in the Android app.",
+    "capturedOnPhone": "Payments are read by the Android app on each person's phone. You can review them here.",
     "disclosureTitle": "Before you turn this on",
     "disclosure": {
       "read": "Kintally will read notifications only from the bank apps you pick below. Other apps are ignored.",
-      "kept": "The amount, merchant, date and the last 4 digits of the account are saved to your Kintally account so you can review them. The full notification text never leaves this phone.",
+      "kept": "The amount, the shop or person, the date and the last 4 digits of the account are saved to Kintally so they can be reviewed. Once a payment has an account, everyone in your household can see and review it, even on a personal account. The full notification text never leaves this phone.",
       "sent": "Nothing is added to your transactions until you confirm it.",
       "stop": "You can turn this off at any time here or in Android's notification access settings."
     },
@@ -31,6 +31,9 @@
     "promptTitle": "Read bank notifications?",
     "notNow": "Not now",
     "reviewAlert": "Movements to review: {{count}}",
+    "notifiedAt": "Notified at {{time}}",
+    "description": "What was it?",
+    "descriptionPlaceholder": "Shop, person or reason",
     "category": "Category",
     "noCategory": "No category",
     "addTags": "Add tags",
@@ -658,7 +661,7 @@
     "aiUsage": "Requests today: {{requests}}",
     "aiDataProcessed": "When enabled, only masked descriptions, amount, date, direction, account type and category names are sent. Account names, notes, attachments and identity are not included.",
     "aiConsentTitle": "Enable smart suggestions?",
-    "aiConsentMessage": "Masked descriptions, amount, date, direction and category names may be processed by Groq in the United States. Nothing is sent while AI is off.",
+    "aiConsentMessage": "Masked descriptions, whether each is income or expense, your category names and which of them you use often may be processed by Groq in the United States. Nothing is sent while AI is off.",
     "aiEnable": "Enable",
     "disconnect": "Disconnect",
     "on": "On",

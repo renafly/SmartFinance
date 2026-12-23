@@ -129,6 +129,7 @@ export function ProtectedStackLayout() {
         <Stack.Screen name="add" options={{ presentation: "modal", headerShown: false }} />
         <Stack.Screen name="transfers" options={{ title: t("drawer.transfers") }} />
         <Stack.Screen name="replenishments" options={{ title: t("drawer.replenishments") }} />
+        <Stack.Screen name="replenishment-flow" options={{ title: t("replenishments.flow.title") }} />
         <Stack.Screen name="category-budgets" options={{ title: t("drawer.categoryBudgets") }} />
         <Stack.Screen name="tags" options={{ title: t("drawer.tags") }} />
         <Stack.Screen name="notes" options={{ title: t("drawer.notes") }} />
