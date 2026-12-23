@@ -22,7 +22,6 @@ import { usePrivacyStore } from "@/stores/privacyStore";
 
 import {
   Page,
-  Card,
   Section,
   Field,
   Button,
@@ -1366,7 +1365,40 @@ export default function TransactionsScreen() {
 
       {activeView === "activity" ? (
         <>
-          <Card>
+          {movementsSummaryQuery.data || movementsSummaryQuery.isPending ? (
+            <View style={styles.summaryHero}>
+              <Text style={styles.summaryHeroLabel}>
+                {t("transactions.summary.net")}
+                {movementsSummaryQuery.data && movementsSummaryQuery.isFetching
+                  ? ` · ${t("transactions.updating", { defaultValue: "Updating..." })}`
+                  : ""}
+              </Text>
+              <Amount
+                value={movementsSummaryQuery.data?.net_total}
+                size="hero"
+                style={[styles.summaryHeroValue, responsive.isPhone && styles.summaryHeroValuePhone]}
+              />
+              <View style={styles.summaryHeroPills}>
+                {(["income", "expense"] as const).map((kind) => (
+                  <View key={kind} style={styles.summaryHeroPill}>
+                    <Text style={styles.summaryHeroPillText}>
+                      {t(`transactions.summary.${kind}`)}{" "}
+                      {displayCurrency(formatCurrency(movementsSummaryQuery.data?.[`${kind}_total`] ?? 0), hideValues)}
+                    </Text>
+                  </View>
+                ))}
+                {movementsSummaryQuery.data ? (
+                  <Text style={styles.summaryHeroLabel}>
+                    {t("transactions.summary.count", {
+                      count: movementsSummaryQuery.data.movement_count,
+                    })}
+                  </Text>
+                ) : null}
+              </View>
+            </View>
+          ) : null}
+
+          <View style={styles.block}>
             <Section
               title={t("transactions.filtersTitle")}
               subtitle={
@@ -1378,13 +1410,7 @@ export default function TransactionsScreen() {
                 <Pressable
                   accessibilityRole="button"
                   onPress={() => setFiltersOpen((current) => !current)}
-                  style={[
-                    styles.filterToggle,
-                    {
-                      borderColor: colors.border,
-                      backgroundColor: colors.surfaceMuted,
-                    },
-                  ]}
+                  style={styles.filterToggle}
                 >
                   <Ionicons
                     name={
@@ -1740,83 +1766,10 @@ export default function TransactionsScreen() {
                 </View>
               ) : null}
             </Section>
-          </Card>
+          </View>
 
 
-          {movementsSummaryQuery.data ? (
-            <>
-              {movementsSummaryQuery.isFetching ? (
-                <Text
-                  style={
-                    {
-                      color: colors.textSecondary,
-                      fontSize: typography.fontSize[12],
-                      marginBottom: spacing(1),
-                    } as any
-                  }
-                >
-                  {t("transactions.updating", { defaultValue: "Updating..." })}
-                </Text>
-              ) : null}
-              <View style={styles.summaryBar}>
-                <View style={styles.summaryBarItem}>
-                <Text style={styles.summaryBarLabel}>
-                  {t("transactions.summary.count", {
-                    count: movementsSummaryQuery.data.movement_count,
-                  })}
-                </Text>
-                <Text style={[styles.summaryBarValue, { color: colors.text }]}>
-                  {movementsSummaryQuery.data.movement_count}
-                </Text>
-              </View>
-              <View style={styles.summaryBarItem}>
-                <Text style={styles.summaryBarLabel}>
-                  {t("transactions.summary.income")}
-                </Text>
-                <Text
-                  style={[
-                    styles.summaryBarValue,
-                    { color: colors.financialPositive },
-                  ]}
-                >
-                  {displayCurrency(formatCurrency(movementsSummaryQuery.data.income_total), hideValues)}
-                </Text>
-              </View>
-              <View style={styles.summaryBarItem}>
-                <Text style={styles.summaryBarLabel}>
-                  {t("transactions.summary.expense")}
-                </Text>
-                <Text
-                  style={[
-                    styles.summaryBarValue,
-                    { color: colors.destructive },
-                  ]}
-                >
-                  {displayCurrency(formatCurrency(movementsSummaryQuery.data.expense_total), hideValues)}
-                </Text>
-              </View>
-              <View style={styles.summaryBarItem}>
-                <Text style={styles.summaryBarLabel}>
-                  {t("transactions.summary.net")}
-                </Text>
-                <Text
-                  style={[
-                    styles.summaryBarValue,
-                    {
-                      color:
-                        movementsSummaryQuery.data.net_total < 0
-                          ? colors.destructive
-                          : colors.financialPositive,
-                    },
-                  ]}
-                >
-                  {displayCurrency(formatCurrency(movementsSummaryQuery.data.net_total), hideValues)}
-                </Text>
-              </View>
-              </View>
-            </>
-          ) : null}
-
+          <View style={styles.block}>
           <Section
             title={t("transactions.latestTitle")}
             subtitle={latestSectionSubtitle}
@@ -1902,15 +1855,16 @@ export default function TransactionsScreen() {
                   </View>
                 ) : null}
                 <Table
+                  borderless
                   columns={
                     [
                       { label: t("transactions.titleLabel"), flex: 1.7 },
-                      { label: t("transactions.notesLabel"), flex: 1.4 },
+                      { label: t("transactions.notesLabel"), flex: 1 },
                       { label: t("transactions.transactionDate"), flex: 1.1 },
-                      { label: t("transactions.account"), flex: 2.1 },
-                      { label: t("transactions.amountLabel"), align: "right" },
+                      { label: t("transactions.account"), flex: 1.4 },
+                      { label: t("transactions.amountLabel"), flex: 1.35, align: "right" },
                       { label: t("transactions.balanceAfter"), align: "right" },
-                      { label: "", flex: 0.35, align: "right" },
+                      { label: "", flex: 1.1, align: "right" },
                     ] as any
                   }
                 >
@@ -1964,7 +1918,7 @@ export default function TransactionsScreen() {
                             onToggleSplit={() => toggleTransactionExpanded(item.id)}
                           />
                         </TableCell>,
-                        <TableCell key="notes" flex={1.4}>
+                        <TableCell key="notes" flex={1}>
                           {item.notes ? (
                             <Pressable
                               accessibilityRole="button"
@@ -2005,7 +1959,7 @@ export default function TransactionsScreen() {
                             </Text>
                           </View>
                         </TableCell>,
-                        <TableCell key="account" flex={2.1}>
+                        <TableCell key="account" flex={1.4}>
                           {item.is_split && allocationEntries.length > 0 ? (
                             <View style={{ gap: spacing(0.75) }}>
                               {visibleAllocationEntries.map((entry) => (
@@ -2078,7 +2032,7 @@ export default function TransactionsScreen() {
                             </View>
                           )}
                         </TableCell>,
-                        <TableCell key="amount" align="right">
+                        <TableCell key="amount" flex={1.35} align="right">
                           {/* Cash view: the original amount stays primary
                               (each account reimbursement is its own income
                               row, see 20260929000000_reimbursement_income_
@@ -2166,7 +2120,7 @@ export default function TransactionsScreen() {
                             </View>
                           )}
                         </TableCell>,
-                        <TableCell key="actions" flex={0.35} align="right" mobilePinned>
+                        <TableCell key="actions" flex={1.1} align="right" mobilePinned>
                           {bulkSelectionOpen ? (
                             <Pressable
                               accessibilityRole="checkbox"
@@ -2398,6 +2352,7 @@ export default function TransactionsScreen() {
               />
             )}
           </Section>
+          </View>
         </>
       ) : (
         <TransfersContent embedded showCreate={false} />
