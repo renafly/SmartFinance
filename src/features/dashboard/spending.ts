@@ -29,7 +29,8 @@ export function buildSpending(rows: SpendingRow[], effectiveAmountById: Readonly
   const centsByDate = new Map<string, number>();
   for (const row of rows) {
     if (row.type !== 'expense' || row.transferGroupId) continue;
-    const cents = toCents(effectiveAmountById.get(row.id) ?? row.amount);
+    // reimbursed by more than it cost is not negative spending, as in the budgets
+    const cents = Math.max(0, toCents(effectiveAmountById.get(row.id) ?? row.amount));
     centsByDate.set(row.date, (centsByDate.get(row.date) ?? 0) + cents);
   }
 

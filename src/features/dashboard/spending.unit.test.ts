@@ -33,6 +33,13 @@ describe('buildSpending', () => {
     expect(result.monthTotal).toBe(25);
   });
 
+  it('counts an expense reimbursed by more than it cost as nothing', () => {
+    const rows = [row('2026-12-10', 100, { id: 'repaid' }), row('2026-12-10', 30)];
+    const result = build(rows, '2026-12-23', new Map([['repaid', -50]]));
+    expect(result.days[9].amount).toBe(30);
+    expect(result.monthTotal).toBe(30);
+  });
+
   it('gives every day so far, including days with nothing', () => {
     const { days, monthTotal, monthAverage } = build([
       row('2026-12-02', 0.1),
@@ -70,6 +77,18 @@ describe('buildSpending', () => {
     ['2026-12-23', '2026-11-23', '2026-11-24', 40],
   ])('compares with the same day last month, or its last day: %s', (today, included, excluded, expected) => {
     expect(build([row(included, 40), row(excluded, 7)], today).lastMonthToDate).toBe(expected);
+  });
+
+  it('reads December of the year before as last month in January', () => {
+    const rows = [row('2026-12-10', 40), row('2026-12-20', 7), row('2025-12-10', 9)];
+    expect(build(rows, '2027-01-15').lastMonthToDate).toBe(40);
+  });
+
+  it('does not mark a day at exactly twice the average', () => {
+    const rows = [1, 2, 3, 4, 5].map((day) => row(`2026-12-0${day}`, 10)).concat(row('2026-12-07', 20));
+    const result = build(rows, '2026-12-07');
+    expect(result.monthAverage).toBe(10);
+    expect(result.days[6]).toEqual({ date: '2026-12-07', amount: 20, unusual: false });
   });
 
   it('marks a day above twice the average, from the seventh day on', () => {
