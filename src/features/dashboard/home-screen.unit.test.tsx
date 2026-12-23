@@ -4,7 +4,6 @@ import { router } from 'expo-router';
 
 import HomeScreen from '@/app/(protected)/(tabs)/index';
 import '@/config/i18n';
-import { refetchHouseholdData } from '@/lib/query-invalidation';
 import { ThemeProvider } from '@/theme/ThemeProvider';
 
 import { DEFAULT_HOME_CONFIG, HOME_SECTIONS, type HomeConfig } from './home-config';
@@ -17,11 +16,13 @@ const loaded = (data: unknown, dataUpdatedAt = at(9, 45)) => ({
   dataUpdatedAt,
   isPending: false,
   isError: false,
+  isLoadingError: false,
   isPlaceholderData: false,
 });
 const pending = { ...loaded(undefined, 0), isPending: true };
-const failed = { ...loaded(undefined, 0), isError: true };
+const failed = { ...loaded(undefined, 0), isError: true, isLoadingError: true };
 
+const invalidate = jest.spyOn(QueryClient.prototype, 'invalidateQueries');
 const mockSave = jest.fn();
 let mockHouseholdId: string | null;
 let mockSettings: { config: HomeConfig; canEdit: boolean; isPending: boolean; isPaused: boolean };
@@ -35,7 +36,6 @@ const mockMovements = jest.fn((..._args: unknown[]) => mockLatest);
 jest.mock('react-native-safe-area-context', () => jest.requireActual('react-native-safe-area-context/jest/mock').default);
 jest.mock('@expo/vector-icons', () => ({ Ionicons: () => null }));
 jest.mock('expo-router', () => ({ router: { push: jest.fn() }, usePathname: () => '/' }));
-jest.mock('@/lib/query-invalidation', () => ({ refetchHouseholdData: jest.fn() }));
 jest.mock('@/providers/AuthProvider', () => ({
   useAuth: () => ({ householdId: mockHouseholdId, profile: { id: 'p1', full_name: 'Ana' }, isLoading: false, sessionError: false }),
 }));
@@ -92,6 +92,7 @@ const withConfig = (config: Partial<HomeConfig>) => {
 describe('Home', () => {
   beforeEach(() => {
     jest.useFakeTimers({ now: at(10, 0), doNotFake: ['setTimeout', 'clearTimeout', 'setImmediate', 'clearImmediate', 'queueMicrotask', 'nextTick'] });
+    invalidate.mockResolvedValue(undefined);
     mockHouseholdId = 'h1';
     mockSettings = { config: DEFAULT_HOME_CONFIG, canEdit: true, isPending: false, isPaused: false };
     mockSpending = { data: null, isError: true, updatedAt: null, retry: jest.fn() };
@@ -125,7 +126,7 @@ describe('Home', () => {
 
   it('refreshes everything and says when it was updated', async () => {
     let finish!: () => void;
-    jest.mocked(refetchHouseholdData).mockImplementation(() => new Promise<void>((done) => (finish = done)));
+    invalidate.mockImplementation(() => new Promise<void>((done) => (finish = done)));
     mockSpending = { ...mockSpending, isError: false, updatedAt: at(9, 41) };
     await render(tree());
     expect(screen.getByText(/Updated 09:41$/)).toBeTruthy();
@@ -133,14 +134,14 @@ describe('Home', () => {
     await fireEvent.press(button('Refresh'));
     expect(button('Refresh')).toBeDisabled();
     await fireEvent.press(button('Refresh'));
-    expect(refetchHouseholdData).toHaveBeenCalledTimes(1);
+    expect(invalidate).toHaveBeenCalledTimes(1);
 
     await act(async () => finish());
     expect(button('Refresh')).toBeEnabled();
 
     const [pull] = screen.container.queryAll((node) => node.type === 'RCTRefreshControl');
     await fireEvent(pull, 'refresh');
-    expect(refetchHouseholdData).toHaveBeenCalledTimes(2);
+    expect(invalidate).toHaveBeenCalledTimes(2);
     expect(button('Refresh')).toBeDisabled();
   });
 
@@ -198,7 +199,23 @@ describe('Home', () => {
     expect(screen.getByText('Could not load this section.')).toBeTruthy();
 
     await fireEvent.press(screen.getAllByRole('button', { name: 'Try again' })[1]);
-    expect(refetchHouseholdData).toHaveBeenCalledTimes(1);
+    expect(invalidate).toHaveBeenCalledTimes(1);
+  });
+
+  it('keeps a section and its time when a later refresh fails', async () => {
+    withConfig({ hiddenSections: ['spend'] });
+    mockOther = { ...loaded([], at(9, 20)), isError: true };
+    mockLatest = { ...mockLatest, isError: true };
+    await render(tree());
+    expect(sections()).toEqual(['Total wealth', 'To review · 2', 'Latest transactions']);
+    expect(screen.getByText(/Updated 09:20$/)).toBeTruthy();
+  });
+
+  it('leaves the spending card out while the household has no accounts', async () => {
+    mockAccountsQuery = loaded([]);
+    await render(tree());
+    expect(sections()).toEqual(['Total wealth', 'To review · 2', 'Latest transactions']);
+    expect(screen.getByText(/Updated 09:45$/)).toBeTruthy();
   });
 
   it('waits for the settings once, then stays while they are loaded again', async () => {

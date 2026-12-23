@@ -1,4 +1,4 @@
-import type { CategoryBudgetEntry } from '@/features/category-budgets/services/category-budget-view-model';
+import type { CategoryBudgetEntry, CategoryBudgetTransactionLine } from '@/features/category-budgets/services/category-budget-view-model';
 import { fromCents, toCents } from '@/features/transactions/utils/transaction-allocations';
 import { getLocalCalendarDate, parseLocalCalendarDate } from '@/features/transactions/utils/transaction-create-form';
 
@@ -65,8 +65,14 @@ export function buildSpending(rows: SpendingRow[], effectiveAmountById: Readonly
   };
 }
 
+type DatedLines = { transactions: Pick<CategoryBudgetTransactionLine, 'transactionDate' | 'amount'>[] };
+
+/** `left` counts everything already entered for the month; `ahead` only what is dated up to today. */
 export function buildBudgetPace(
-  entries: Pick<CategoryBudgetEntry, 'categoryId' | 'mainCategoryId' | 'budgetAmount' | 'actualSpent'>[],
+  entries: (Pick<CategoryBudgetEntry, 'categoryId' | 'mainCategoryId' | 'budgetAmount' | 'actualSpent'> & {
+    own: DatedLines;
+    childBreakdown: DatedLines[];
+  })[],
   today: string,
 ): BudgetPace | null {
   if (entries.length === 0) return null;
@@ -75,10 +81,14 @@ export function buildBudgetPace(
   const budgeted = new Set(entries.map((entry) => entry.categoryId));
   let limitCents = 0;
   let spentCents = 0;
+  let laterCents = 0;
   for (const entry of entries) {
     if (entry.mainCategoryId !== entry.categoryId && budgeted.has(entry.mainCategoryId)) continue;
     limitCents += toCents(entry.budgetAmount);
     spentCents += toCents(entry.actualSpent);
+    for (const line of [entry.own, ...entry.childBreakdown].flatMap((part) => part.transactions)) {
+      if (line.transactionDate.slice(0, 10) > today) laterCents += toCents(line.amount);
+    }
   }
 
   const now = parseLocalCalendarDate(today)!;
@@ -86,6 +96,6 @@ export function buildBudgetPace(
 
   return {
     left: fromCents(limitCents - spentCents),
-    ahead: fromCents(spentCents - Math.round((limitCents * now.getDate()) / monthLength)),
+    ahead: fromCents(spentCents - laterCents - Math.round((limitCents * now.getDate()) / monthLength)),
   };
 }

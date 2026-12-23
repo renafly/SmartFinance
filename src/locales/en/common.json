@@ -416,7 +416,6 @@
       "selectPotAccount": "This pot has more than one linked account -- choose one:",
       "potNoAccounts": "This pot has no linked account yet.",
       "depositsInto": "Deposits into",
-      "thisMonth": "This month",
       "notYetMatched": "Not yet matched",
       "linkTransaction": "Link transaction",
       "unlink": "Unlink",

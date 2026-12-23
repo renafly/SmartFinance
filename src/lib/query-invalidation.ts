@@ -39,21 +39,10 @@ const HOUSEHOLD_QUERY_KEYS = [
   ["transaction-tag-ids"],
   ["transaction-reimbursements"],
   ["reimbursement-income-link"],
-  ["dashboard"],
-  ["transaction-movements-summary"],
-  ["transaction-allocations-bulk"],
-  ["notification-capture", "pending"],
-  ["dashboard-home-config"],
 ] as const;
 
-/** Resolves when the queries on screen have refetched, also when some fail. */
-export async function refetchHouseholdData(queryClient: QueryClient): Promise<void> {
-  await Promise.all(
-    HOUSEHOLD_QUERY_KEYS.map((queryKey) => queryClient.invalidateQueries({ queryKey: [...queryKey] })),
-  );
-}
-
-/** For mutations: returns nothing, so none of them waits for the refetches. */
-export function invalidateHouseholdData(queryClient: QueryClient): void {
-  void refetchHouseholdData(queryClient);
+export function invalidateHouseholdData(queryClient: QueryClient) {
+  for (const queryKey of HOUSEHOLD_QUERY_KEYS) {
+    queryClient.invalidateQueries({ queryKey: [...queryKey] });
+  }
 }

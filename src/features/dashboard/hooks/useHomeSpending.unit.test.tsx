@@ -236,7 +236,17 @@ describe('useHomeSpending', () => {
     expect(filters).toContainEqual({ from: '2026-11-01', limit: 500, offset: 0 });
   });
 
-  it('gives no data and an error when any source fails', async () => {
+  it('counts a bill dated later this month in what is left, but not in the pace', async () => {
+    answer(repositories.categories.listForHousehold, [{ id: 'food', name: 'Food', parent_id: null }]);
+    answer(repositories.categoryBudgets.listEffectiveForMonth, [{ id: 'b1', category_id: 'food', amount: 310, effective_month: '2026-12-01' }]);
+    answer(transactionsRepository.listForHousehold, [
+      transaction({ amount: 30 }),
+      transaction({ id: 't2', amount: 100, transaction_date: '2026-12-28T00:00:00+00:00' }),
+    ]);
+    expect((await setupLoaded()).result.current.data!.pace).toEqual({ left: 180, ahead: -200 });
+  });
+
+  it('gives no data and an error when a source fails on the first load', async () => {
     const list = repositories.plannedItems.listForHousehold as jest.Mock;
     list.mockResolvedValue({ data: null, error: new Error('offline') });
     const { result } = await setup();
@@ -248,6 +258,56 @@ describe('useHomeSpending', () => {
     await waitFor(() => expect(result.current.data).not.toBeNull());
     expect(result.current.isError).toBe(false);
     expect(result.current.updatedAt).toEqual(expect.any(Number));
+  });
+
+  it('keeps the numbers and their time when a refetch fails, and recovers on focus', async () => {
+    const { client, result } = await setupLoaded();
+    const { data, updatedAt } = result.current;
+
+    // no signal: every request fails, but the balances get through first
+    setAccounts([account('main', 'bank', 300)]);
+    const failing = [
+      transactionsRepository.listForHousehold,
+      repositories.savingPots.listAccountAssignments,
+      repositories.plannedItems.listForHousehold,
+    ] as jest.Mock[];
+    failing.forEach((list) => list.mockResolvedValue({ data: null, error: new Error('offline') }));
+    jest.setSystemTime(new Date(2026, 11, 23, 13));
+    await focus();
+    await waitFor(() => expect(client.isFetching()).toBe(0));
+    expect(result.current).toMatchObject({ isError: false, updatedAt });
+    expect(result.current.data).toEqual(data);
+
+    failing.forEach((list) => answer(list, []));
+    await focus();
+    await waitFor(() => expect(result.current.data!.free.balanceToday).toBe(300));
+    expect(result.current.updatedAt).toBeGreaterThan(updatedAt!);
+  });
+
+  it('recovers on focus when every source failed on the first load', async () => {
+    const offline = { data: null, error: new Error('offline') };
+    const sources = [
+      accountsRepository.listWithBalances,
+      accountsRepository.listForHousehold,
+      transactionsRepository.listForHousehold,
+      repositories.savingPots.listAccountAssignments,
+      repositories.transactionReimbursements.listEffectiveAmountsForHousehold,
+      repositories.recurringTransactions.listForHousehold,
+      repositories.accounts.listForHousehold,
+      repositories.plannedItems.listForHousehold,
+      repositories.plannedItems.listOccurrencesForMonth,
+      repositories.categoryBudgets.listEffectiveForMonth,
+      repositories.categories.listForHousehold,
+    ] as jest.Mock[];
+    sources.forEach((list) => list.mockResolvedValue(offline));
+    const { client, result } = await setup();
+    await waitFor(() => expect(client.isFetching()).toBe(0));
+    expect(result.current).toMatchObject({ data: null, isError: true });
+
+    sources.forEach((list) => answer(list, []));
+    setAccounts([account('main', 'bank', 500)]);
+    await focus();
+    await waitFor(() => expect(result.current.data?.free.balanceToday).toBe(500));
   });
 
   it('keeps the numbers while a new split transaction loads its accounts', async () => {

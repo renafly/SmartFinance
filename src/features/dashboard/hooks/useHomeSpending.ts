@@ -30,8 +30,9 @@ const EVERYDAY_TYPES = ['bank', 'cash', 'credit_card'];
 const STALE_MS = 60 * 1000;
 
 /** Everything the spending card shows. Read only. `data` is null until every
- * source has loaded and whenever one has failed: never a partial number. For
- * a screen: it follows the screen's focus. */
+ * source has loaded: never a partial number. When a later refetch fails, the
+ * last complete numbers and their time stay, and `isError` is false. For a
+ * screen: it follows the screen's focus. */
 export function useHomeSpending(config: HomeConfig): {
   data: HomeSpending | null;
   isError: boolean;
@@ -76,10 +77,10 @@ export function useHomeSpending(config: HomeConfig): {
     categoriesQuery,
     ...budgetQueries,
   ];
-  const isError = queries.some((query) => query.isError);
   // allocations are not requested when nothing is split
   const isSettled = queries.every((query) => (query.isSuccess || !query.isEnabled) && query.fetchStatus === 'idle');
-  const updatedAt = Math.min(...queries.filter((query) => query.isSuccess).map((query) => query.dataUpdatedAt));
+  // a source that never loaded counts as 0, so focus asks for it again
+  const updatedAt = Math.min(...queries.filter((query) => !query.isPending).map((query) => query.dataUpdatedAt));
   // all of them, not only the old or failed one: new balances with old transactions give a wrong number
   const refetchAll = () =>
     queries.filter((query) => query.isEnabled).forEach((query) => void query.refetch({ cancelRefetch: false }));
@@ -137,7 +138,7 @@ export function useHomeSpending(config: HomeConfig): {
     // a page left open overnight gets no focus event: any refresh moves it to the new day
     setToday(getLocalCalendarDate());
   }
-  const sources = !isError && held?.householdId === householdId && held.today === today ? held : null;
+  const sources = held?.householdId === householdId && held.today === today ? held : null;
 
   const data = useMemo((): HomeSpending | null => {
     if (!sources) return null;
@@ -215,6 +216,8 @@ export function useHomeSpending(config: HomeConfig): {
       hasCountedAccounts: accounts.length > 0,
     };
   }, [sources, config, today, month, monthEnd]);
+
+  const isError = !sources && queries.some((query) => query.isError);
 
   return { data, isError, updatedAt: sources?.updatedAt ?? null, retry: refetchAll };
 }

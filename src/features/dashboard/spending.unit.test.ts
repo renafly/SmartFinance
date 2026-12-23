@@ -12,11 +12,17 @@ const row = (date: string, amount: number, extra: Partial<SpendingRow> = {}): Sp
 const build = (rows: SpendingRow[], today = '2026-12-23', effective = new Map<string, number>()) =>
   buildSpending(rows, effective, today);
 
+const lines = (...rows: [date: string, amount: number][]) => ({
+  transactions: rows.map(([transactionDate, amount]) => ({ transactionDate, amount })),
+});
+
 const budget = (categoryId: string, budgetAmount: number, actualSpent: number, mainCategoryId = categoryId) => ({
   categoryId,
   mainCategoryId,
   budgetAmount,
   actualSpent,
+  own: lines(),
+  childBreakdown: [],
 });
 
 describe('buildSpending', () => {
@@ -106,6 +112,15 @@ describe('buildBudgetPace', () => {
   it('gives what is left and how far ahead of the month spending is', () => {
     const entries = [budget('food', 1000, 900.6), budget('fun', 460, 264)];
     expect(buildBudgetPace(entries, '2026-12-23')).toEqual({ left: 295.4, ahead: 81.37 });
+  });
+
+  it('leaves transactions dated later this month out of the pace, but not out of what is left', () => {
+    const entry = {
+      ...budget('food', 310, 330),
+      own: lines(['2026-12-23T00:00:00+00:00', 200], ['2026-12-24T00:00:00+00:00', 100]),
+      childBreakdown: [lines(['2026-12-31T00:00:00+00:00', 30])],
+    };
+    expect(buildBudgetPace([entry], '2026-12-23')).toEqual({ left: -20, ahead: -30 });
   });
 
   it('is null without budgets', () => {

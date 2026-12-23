@@ -107,7 +107,7 @@ Sections move with up and down buttons, which work the same with touch, keyboard
 
 **The four numbers.** Free to spend (default), left in budgets (limits minus spending in budgeted categories), spent, and daily average (spent divided by days so far). Week covers the last seven days and changes spent, daily average and the chart; the other two are monthly by nature. Which number, week or chart is open is not saved.
 
-**Budget pace** = spending in budgeted categories minus the month's limits times the share of the month gone. Hidden with no budgets.
+**Budget pace** = spending in budgeted categories dated up to today minus the month's limits times the share of the month gone. "Left in budgets" also counts transactions dated later this month, as the Category Budgets screen does. Hidden with no budgets.
 
 **Last month** compares spending up to the same day number, or its last day if shorter.
 
@@ -141,7 +141,7 @@ States:
 - **No everyday accounts, or all excluded:** a short message with a "Customize" button.
 - **First load:** placeholders in the shape of each section. A refresh keeps the old numbers visible.
 - **Nothing upcoming:** free to spend equals the balance, with "Nothing else counted this month".
-- **Data fails to load:** each section shows its own error with a retry, never a partial number.
+- **Data fails to load:** each section with nothing loaded yet shows its own error with a retry, never a partial number. When a later refresh fails, the old numbers and their time stay.
 - **Settings fail to load:** defaults are shown and the panel is disabled, so a save cannot overwrite unseen choices.
 - **Save fails:** the previous choice returns, with an error message.
 

@@ -27,7 +27,6 @@ import { FirstRunCard } from '@/features/onboarding/first-run-card';
 import { useTransactionMovementsInfinite } from '@/features/transactions/hooks/useTransactions';
 import { resolveMovementKind } from '@/features/transactions/utils/transaction-amount';
 import { getLocalCalendarDate } from '@/features/transactions/utils/transaction-create-form';
-import { refetchHouseholdData } from '@/lib/query-invalidation';
 import { useAuth } from '@/providers/AuthProvider';
 import { displayCurrency } from '@/shared/lib/mask-currency';
 import { usePrivacyStore } from '@/stores/privacyStore';
@@ -44,11 +43,12 @@ function formatSignedCurrency(value: number) {
   return `${value > 0 ? '+' : ''}${formatCurrency(value)}`;
 }
 
-type QueryState = Pick<UseQueryResult, 'isPending' | 'isError' | 'isPlaceholderData' | 'dataUpdatedAt'>;
+type QueryState = Pick<UseQueryResult, 'isPending' | 'isLoadingError' | 'isPlaceholderData' | 'dataUpdatedAt'>;
 
 /** What a section fed by these queries can show. `updatedAt` is its oldest data. */
 function sectionState(queries: QueryState[]) {
-  const isError = queries.some((query) => query.isError);
+  // a failed refetch keeps the data it had
+  const isError = queries.some((query) => query.isLoadingError);
   // a placeholder is the previous household's data
   const isPending = queries.some((query) => query.isPending || query.isPlaceholderData);
   return { isError, isPending, updatedAt: isError || isPending ? null : Math.min(...queries.map((query) => query.dataUpdatedAt)) };
@@ -62,14 +62,18 @@ export default function DashboardScreen() {
   const queryClient = useQueryClient();
   const settings = useDashboardHomeConfig();
   const { config } = settings;
-  const visible = config.sectionOrder.filter(
-    (section): section is (typeof AVAILABLE)[number] =>
-      (AVAILABLE as readonly HomeSection[]).includes(section) && !config.hiddenSections.includes(section),
-  );
-
   // Also loaded while the spending section is hidden: Customize lists its accounts.
   const spending = useHomeSpending(config);
   const dashboard = useDashboardData();
+  const hasNoAccounts = dashboard.accountsQuery.data?.length === 0;
+  // The spending card draws nothing with all its parts off, and has nothing to count without accounts.
+  const spendingIsEmpty = hasNoAccounts || (!config.showMainNumber && !config.showDailyAmount && !config.showTimeline);
+  const visible = config.sectionOrder.filter(
+    (section): section is (typeof AVAILABLE)[number] =>
+      (AVAILABLE as readonly HomeSection[]).includes(section) &&
+      !config.hiddenSections.includes(section) &&
+      !(section === 'spend' && spendingIsEmpty),
+  );
   const latestQuery = useTransactionMovementsInfinite({}, 5, { enabled: visible.includes('latest') });
   const capturesQuery = usePendingCaptures(visible.includes('needs') ? (householdId ?? '') : '', profile?.id ?? '');
 
@@ -106,7 +110,7 @@ export default function DashboardScreen() {
   async function refresh() {
     if (refreshing) return;
     setRefreshing(true);
-    await refetchHouseholdData(queryClient);
+    await queryClient.invalidateQueries();
     setRefreshing(false);
   }
 
@@ -130,10 +134,7 @@ export default function DashboardScreen() {
 
   // The oldest data on screen, so the time is never newer than a number shown.
   // Left out until every visible section has loaded.
-  const spendingIsEmpty = !config.showMainNumber && !config.showDailyAmount && !config.showTimeline;
-  const times = visible
-    .filter((section) => section !== 'spend' || !spendingIsEmpty)
-    .map((section) => states[section].updatedAt);
+  const times = visible.map((section) => states[section].updatedAt);
   const updatedAt = times.length > 0 && !times.includes(null) ? new Date(Math.min(...(times as number[]))) : null;
   const updated =
     updatedAt &&
@@ -228,7 +229,7 @@ export default function DashboardScreen() {
         </View>
       }
     >
-      {dashboard.accountsQuery.data?.length === 0 ? <FirstRunCard /> : null}
+      {hasNoAccounts ? <FirstRunCard /> : null}
 
       {visible.map(drawSection)}
 
