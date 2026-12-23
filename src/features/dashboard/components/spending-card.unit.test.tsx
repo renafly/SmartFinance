@@ -98,7 +98,7 @@ describe('SpendingCard', () => {
     expect(screen.getByText('€287.00')).toBeTruthy();
   });
 
-  it("opens this month's transactions from the number", async () => {
+  it('opens transactions from the number', async () => {
     const { onOpenTransactions } = await renderCard();
     await fireEvent.press(screen.getByText('€1,284.60'));
     expect(onOpenTransactions).toHaveBeenCalledTimes(1);
@@ -207,7 +207,7 @@ describe('SpendingCard', () => {
 
   it('says when nothing is upcoming', async () => {
     await renderCard({ data: withFree({ items: [] }) });
-    expect(screen.getByText('No bills or plans entered')).toBeTruthy();
+    expect(screen.getByText('Nothing else counted this month')).toBeTruthy();
   });
 
   it('names an unusually high day', async () => {

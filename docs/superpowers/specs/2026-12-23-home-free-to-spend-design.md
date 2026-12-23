@@ -140,7 +140,7 @@ States:
 - **Hidden values:** amounts are masked and the bars are not drawn, because their shape would reveal the trend.
 - **No everyday accounts, or all excluded:** a short message with a "Customize" button.
 - **First load:** placeholders in the shape of each section. A refresh keeps the old numbers visible.
-- **Nothing upcoming:** free to spend equals the balance, with "No bills or plans entered".
+- **Nothing upcoming:** free to spend equals the balance, with "Nothing else counted this month".
 - **Data fails to load:** each section shows its own error with a retry, never a partial number.
 - **Settings fail to load:** defaults are shown and the panel is disabled, so a save cannot overwrite unseen choices.
 - **Save fails:** the previous choice returns, with an error message.

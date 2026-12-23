@@ -110,6 +110,9 @@ export default function DashboardScreen() {
     setRefreshing(false);
   }
 
+  // Desktop widths lose 360 px to the side menu. Half of what is left keeps the title from breaking inside its word.
+  const actionsMaxWidth = (responsive.width - (responsive.isDesktop ? 360 : 0) - 2 * responsive.pagePadding) / 2;
+
   const states = {
     spend: spending, // the card draws its own loading and error states
     wealth: sectionState([
@@ -190,7 +193,7 @@ export default function DashboardScreen() {
           ),
       }}
       actions={
-        <View style={[styles.actions, responsive.isTablet && styles.actionsTablet]}>
+        <View style={[styles.actions, !responsive.isPhone && { maxWidth: actionsMaxWidth, justifyContent: 'flex-end' }]}>
           {households.length <= 1 ? null : (
             <View style={responsive.isPhone && styles.fullWidth}>
               <SelectionTrigger
@@ -454,8 +457,6 @@ function LatestSection({ movements }: { movements: any[] }) {
 const styles = StyleSheet.create({
   // react-native-web never shrinks a View by itself, so without this the buttons run off the page instead of wrapping
   actions: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'flex-end', gap: spacing(2), flexShrink: 1 },
-  // leaves room for the title next to the buttons
-  actionsTablet: { maxWidth: 420, justifyContent: 'flex-end' },
   fullWidth: { width: '100%' },
   reviewBanner: { flexDirection: 'row', alignItems: 'center', gap: spacing(3), minHeight: 52, paddingHorizontal: spacing(4), borderRadius: 16 },
   reviewBannerText: { flex: 1, fontSize: 14, fontWeight: '600' },
