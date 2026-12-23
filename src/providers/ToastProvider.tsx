@@ -1,11 +1,16 @@
-import { createContext, useCallback, useContext, useState, type PropsWithChildren } from 'react';
+import { createContext, useCallback, useContext, useEffect, useState, type PropsWithChildren } from 'react';
 import { Pressable, Text, View } from 'react-native';
+import Animated, { Easing, FadeInDown, useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useTheme } from '@/theme/ThemeProvider';
+import { motion } from '@/theme/motion';
 import { radius } from '@/theme/radius';
 import { spacing } from '@/theme/spacing';
 import { typography } from '@/theme/typography';
+
+/** How long a toast with an action stays: an action needs time to be reached. */
+export const TOAST_ACTION_MS = 5000;
 
 export type ToastAction = { label: string; onPress: () => void };
 
@@ -34,17 +39,18 @@ export function ToastProvider({ children }: PropsWithChildren) {
   const show = useCallback((message: string, action?: ToastAction) => {
     const id = Date.now();
     setToast({ id, message, action });
-    // An action needs time to be reached; a plain message doesn't.
     setTimeout(() => {
       setToast((current) => (current?.id === id ? null : current));
-    }, action ? 5000 : 2500);
+    }, action ? TOAST_ACTION_MS : 2500);
   }, []);
 
   return (
     <ToastContext.Provider value={{ show }}>
       {children}
       {toast && (
-        <View
+        <Animated.View
+          key={toast.id}
+          entering={FadeInDown.duration(motion.move.duration)}
           accessibilityRole="alert"
           accessibilityLiveRegion="polite"
           style={{
@@ -61,6 +67,7 @@ export function ToastProvider({ children }: PropsWithChildren) {
             borderRadius: radius.md,
             paddingVertical: spacing(3),
             paddingHorizontal: spacing(4),
+            overflow: 'hidden',
           }}
         >
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing(3) }}>
@@ -84,10 +91,22 @@ export function ToastProvider({ children }: PropsWithChildren) {
               </Pressable>
             ) : null}
           </View>
-        </View>
+          {toast.action ? <TimeLeft color={colors.background} /> : null}
+        </Animated.View>
       )}
     </ToastContext.Provider>
   );
+}
+
+/** The line along the toast's edge that runs out as its action does. */
+function TimeLeft({ color }: { color: string }) {
+  const left = useSharedValue(100);
+  useEffect(() => {
+    left.value = withTiming(0, { duration: TOAST_ACTION_MS, easing: Easing.linear });
+  }, [left]);
+  const style = useAnimatedStyle(() => ({ width: `${left.value}%` }));
+
+  return <Animated.View style={[{ position: 'absolute', left: 0, bottom: 0, height: 3, backgroundColor: color, opacity: 0.6 }, style]} />;
 }
 
 export function useToast(): ToastContextValue {
