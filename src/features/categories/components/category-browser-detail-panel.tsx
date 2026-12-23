@@ -26,6 +26,9 @@ type CategoryBrowserDetailPanelProps = {
   onAddChild: () => void;
   onArchiveToggle: () => void;
   onDelete: () => void;
+  /** Moves a top-level category one place; undefined when it is already first or last, or can't be ordered. */
+  onMoveUp?: () => void;
+  onMoveDown?: () => void;
   archivePending: boolean;
   deletePending: boolean;
 };
@@ -47,6 +50,8 @@ export function CategoryBrowserDetailPanel({
   onAddChild,
   onArchiveToggle,
   onDelete,
+  onMoveUp,
+  onMoveDown,
   archivePending,
   deletePending,
 }: CategoryBrowserDetailPanelProps) {
@@ -229,7 +234,7 @@ export function CategoryBrowserDetailPanel({
       <View style={{ height: 1, backgroundColor: colors.border } as any} />
 
       {node.categoryId ? (
-        // All four actions stay on one row (Edit, Add Subcategory, Archive,
+        // All actions stay on one row (Edit, Add Subcategory, Archive, Move,
         // Delete) so they read as a single action bar; flexWrap lets them
         // drop to a second line on narrow screens instead of overflowing or
         // shrinking illegibly.
@@ -242,6 +247,12 @@ export function CategoryBrowserDetailPanel({
             onPress={onArchiveToggle}
             disabled={archivePending}
           />
+          {node.depth === 1 ? (
+            <>
+              <Button icon="arrow-up-outline" label={t("categories.browser.moveUp")} variant="secondary" onPress={() => onMoveUp?.()} disabled={!onMoveUp} />
+              <Button icon="arrow-down-outline" label={t("categories.browser.moveDown")} variant="secondary" onPress={() => onMoveDown?.()} disabled={!onMoveDown} />
+            </>
+          ) : null}
           <Button label={t("delete")} variant="danger" onPress={onDelete} disabled={deletePending} />
         </View>
       ) : (

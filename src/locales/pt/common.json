@@ -1329,7 +1329,7 @@
       "account": "Conta"
     },
     "seedTitle": "Comece com categorias predefinidas",
-    "seedSubtitle": "Adicione um conjunto pronto de 15 categorias principais de despesa (cada uma com subcategorias comuns) e 10 categorias de rendimento. As categorias que já tem são mantidas e organizadas, nunca duplicadas.",
+    "seedSubtitle": "Adicione um conjunto pronto de 15 categorias principais de despesa (cada uma com subcategorias comuns) e 10 categorias de rendimento. As categorias que já tem são mantidas e organizadas, nunca duplicadas. As predefinidas voltam à ordem original.",
     "seedAction": "Adicionar categorias predefinidas",
     "seedInProgress": "A adicionar categorias...",
     "browser": {
@@ -1337,6 +1337,9 @@
       "subtitle": "Encontre, gira e veja os números por trás das suas categorias.",
       "newCategory": "Nova categoria",
       "addChild": "Adicionar subcategoria",
+      "moveUp": "Mover para cima",
+      "moveDown": "Mover para baixo",
+      "reorderError": "Não foi possível guardar a nova ordem. Tente novamente.",
       "searchLabel": "Procurar categorias",
       "searchPlaceholder": "ex.: Mercearia",
       "collapseGroup": "Recolher {{name}}",

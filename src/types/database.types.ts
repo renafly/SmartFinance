@@ -5625,6 +5625,10 @@ export type Database = {
           success: boolean
         }[]
       }
+      reorder_categories: {
+        Args: { p_category_ids: string[]; p_household_id: string }
+        Returns: undefined
+      }
       replenishable_units: {
         Args: { p_household_id: string; p_transaction_ids: string[] }
         Returns: {

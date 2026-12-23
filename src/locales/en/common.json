@@ -1329,7 +1329,7 @@
       "account": "Account"
     },
     "seedTitle": "Start with default categories",
-    "seedSubtitle": "Add a ready-made set of 15 main expense categories (each with common subcategories) and 10 income categories. Categories you already have are kept and tidied up, never duplicated.",
+    "seedSubtitle": "Add a ready-made set of 15 main expense categories (each with common subcategories) and 10 income categories. Categories you already have are kept and tidied up, never duplicated. Default ones go back to their original order.",
     "seedAction": "Add default categories",
     "seedInProgress": "Adding categories...",
     "browser": {
@@ -1337,6 +1337,9 @@
       "subtitle": "Find, manage, and see the numbers behind your categories.",
       "newCategory": "New category",
       "addChild": "Add Subcategory",
+      "moveUp": "Move up",
+      "moveDown": "Move down",
+      "reorderError": "Couldn't save the new order. Please try again.",
       "searchLabel": "Search categories",
       "searchPlaceholder": "e.g. Groceries",
       "collapseGroup": "Collapse {{name}}",
