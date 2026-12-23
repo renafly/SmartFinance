@@ -41,4 +41,16 @@ describe('SegmentedControl', () => {
     expect(onChange).toHaveBeenCalledWith('month');
     expect(Haptics.selectionAsync).not.toHaveBeenCalled();
   });
+
+  it('keeps announcing and reporting choices once the segments are measured', async () => {
+    const onChange = jest.fn();
+    await renderControl(onChange);
+    const [month, year] = screen.getAllByRole('radio');
+    await fireEvent(month, 'layout', { nativeEvent: { layout: { x: 4, y: 4, width: 70, height: 32 } } });
+    await fireEvent(year, 'layout', { nativeEvent: { layout: { x: 76, y: 4, width: 60, height: 32 } } });
+
+    expect(screen.getByRole('radio', { checked: true })).toHaveTextContent('Month');
+    fireEvent.press(screen.getByText('Year'));
+    expect(onChange).toHaveBeenCalledWith('year');
+  });
 });
