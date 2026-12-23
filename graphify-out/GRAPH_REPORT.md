@@ -1,219 +1,214 @@
-# Graph Report - SmartFinance  (2026-12-21)
+# Graph Report - SmartFinance  (2026-12-23)
 
 ## Corpus Check
-- 815 files · ~706,312 words
+- 830 files · ~717,422 words
 - Verdict: corpus is large enough that graph structure adds value.
 
 ## Summary
-- 4042 nodes · 11246 edges · 228 communities (172 shown, 56 thin omitted)
+- 4114 nodes · 11430 edges · 223 communities (173 shown, 50 thin omitted)
 - Extraction: 99% EXTRACTED · 1% INFERRED · 0% AMBIGUOUS · INFERRED: 76 edges (avg confidence: 0.61)
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `04b4eb38`
+- Built from commit: `460a5ac1`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
 ## Community Hubs (Navigation)
 - tag-view-model.ts
 - category-budget-view-model.ts
-- ThemeProvider.tsx
-- protected-navigation.tsx
+- date-picker-field.tsx
+- useStatementImport.ts
 - RepoResult
 - household-backup.service.ts
 - category-suggestions/index.ts
-- news-list-screen.web.tsx
-- Protected.tsx
+- public-overview-screen.web.tsx
+- login-callback-screen.tsx
 - theme.ts
-- transfers-content.tsx
+- background.unit.test.ts
 - expo
-- saving-pot-forecast.service.ts
-- category-names.ts
+- wage-flow.ts
+- grouped-account-select.tsx
 - planned-items/types.ts
 - NoteAutosave
-- useTheme
+- statements/trade-republic.ts
 - run-local-contract-tests.mjs
-- candidates.ts
-- transactions.tsx
-- HouseholdsService
-- budget.tsx
-- household-setup-card.unit.test.tsx
-- transaction.service.ts
-- useStatementImport.ts
+- spacing
+- transaction-intelligence/index.ts
+- useDashboardData.ts
+- useAuth
+- wage-flow-card.tsx
+- transactions.repository.ts
+- transaction-import/preview.ts
 - execute-recurring.js
 - Data-subject export and deletion workflow design
-- useAuth
+- ReplenishmentLinksSection.tsx
 - scripts
 - Kintally Release Checklist
 - date-picker-field.web.tsx
-- repositories/index.ts
+- feedback.tsx
 - reset-project.js
-- client.ts
+- category-browser-data.ts
 - onboarding/index.ts
 - balance-forecast.service.ts
 - exclude
-- CaptureAccessPrompt.tsx
-- feedback/service.ts
+- TransactionReimbursementsService
+- feedback/index.ts
 - .importHouseholdBackup
-- TransfersContent
-- tags.tsx
+- planned-items/utils.ts
+- ThemeProvider.tsx
 - Kintally command helper
 - automation/types.ts
 - settings.tsx
-- notification-capture/types.ts
+- useNotificationInbox.ts
 - useResponsiveMetrics
 - e2e-migration.service.ts
-- forecast-breakdown-preview.tsx
+- AuthProvider.tsx
 - Kintally Testing
 - account.schema.ts
-- Database
+- i18n.ts
 - HouseholdBackupService
-- typography.ts
-- forecast/ui-utils.ts
+- client.ts
+- reimbursement-section.tsx
 - dependencies
 - vercel.json
 - metro.config.js
 - CaptureStore
 - mocks/supabase.ts
 - eslint.config.js
-- flow.ts
+- forecast/ui-utils.ts
 - monthly-plan.ts
 - devDependencies
 - planned-items.service.ts
 - query-client.tsx
 - nativewind-env.d.ts
-- AuthProvider.tsx
-- tag-category-chart.tsx
+- ReplenishmentService
+- account-ordering.ts
 - core/index.ts
-- public-overview-screen.web.tsx
+- transactions.tsx
 - planned-items-confirm.service.ts
-- category-budgets.service.ts
-- useDashboardData.ts
-- category-browser-data.ts
-- AccountsScreen
-- google-sign-in-button.tsx
-- RecurringTransactionsRepository
-- planned-items/utils.ts
-- session.types.ts
+- categories/hooks/index.ts
+- useTags.ts
+- RootProvider.tsx
+- transaction-create-sheet.tsx
+- account-valuations.repository.ts
+- tag-category-chart.tsx
+- protected-navigation.tsx
+- use-transaction-create-form.ts
 - web-smoke.spec.ts
 - tsconfig.test.json
 - serve-dist.mjs
 - Expo HAS CHANGED
 - buildCleanBackup
-- transaction-list.ts
-- spacing.ts
-- useReplenishmentLinks.ts
+- households.repository.ts
+- transfers-content.tsx
+- groq.ts
 - global.d.ts
 - Transaction intelligence & replenishment: architecture discovery and plan
 - dispatch-notification/index.ts
 - Phase 2 — Importing, reconciliation, and recurring money
-- categories/hooks/index.ts
+- account-shades.ts
 - transaction-import.repository.ts
 - Kintally product roadmap
 - Phase 8 — Smart assistance and data ownership
 - replenishments.repository.ts
 - expo-application
-- import-statement.tsx
+- transaction-intelligence/service.ts
 - Findings
 - Phase 3 — Advanced budgeting
 - expo-localization
 - Phase 1 — Transaction automation and reporting
 - Privacy readiness implementation backlog
 - reimbursements.ts
-- statements/trade-republic.ts
+- statements/registry.ts
 - 2. Phases
 - Split transactions — analysis and proposed design
-- combined-forecast-panel.tsx
+- useToast
 - expo-device
 - transaction-allocations.ts
 - useNotificationInbox.unit.test.tsx
-- useNotificationInbox.ts
+- CaptureAccessPrompt.tsx
 - recurring-transactions.service.ts
 - expo-image
-- ReplenishmentService
 - NotificationCaptureModule
-- transaction-intelligence/index.ts
-- login-callback-screen.tsx
-- savings.tsx
+- transaction.schema.ts
+- transaction.service.ts
+- recurring-expense-groups.ts
+- saving-pot-forecast.service.ts
 - Category Budget / Limit Proposal — Analysis & Suggestions
 - expo
-- recurring-expense-groups.ts
-- use-transaction-create-form.ts
-- useReplenishmentSuggestions.ts
-- toCents
+- budget.tsx
+- funding.ts
+- dashboard-network-card.tsx
+- suggestions.ts
 - Recurring end-conditions, expense reimbursements, and a bug-report FAB
 - Phase 4 — Net worth and debt management
-- recurring-expenses-card.unit.test.tsx
-- useStatementImport.unit.test.tsx
-- use-transaction-create-form.unit.test.tsx
-- saving-pots/ui-utils.ts
+- planned-items-confirm.service.unit.test.ts
+- apple-sign-in-button.tsx
+- insight-charts.tsx
+- members.tsx
 - react
-- spacing
-- IncomeSourcesRepository
+- useTheme
+- public-overview-screen.tsx
 - Phase 5 — Household collaboration
-- accounts.service.ts
+- accounts.tsx
 - expo-notifications
-- transaction-automation.repository.ts
+- source-account-eligibility.ts
 - react-native-gesture-handler
-- language-menu.web.tsx
+- edge-function.unit.test.ts
 - react-native-mmkv
 - react-native-reanimated
-- transaction.schema.ts
-- profiles.repository.ts
+- extract-pdf-text.ts
+- ProfilesRepository
 - Phase 6 — Multi-currency and European bank connectivity
 - transfer-pairing.repository.ts
-- base.repository.unit.test.ts
-- expo-asset
+- split-allocations-editor.unit.test.tsx
+- corsHeaders
 - Decision
 - transaction-suggestions.repository.ts
-- movement-card.tsx
-- i18n.ts
+- notification-inbox-screen.unit.test.tsx
+- session.types.ts
 - Phase 4 Implementation Plan: Full End-to-End (Zero-Knowledge) Encryption
-- source-account-eligibility.ts
-- SavingPotsRepository
+- recurring-expenses-card.unit.test.tsx
+- repositories/index.ts
 - zod
-- expo-splash-screen
+- forecast-breakdown-preview.tsx
 - Kintally privacy and data inventory
 - Privacy legal and business inputs
 - Phase 7 — Investments and long-term planning
 - package.json
-- account-valuations.repository.ts
+- transaction-import.repository.unit.test.ts
 - forecast-graph-view.tsx
 - run-security-check.mjs
 - Kintally processor and recipient register
-- @expo/ui
-- TransactionReimbursementsRepository
-- migrated-page.tsx
+- eslint
+- expo-apple-authentication
+- expo-symbols
 - throwIfError
 - send-household-invitation/index.ts
 - extract-pdf-text/index.ts
 - QA review — recurring end-conditions, reimbursements, bug-report FAB
-- entry-screen.tsx
+- prettier
 - CaptureFilterTest
-- grouped-account-filter-select.unit.test.tsx
-- AttachmentsRepository
+- themeStore.ts
+- destination-totals.ts
 - SmartFinance Codebase Cleanup — Phases 3-5 Completion Report
-- @react-native-async-storage/async-storage
+- react-native-svg
 - notification-capture.repository.ts
-- apple-sign-in-button.tsx
-- TransactionAllocationsRepository
-- expo-dev-client
-- react-native-web
-- migrations_archive/README.md
-- ai-credentials/index.ts
 - expo-router
-- zustand
+- react-native-worklets
+- expo-dev-client
+- migrations_archive/README.md
+- entry-screen.tsx
 - nativewind
-- AccountsRepository
-- account-ordering.ts
+- account-shades.unit.test.ts
+- migrated-page.tsx
 - @expo-google-fonts/geist
 - Kintally Public Pages — UX Audit
 - @expo-google-fonts/geist-mono
 - expo-haptics
 - expo-linear-gradient
 - Data Encryption & Security Hardening Plan
-- SavingPotsService
-- transactions.repository.ts
 - iOS EAS Build Failure — Fix Plan
 - i18next
 - expo-constants
@@ -230,9 +225,9 @@
 - @tanstack/react-query
 
 ## God Nodes (most connected - your core abstractions)
-1. `useTheme()` - 318 edges
+1. `useTheme()` - 319 edges
 2. `spacing()` - 238 edges
-3. `RepoResult` - 187 edges
+3. `RepoResult` - 190 edges
 4. `useAuth()` - 158 edges
 5. `formatCurrency()` - 94 edges
 6. `displayCurrency()` - 94 edges
@@ -242,41 +237,41 @@
 10. `radius` - 75 edges
 
 ## Surprising Connections (you probably didn't know these)
-- `useNotificationInbox()` --references--> `NotificationCapture`  [EXTRACTED]
-  src/features/notification-capture/hooks/useNotificationInbox.ts → modules/kintally-notification-capture/src/index.ts
-- `usePlannedItemMatchedTransactionLabels()` --indirect_call--> `transaction()`  [INFERRED]
-  src/features/planned-items/hooks/index.ts → src/features/category-budgets/services/category-budget-view-model.unit.test.ts
-- `pairPendingTransfers()` --indirect_call--> `expense()`  [INFERRED]
-  src/features/notification-capture/candidates.ts → src/features/replenishments/suggestions.unit.test.ts
 - `CaptureAccessPrompt()` --references--> `NotificationCapture`  [EXTRACTED]
   src/features/notification-capture/components/CaptureAccessPrompt.tsx → modules/kintally-notification-capture/src/index.ts
+- `pairPendingTransfers()` --indirect_call--> `expense()`  [INFERRED]
+  src/features/notification-capture/candidates.ts → src/features/replenishments/suggestions.unit.test.ts
+- `useNotificationInbox()` --references--> `NotificationCapture`  [EXTRACTED]
+  src/features/notification-capture/hooks/useNotificationInbox.ts → modules/kintally-notification-capture/src/index.ts
 - `AuthLayout()` --calls--> `useTheme()`  [EXTRACTED]
   src/app/(auth)/_layout.tsx → src/theme/ThemeProvider.tsx
+- `BudgetScreen()` --indirect_call--> `isRowDirty()`  [INFERRED]
+  src/app/(protected)/(tabs)/budget.tsx → src/features/monthly-budget/monthly-plan.ts
 
 ## Import Cycles
 - None detected.
 
-## Communities (228 total, 56 thin omitted)
+## Communities (223 total, 50 thin omitted)
 
 ### Community 0 - "tag-view-model.ts"
-Cohesion: 0.07
-Nodes (46): TagsScreen(), TagPicker(), invalidateTagQueries(), TAG_QUERY_KEYS, tagTransactionsQuery(), useCreateTag(), useDeleteTag(), useRenameTag() (+38 more)
+Cohesion: 0.09
+Nodes (31): TagPicker(), OPTIONS, compareNames(), filterTags(), lastDayOfMonth(), matchesTagQuery(), normalizeTagName(), resolveTagPeriodRange() (+23 more)
 
 ### Community 1 - "category-budget-view-model.ts"
-Cohesion: 0.09
-Nodes (36): groupCategoriesByParent(), entry, own, AccountType, buildCategoryBudgetViewModel(), CategoryBudgetAccountLike, CategoryBudgetCategoryLike, CategoryBudgetEntry (+28 more)
-
-### Community 2 - "ThemeProvider.tsx"
 Cohesion: 0.06
-Nodes (20): AmountProps, AmountSize, AmountTone, SIZES, styles, ACCOUNTS, MEMBERS, SkeletonRows() (+12 more)
+Nodes (45): groupCategoriesByParent(), entry, own, AccountType, buildCategoryBudgetViewModel(), CategoryBudgetAccountLike, CategoryBudgetCategoryLike, CategoryBudgetEntry (+37 more)
 
-### Community 3 - "protected-navigation.tsx"
+### Community 2 - "date-picker-field.tsx"
+Cohesion: 0.20
+Nodes (13): addMonths(), DateGranularity, DatePickerField(), DatePickerFieldProps, formatDateValue(), formatDisplayValue(), isSameDay(), MonthPickerField() (+5 more)
+
+### Community 3 - "useStatementImport.ts"
 Cohesion: 0.11
-Nodes (23): BugReportFab(), FULL_WIDTH_BOTTOM_BAR_ROUTES, HIDDEN_ROUTES, shouldShowBugReportFab(), styles, TAB_ROUTES, NotificationCenter(), styles (+15 more)
+Nodes (33): defaultSelection(), ImportStatementScreen(), INVESTMENT_TYPES, Analysis, CsvMapping, CsvMappingRequest, importErrorCode(), RowEdit (+25 more)
 
 ### Community 4 - "RepoResult"
-Cohesion: 0.04
-Nodes (10): safeNamePart(), RepoResult, CategoriesRepository, HouseholdsRepository, NotesRepository, PlannedItemsRepository, RecurringExpensesRepository, TransactionTagsRepository (+2 more)
+Cohesion: 0.03
+Nodes (12): AttachmentsRepository, RepoResult, CategoriesRepository, HouseholdsRepository, PlannedItemsRepository, RecurringExpensesRepository, RecurringTransactionsRepository, TransactionAutomationRepository (+4 more)
 
 ### Community 5 - "household-backup.service.ts"
 Cohesion: 0.03
@@ -286,77 +281,77 @@ Nodes (59): Account, Attachment, BackupKey, backupSchema, BudgetConfig, BudgetRu
 Cohesion: 0.15
 Nodes (19): normalizeTransactionTitle(), transactionTitleTokens(), rankCategorySuggestion(), RankedCandidate, titleSimilarity(), resolveCategorySelection(), ResolveCategorySelectionInput, suggestion (+11 more)
 
-### Community 7 - "news-list-screen.web.tsx"
-Cohesion: 0.12
-Nodes (24): PublicFooter(), styles, HeaderCta(), navItems, PublicBrand(), PublicHeader(), styles, getNewsPostBySlug() (+16 more)
+### Community 7 - "public-overview-screen.web.tsx"
+Cohesion: 0.09
+Nodes (34): PublicCtaBand(), styles, PublicFooter(), styles, HeaderCta(), navItems, PublicBrand(), PublicHeader() (+26 more)
 
-### Community 8 - "Protected.tsx"
-Cohesion: 0.22
-Nodes (12): AuthLayout(), buildCurrentRedirectTo(), canUseSessionStorage(), consumePendingRedirectTo(), normalizeRedirectTo(), peekPendingRedirectTo(), storePendingRedirectTo(), Guest() (+4 more)
+### Community 8 - "login-callback-screen.tsx"
+Cohesion: 0.14
+Nodes (16): AuthLayout(), LoginCallbackScreen(), styles, mockAlert, mockReplace, buildCurrentRedirectTo(), canUseSessionStorage(), consumePendingRedirectTo() (+8 more)
 
 ### Community 9 - "theme.ts"
 Cohesion: 0.40
 Nodes (4): Colors, Fonts, Spacing, ThemeColor
 
-### Community 10 - "transfers-content.tsx"
-Cohesion: 0.09
-Nodes (32): Badge(), AccountLike, DestinationSelection, getAccountLabel(), getAccountSubtitle(), getMemberLabel(), getOwnerLabel(), GroupedDestinationSelect() (+24 more)
+### Community 10 - "background.unit.test.ts"
+Cohesion: 0.20
+Nodes (6): mockAccounts, mockCapture, mockGetSession, mockLoad, mockRepo, mockSchedule
 
 ### Community 11 - "expo"
 Cohesion: 0.05
 Nodes (36): backgroundColor, backgroundImage, foregroundImage, monochromeImage, adaptiveIcon, package, predictiveBackGestureEnabled, versionCode (+28 more)
 
-### Community 12 - "saving-pot-forecast.service.ts"
-Cohesion: 0.11
-Nodes (33): addMonths(), addOccurrence(), buildForecastTimeline(), buildSavingPotForecasts(), findCompletionDate(), flattenRuleAllocations(), ForecastContribution, ForecastFrequency (+25 more)
+### Community 12 - "wage-flow.ts"
+Cohesion: 0.10
+Nodes (23): InsightTransaction, TransactionKind, calculateWageFlow(), expandCategoryIds(), inRange(), netReimbursedWageFlowTransactions(), POT_ACCOUNT_TYPES, roundMoney() (+15 more)
 
-### Community 13 - "category-names.ts"
-Cohesion: 0.27
-Nodes (9): getDefaultCategoryKey(), getNameToKey(), localizeCategory(), LocalizedCategory, normalizeCategoryName(), Translate, translateCategoryName(), CatalogEntry (+1 more)
+### Community 13 - "grouped-account-select.tsx"
+Cohesion: 0.16
+Nodes (18): AccountLike, buildGroupedAccounts(), getAccountLabel(), getAccountSubtitle(), getMemberLabel(), getOwnerLabel(), GroupedAccountFilterSelect(), GroupedAccountFilterSelectProps (+10 more)
 
 ### Community 14 - "planned-items/types.ts"
 Cohesion: 0.08
 Nodes (36): destinationAmounts(), buildHorizonMonthKeys(), buildPlannedItemForecastContributions(), PlannedItemForecastContribution, roundMoney(), SETTLED_OCCURRENCE_STATUSES, asOf, destination() (+28 more)
 
 ### Community 15 - "NoteAutosave"
-Cohesion: 0.10
-Nodes (19): useCacheSavedNote(), NoteAutosave, NoteAutosaveOptions, NotePersistence, NoteSaveStatus, draftsEqual(), filterNotes(), isBlankDraft() (+11 more)
+Cohesion: 0.09
+Nodes (24): NotesScreen(), useCacheSavedNote(), useDeleteNote(), useGetCachedNote(), useNotes(), NoteAutosave, NoteAutosaveOptions, NotePersistence (+16 more)
 
-### Community 16 - "useTheme"
-Cohesion: 0.06
-Nodes (53): AdminEmpty(), AdminFeedbackItem, AdminFeedbackScreen(), AssignmentFilter, DetailBlock(), FeedbackKind, FeedbackPriority, FeedbackStatus (+45 more)
+### Community 16 - "statements/trade-republic.ts"
+Cohesion: 0.16
+Nodes (17): fixture, HEADER_TEXTS, withoutTransactionRows(), Amount, amountsIn(), byPosition(), Columns, columnsOf() (+9 more)
 
 ### Community 17 - "run-local-contract-tests.mjs"
 Cohesion: 0.15
 Nodes (6): hasCrossHouseholdSeed, householdScopedTables, localUrls, privateTables, reachabilityChecks, supabase
 
-### Community 18 - "candidates.ts"
-Cohesion: 0.09
-Nodes (30): runCaptureSync(), mockAccounts, mockCapture, mockGetSession, mockLoad, mockRepo, mockSchedule, accountKey() (+22 more)
+### Community 18 - "spacing"
+Cohesion: 0.06
+Nodes (46): SettingsGroup(), SettingsRow(), StorybookPreviewScreen(), AccountLike, getAccountSubtitle(), getMemberLabel(), getOwnerLabel(), GroupedDestinationSelect() (+38 more)
 
-### Community 19 - "transactions.tsx"
-Cohesion: 0.08
-Nodes (45): TransactionEditDraft, TransactionsScreen(), TransferEditDraft, accountLabels(), LabelledAccount, getAccountShadeTone(), ReplenishmentLinksSection(), replenishmentErrorKey() (+37 more)
-
-### Community 20 - "HouseholdsService"
-Cohesion: 0.09
-Nodes (8): useDefaultHousehold(), useSetDefaultHousehold(), CreateInvitationInput, createInviteLinks(), HouseholdRole, HouseholdsService, InvitationDetails, normalizeInviteWebBase()
-
-### Community 21 - "budget.tsx"
+### Community 19 - "transaction-intelligence/index.ts"
 Cohesion: 0.13
-Nodes (31): BudgetScreen(), CategoryLike, monthKey(), pickCategory(), useUnmarkAsPaid(), RecurringExpensesCard(), IncomeColumnsHeader(), rowToAccountId() (+23 more)
+Nodes (25): rows, buildResponseSchema(), buildUserPrompt(), categoryLines(), CategoryRow, compare(), completionTokenLimit(), Confidence (+17 more)
 
-### Community 22 - "household-setup-card.unit.test.tsx"
-Cohesion: 0.33
-Nodes (4): mockAccept, mockCreate, mockDecline, mockRefreshSession
+### Community 20 - "useDashboardData.ts"
+Cohesion: 0.12
+Nodes (11): getMemberLabel(), HouseholdMemberSelect(), HouseholdMemberSelectProps, styles, useCategories(), useDashboardData(), useDashboardNetworkConfigQuery(), useDashboardNetworkConfigQueryKey() (+3 more)
 
-### Community 23 - "transaction.service.ts"
-Cohesion: 0.10
-Nodes (15): useCreateTransaction(), ALLOWED_TRANSACTION_ATTACHMENT_EXTENSIONS, buildTransactionAttachmentPath(), CreateTransactionInput, getFileExtension(), sanitizeFileName(), TransactionAttachmentInput, TransactionsService (+7 more)
-
-### Community 24 - "useStatementImport.ts"
+### Community 21 - "useAuth"
 Cohesion: 0.09
-Nodes (42): CsvDocument, detectDelimiter(), parseCsv(), Analysis, importErrorCode(), shiftDays(), unwrap(), useStatementImport() (+34 more)
+Nodes (42): BudgetScreen(), monthKey(), pickCategory(), InvestmentsCard(), useAccountValuations(), useSaveAccountValuation(), useUnmarkAsPaid(), CategoryBudgetsSection() (+34 more)
+
+### Community 22 - "wage-flow-card.tsx"
+Cohesion: 0.29
+Nodes (10): WageFlowCard(), WageFlowRangePreset, computeDateRange(), buildWageFlowConfigFromCategories(), resolveWageFlowColor(), useHouseholdLinks(), getLinkedTransferGroupIds(), useHouseholdReimbursements() (+2 more)
+
+### Community 23 - "transactions.repository.ts"
+Cohesion: 0.07
+Nodes (26): createdTransaction, mockBulkUpdateCategory, mockCreate, mockDelete, mockUploadAndCreate, CreateTransactionDTO, Transaction, TransactionInsert (+18 more)
+
+### Community 24 - "transaction-import/preview.ts"
+Cohesion: 0.15
+Nodes (23): pairPendingTransfers(), parseLocalizedDate(), parseLocalizedNumber(), validDate(), buildImportPreview(), calendarDate(), classifyImportCandidates(), dayGap() (+15 more)
 
 ### Community 25 - "execute-recurring.js"
 Cohesion: 0.67
@@ -366,9 +361,9 @@ Nodes (3): { Buffer }, hasValidCronSecret(), { timingSafeEqual }
 Cohesion: 0.10
 Nodes (20): Data-subject export and deletion workflow design, Definition of done, Deletion workflow, Design principles, Erasure matrix requiring product/legal decisions, Export manifest, Export workflow, Failure and recovery (+12 more)
 
-### Community 27 - "useAuth"
-Cohesion: 0.14
-Nodes (26): getToken(), InviteScreen(), getInitials(), MembersScreen(), roles, styles, HouseholdSetupCard(), useCreateHousehold() (+18 more)
+### Community 27 - "ReplenishmentLinksSection.tsx"
+Cohesion: 0.09
+Nodes (49): fromCents(), toCents(), addAllocation(), addRouting(), Apply, CandidatePicker(), ExpenseLinks(), LegEdit (+41 more)
 
 ### Community 28 - "scripts"
 Cohesion: 0.13
@@ -382,77 +377,77 @@ Nodes (9): Auth And Routing, Background Notifications, Build Gates, Environment,
 Cohesion: 0.29
 Nodes (8): addMonths(), DateGranularity, DatePickerField(), DatePickerFieldProps, ensureStyles(), formatDisplayValue(), isSameDay(), parseDateValue()
 
-### Community 32 - "repositories/index.ts"
-Cohesion: 0.12
-Nodes (14): Attachment, isImageAttachment(), listTransactionAttachmentPreviews(), TransactionAttachmentPreview, createSignedUrl, listForTransaction, useTransactionAttachments(), createdTransaction (+6 more)
+### Community 32 - "feedback.tsx"
+Cohesion: 0.11
+Nodes (18): EmptyState(), FeedbackFrequency, FeedbackItem, FeedbackKind, FeedbackReply, FeedbackStatus, FeedbackTimelineCard(), frequencies (+10 more)
 
 ### Community 33 - "reset-project.js"
 Cohesion: 0.22
 Nodes (7): exampleDirPath, fs, oldDirs, path, readline, rl, root
 
-### Community 34 - "client.ts"
-Cohesion: 0.08
-Nodes (15): SignOutButton(), useNotifications(), AppNotification, NotificationsService, registerWebPushDevice(), mockRegisterWebPushSubscription, urlBase64ToUint8Array(), WebPushRegistrationResult (+7 more)
+### Community 34 - "category-browser-data.ts"
+Cohesion: 0.13
+Nodes (18): BrowserTransactionLike, CATEGORY_BROWSER_PERIOD_OPTIONS, CategoryBrowserBreakdownEntry, CategoryBrowserChildStat, CategoryBrowserRecentTransaction, CategoryBrowserStats, computeCategoryBrowserStats(), PERIOD_MONTHS (+10 more)
 
 ### Community 35 - "onboarding/index.ts"
-Cohesion: 0.14
-Nodes (25): GuideModal(), GuideModalProps, styles, getOnboardingGuide(), onboardingGuides, emptyProgress(), OnboardingContext, OnboardingContextValue (+17 more)
+Cohesion: 0.15
+Nodes (24): GuideModal(), GuideModalProps, styles, getOnboardingGuide(), onboardingGuides, emptyProgress(), OnboardingContext, OnboardingContextValue (+16 more)
 
 ### Community 36 - "balance-forecast.service.ts"
-Cohesion: 0.15
-Nodes (26): AccountBalanceForecast, addMonths(), addOccurrence(), averageMonthlyMovement(), BalanceForecastAccount, BalanceForecastFrequency, BalanceForecastPlannedItemContribution, BalanceForecastRecurringRule (+18 more)
+Cohesion: 0.13
+Nodes (30): addMonths(), addOccurrence(), averageMonthlyMovement(), BalanceForecast, BalanceForecastAccount, BalanceForecastFrequency, BalanceForecastPlannedItemContribution, BalanceForecastRecurringRule (+22 more)
 
 ### Community 37 - "exclude"
 Cohesion: 0.09
 Nodes (22): ./assets/*, expo-env.d.ts, expo/tsconfig.base, .expo/types/**/*.ts, nativewind-env.d.ts, test, **/*.ts, **/*.tsx (+14 more)
 
-### Community 38 - "CaptureAccessPrompt.tsx"
-Cohesion: 0.05
-Nodes (54): NotificationCapture, CaptureAccessPrompt(), installMarker(), styles, mockApp, mockCapture, mockPush, mockSave (+46 more)
+### Community 38 - "TransactionReimbursementsService"
+Cohesion: 0.15
+Nodes (5): CreateReimbursementInput, TransactionReimbursementsService, UpdateReimbursementInput, validateReimbursementDraft(), AllocationSourceType
 
-### Community 39 - "feedback/service.ts"
-Cohesion: 0.23
-Nodes (10): useUpdateAdminFeedback(), categoryFor(), createFeedback(), FeedbackInput, FeedbackUiItem, listAdminFeedback(), listMyFeedback(), mapFeedback() (+2 more)
+### Community 39 - "feedback/index.ts"
+Cohesion: 0.13
+Nodes (24): AdminFeedbackScreen(), FeedbackScreen(), key, useAddFeedbackReply(), useAdminFeedback(), useCreateFeedback(), useMyFeedback(), usePlatformAdminAccess() (+16 more)
 
 ### Community 40 - ".importHouseholdBackup"
 Cohesion: 0.18
 Nodes (31): buildAccountInserts(), buildBudgetConfigInserts(), buildBudgetRuleAllocationInserts(), buildBudgetRuleInserts(), buildBudgetRunInserts(), buildCategoryInserts(), buildIncomeInputInserts(), buildMonthlyBudgetPeriodInserts() (+23 more)
 
-### Community 41 - "TransfersContent"
-Cohesion: 0.15
-Nodes (20): useCreateRecurringTransaction(), useDeleteRecurringTransaction(), useRecurringExecutionHistory(), useRecurringTransactionsInfinite(), useToggleRecurringTransaction(), useUpdateRecurringTransaction(), RecurringTransferCreateForm(), TransfersContent() (+12 more)
+### Community 41 - "planned-items/utils.ts"
+Cohesion: 0.14
+Nodes (18): destinationToDraft(), distributeEqualSplitPreview(), PlannedItemRecurrenceLike, plannedItemToDraft(), roundMoney(), sumDestinationAmounts(), sumDestinationPercents(), toRecurrenceLike() (+10 more)
 
-### Community 42 - "tags.tsx"
-Cohesion: 0.11
-Nodes (23): ALL_TIME, NameDialogState, addMonths(), DateGranularity, DatePickerField(), DatePickerFieldProps, formatDateValue(), formatDisplayValue() (+15 more)
+### Community 42 - "ThemeProvider.tsx"
+Cohesion: 0.05
+Nodes (55): CategoryEditDraft, categoryIconSuggestions, CategoryLike, types, samples, AttachmentPreviewProps, styles, ALL_ICON_NAMES (+47 more)
 
 ### Community 43 - "Kintally command helper"
 Cohesion: 0.10
 Nodes (19): Builds, Common troubleshooting, Daily development, Database migrations, Deploy migrations to hosted Supabase, First-time setup, Graphify and Git checks, Kintally command helper (+11 more)
 
 ### Community 44 - "automation/types.ts"
-Cohesion: 0.23
-Nodes (12): baseRule, canonicalizeMerchant(), normalizeMerchantText(), matchTransactionRule(), titleMatches(), TransactionAutomationService, validateTransactionSplits(), BulkTransactionChanges (+4 more)
+Cohesion: 0.17
+Nodes (18): baseRule, buildLearnedRules(), ExistingRule, GENERIC_WORDS, LearnedRuleDraft, LearnedRuleInput, learnedRulePattern(), canonicalizeMerchant() (+10 more)
 
 ### Community 45 - "settings.tsx"
-Cohesion: 0.11
-Nodes (26): currencyOptions, getInitials(), languageOptions, SettingsScreen(), themeOptions, usePlatformAdminAccess(), backup, mockedBackupService (+18 more)
+Cohesion: 0.14
+Nodes (19): currencyOptions, getInitials(), languageOptions, SettingsScreen(), themeOptions, backup, mockedBackupService, mockedUseAuth (+11 more)
 
-### Community 46 - "notification-capture/types.ts"
-Cohesion: 0.10
-Nodes (19): CapturedNotification, CaptureStatus, SeenApp, parser, activoBankParser, OUTGOING, hasAmount(), parseAmount() (+11 more)
+### Community 46 - "useNotificationInbox.ts"
+Cohesion: 0.07
+Nodes (47): CapturedNotification, CaptureStatus, NotificationCapture, SeenApp, runCaptureSync(), accountKey(), buildInboxGroups(), captureId() (+39 more)
 
 ### Community 47 - "useResponsiveMetrics"
 Cohesion: 0.06
-Nodes (51): DeleteState, EditingState, NotesScreen(), BadgeProps, BadgeTone, EmptyStateProps, MetricCard(), MetricCardProps (+43 more)
+Nodes (43): DeleteState, EditingState, ALL_TIME, NameDialogState, BadgeProps, BadgeTone, EmptyState(), EmptyStateProps (+35 more)
 
 ### Community 48 - "e2e-migration.service.ts"
 Cohesion: 0.11
 Nodes (17): E2ECrypto, EnableEncryptionParams, loadProgress(), MigratableTable, migrateHouseholdToE2EEncryption(), migrateTable(), MIGRATION_TABLE_ORDER, MigrationProgress (+9 more)
 
-### Community 49 - "forecast-breakdown-preview.tsx"
-Cohesion: 0.21
-Nodes (18): AccountDetailPanel(), AccountDetailPanelProps, createStyles(), formatSignedMoney(), createStyles(), ForecastBreakdownPreview(), ForecastBreakdownPreviewProps, formatPercent() (+10 more)
+### Community 49 - "AuthProvider.tsx"
+Cohesion: 0.15
+Nodes (14): AUTH_ACCESS_ALLOWLIST, isAuthEmailAllowed(), shouldRefreshClaimsForAuthEvent(), ShouldRefreshClaimsInput, LanguageMenu(), options, styles, AuthContext (+6 more)
 
 ### Community 50 - "Kintally Testing"
 Cohesion: 0.33
@@ -462,25 +457,25 @@ Nodes (5): Fast Local Checks, Kintally Testing, Local Supabase Contract Check, P
 Cohesion: 0.50
 Nodes (3): AccountFormInput, AccountFormValues, accountSchema
 
-### Community 52 - "Database"
-Cohesion: 0.04
-Nodes (45): Account, AccountBalance, Attachment, BaseRepository, Insert, ListOptions, Row, TableName (+37 more)
+### Community 52 - "i18n.ts"
+Cohesion: 0.10
+Nodes (19): ACCOUNTS, latest, MEMBERS, useUpdatePreferredCurrency(), useUpdateTheme(), getCompletedGuideVersion(), OnboardingGuideDefinition, ProfilesService (+11 more)
 
 ### Community 53 - "HouseholdBackupService"
-Cohesion: 0.18
-Nodes (5): base, mockInserts, mockTables, asBackupFile(), HouseholdBackupService
+Cohesion: 0.17
+Nodes (6): base, mockInserts, mockTables, asBackupFile(), HouseholdBackupService, safeNamePart()
 
-### Community 54 - "typography.ts"
-Cohesion: 0.09
-Nodes (22): samples, StorybookPreviewScreen(), AttachmentPreview(), AttachmentPreviewProps, styles, DeleteNoteDialog(), DeleteNoteDialogProps, LOCKED (+14 more)
+### Community 54 - "client.ts"
+Cohesion: 0.06
+Nodes (27): SignOutButton(), MemberProfile, CreateInvitationInput, createInviteLinks(), HouseholdRole, InvitationDetails, normalizeInviteWebBase(), useNotifications() (+19 more)
 
-### Community 55 - "forecast/ui-utils.ts"
-Cohesion: 0.11
-Nodes (25): BalanceForecastPanel(), BalanceForecastPanelProps, createStyles(), SOURCE_LABEL_KEYS, BalanceForecast, BalanceForecastSourceKind, BalanceForecastTimelineItem, combineTimelines() (+17 more)
+### Community 55 - "reimbursement-section.tsx"
+Cohesion: 0.20
+Nodes (14): DraftReimbursementSection(), hasReceivingPicker(), IntoAccountNote(), ReimbursementSectionProps, ReimbursementSectionSharedProps, resolveReceivingAccountId(), StagedReimbursementSection(), styles (+6 more)
 
 ### Community 56 - "dependencies"
 Cohesion: 0.06
-Nodes (35): eslint, eslint-config-expo, expo-apple-authentication, expo-crypto, expo-router, expo-symbols, @expo/vector-icons, dependencies (+27 more)
+Nodes (35): eslint-config-expo, expo-asset, expo-crypto, expo-router, expo-splash-screen, @expo/ui, @expo/vector-icons, dependencies (+27 more)
 
 ### Community 57 - "vercel.json"
 Cohesion: 0.18
@@ -498,13 +493,13 @@ Nodes (17): HeadlessJsTaskConfig, HeadlessJsTaskService, Intent, Module, Capture
 Cohesion: 0.67
 Nodes (3): createSupabaseMock(), createSupabaseQuery(), QueryResult
 
-### Community 62 - "flow.ts"
-Cohesion: 0.15
-Nodes (15): buildRibbonPath(), svgPressProps(), useChartWidth(), FlowChart(), truncate(), buildExpenseFlow(), buildTransferFlow(), createBuilder() (+7 more)
+### Community 62 - "forecast/ui-utils.ts"
+Cohesion: 0.16
+Nodes (17): combineTimelines(), BREAKDOWN_TYPE_ORDER, buildForecastGroupBy(), buildForecastNormalizedData(), buildForecastOwnerBreakdown(), buildForecastTypeBreakdown(), FORECAST_PERIOD_OPTIONS, ForecastBreakdownAccountLeaf (+9 more)
 
 ### Community 63 - "monthly-plan.ts"
 Cohesion: 0.11
-Nodes (29): buildSavePlan(), fingerprint(), isRowDirty(), makeRow(), MonthlyPlanSummary, newDestinationDraft(), newIncomeRow(), newMovementRow() (+21 more)
+Nodes (35): buildSavePlan(), destinationAmount(), fingerprint(), isRowDirty(), makeRow(), MonthlyPlanSummary, newDestinationDraft(), newIncomeRow() (+27 more)
 
 ### Community 64 - "devDependencies"
 Cohesion: 0.07
@@ -514,57 +509,57 @@ Nodes (29): @expo/ngrok, jest, jest-expo, devDependencies, @expo/ngrok, jest, je
 Cohesion: 0.13
 Nodes (23): buildDestinationInserts(), PlannedItemsService, resolveRecurrenceColumns(), roundMoney(), rowToPlannedItem(), rowToPlannedItemDestination(), rowToPlannedItemWithDestinations(), toMonthColumn() (+15 more)
 
-### Community 68 - "AuthProvider.tsx"
-Cohesion: 0.15
-Nodes (16): AUTH_ACCESS_ALLOWLIST, isAuthEmailAllowed(), shouldRefreshClaimsForAuthEvent(), ShouldRefreshClaimsInput, isPreferenceStorageAllowed(), AuthContext, AuthContextValue, AuthProvider() (+8 more)
+### Community 68 - "ReplenishmentService"
+Cohesion: 0.16
+Nodes (4): links, transactions, ReplenishmentService, LinkTransaction
 
-### Community 69 - "tag-category-chart.tsx"
-Cohesion: 0.29
-Nodes (8): AllocationDonut(), AllocationDonutProps, styles, AllocationLegend(), DonutSegment, getPercent(), isIoniconName(), TagCategoryChartProps
+### Community 69 - "account-ordering.ts"
+Cohesion: 0.50
+Nodes (7): ACCOUNT_TYPE_ORDER, compareAccountsByOwnerThenType(), compareAccountsByTypeThenName(), getAccountOwnerKey(), getAccountTypeRank(), groupAccountsByOwner(), OrderedAccount
 
 ### Community 70 - "core/index.ts"
 Cohesion: 0.07
 Nodes (38): NOTE: Provider composition (Theme, Query, Auth, Localization, Feature, RootStack(), CookiePolicyPage(), PolicyFact(), PolicySection(), styles, VercelSpeedInsights(), mockUseCookieConsent (+30 more)
 
-### Community 71 - "public-overview-screen.web.tsx"
-Cohesion: 0.12
-Nodes (12): PublicCtaBand(), styles, MaterialIconName, PublicHeroHighlight(), styles, PublicOverviewScreen(), PublicPageKey, MaterialIconName (+4 more)
+### Community 71 - "transactions.tsx"
+Cohesion: 0.07
+Nodes (53): DashboardScreen(), TransactionEditDraft, TransactionsScreen(), TransferEditDraft, getAccountOwnerToneIndex(), accountOwnerTones(), getAccountShadeTone(), useTransactionTagIds() (+45 more)
 
 ### Community 72 - "planned-items-confirm.service.ts"
-Cohesion: 0.12
-Nodes (19): isMonthlyBudgetOccurrence(), PlannedItemsConfirmService, toMaterializePayload(), toMonthDate(), toTransferPlanPayload(), mockConfirmOccurrence, mockGetMonthlyBudgetPeriod, mockMatchOccurrence (+11 more)
-
-### Community 73 - "category-budgets.service.ts"
-Cohesion: 0.25
-Nodes (8): CategoryBudgetsService, roundMoney(), rowToCategoryBudget(), toMonthColumn(), mockDeleteForCategory, CategoryBudget, CategoryBudgetDraft, CategoryBudgetRow
-
-### Community 74 - "useDashboardData.ts"
-Cohesion: 0.05
-Nodes (66): AccountsNetworkSection(), AccountsNetworkSectionProps, DashboardNetworkCard(), DashboardNetworkConfigGroupDef, useDashboardData(), useDashboardNetworkConfigQuery(), useDashboardNetworkConfigQueryKey(), useSaveDashboardNetworkConfig() (+58 more)
-
-### Community 75 - "category-browser-data.ts"
-Cohesion: 0.13
-Nodes (18): BrowserTransactionLike, CATEGORY_BROWSER_PERIOD_OPTIONS, CategoryBrowserBreakdownEntry, CategoryBrowserChildStat, CategoryBrowserRecentTransaction, CategoryBrowserStats, computeCategoryBrowserStats(), PERIOD_MONTHS (+10 more)
-
-### Community 76 - "AccountsScreen"
-Cohesion: 0.26
-Nodes (12): CategoryBudgetsScreen(), monthKey(), AccountsScreen(), useAccounts(), useAccountsWithBalances(), useSetCategoryBudget(), PotBalanceForecast, useAccountBalanceForecasts() (+4 more)
-
-### Community 77 - "google-sign-in-button.tsx"
-Cohesion: 0.17
-Nodes (9): plugins, expo-apple-authentication, expo-image, expo-localization, expo-status-bar, expo-web-browser, GoogleSignInButton(), GoogleSignInButtonProps (+1 more)
-
-### Community 82 - "RecurringTransactionsRepository"
-Cohesion: 0.14
-Nodes (5): RecurringRunExecution, RecurringTransaction, RecurringTransactionsRepository, RecurringTransactionWithRelations, QueryResult
-
-### Community 83 - "planned-items/utils.ts"
 Cohesion: 0.15
-Nodes (17): PlannedItemAllocationMode, PlannedItemDestinationDraft, destinationToDraft(), distributeEqualSplitPreview(), PlannedItemRecurrenceLike, plannedItemToDraft(), roundMoney(), sumDestinationAmounts() (+9 more)
+Nodes (15): isMonthlyBudgetOccurrence(), PlannedItemsConfirmService, toMaterializePayload(), toMonthDate(), toTransferPlanPayload(), rowToMonthlyBudgetPeriod(), rowToPlannedItemMatch(), rowToPlannedItemOccurrence() (+7 more)
 
-### Community 84 - "session.types.ts"
-Cohesion: 0.17
-Nodes (9): SessionRepository, SessionService, Claims, HouseholdMember, SessionState, UserProfile, InternalState, mockLoadProfileAndHousehold (+1 more)
+### Community 73 - "categories/hooks/index.ts"
+Cohesion: 0.12
+Nodes (14): CategoriesScreen(), getTypeColor(), getTypeIcon(), categoryBrowserPeriodRange(), useArchiveCategory(), CategoryRow, useCreateCategory(), useDeleteCategory() (+6 more)
+
+### Community 74 - "useTags.ts"
+Cohesion: 0.28
+Nodes (12): TagsScreen(), invalidateTagQueries(), TAG_QUERY_KEYS, tagTransactionsQuery(), useCreateTag(), useDeleteTag(), useRenameTag(), useSetTransactionTags() (+4 more)
+
+### Community 75 - "RootProvider.tsx"
+Cohesion: 0.21
+Nodes (7): FeatureFlagContext, FeatureFlagContextValue, FeatureFlagProvider(), UNLEASH_CONFIGURED, QueryProvider(), DEFAULT_FLAGS, FeatureFlagKey
+
+### Community 76 - "transaction-create-sheet.tsx"
+Cohesion: 0.16
+Nodes (15): AttachmentPreview(), getDefaultCategoryKey(), getNameToKey(), localizeCategory(), LocalizedCategory, normalizeCategoryName(), Translate, translateCategoryName() (+7 more)
+
+### Community 77 - "account-valuations.repository.ts"
+Cohesion: 0.22
+Nodes (7): cents(), INVESTMENT_ACCOUNT_TYPES, investmentPerformance, AccountValuationRow, AccountValuationsRepository, Client, table()
+
+### Community 82 - "tag-category-chart.tsx"
+Cohesion: 0.27
+Nodes (8): AllocationDonut(), AllocationDonutProps, styles, DonutSegment, getPercent(), isIoniconName(), TagCategoryChart(), TagCategoryChartProps
+
+### Community 83 - "protected-navigation.tsx"
+Cohesion: 0.10
+Nodes (24): BugReportFab(), FULL_WIDTH_BOTTOM_BAR_ROUTES, HIDDEN_ROUTES, shouldShowBugReportFab(), styles, TAB_ROUTES, BackButton(), getGuideKeyForPathname() (+16 more)
+
+### Community 84 - "use-transaction-create-form.ts"
+Cohesion: 0.10
+Nodes (25): DecimalDraft(), SplitInputMode, AttachmentDraft, TransactionCreateForm, mockCreateTransaction, mockCreateTransfer, mockDelete, mockRemember (+17 more)
 
 ### Community 86 - "tsconfig.test.json"
 Cohesion: 0.13
@@ -582,17 +577,17 @@ Nodes (3): Expo HAS CHANGED, Graphify, Multi-Agent Workflow
 Cohesion: 0.25
 Nodes (9): buildCleanBackup(), buildKeyMap(), buildTransferGroupKeyMap(), getMemberFallbackMap(), groupByTransactionId(), keyFor(), makeKey(), normalizeEmail() (+1 more)
 
-### Community 91 - "transaction-list.ts"
-Cohesion: 0.28
-Nodes (11): compareTransactions(), dailyNetTotals(), DayTotalItem, describeTransactionDay(), isDateSorted(), SortableTransaction, timestamp(), titleKey() (+3 more)
+### Community 91 - "households.repository.ts"
+Cohesion: 0.17
+Nodes (10): createClient(), createQuery(), QueryResult, Household, HouseholdInvitation, HouseholdInvitationDetails, HouseholdListItem, HouseholdMember (+2 more)
 
-### Community 92 - "spacing.ts"
-Cohesion: 0.04
-Nodes (67): CategoryEditDraft, categoryIconSuggestions, CategoryLike, types, AccountHistoryMode, createStyles(), currencyOptions, EditMode (+59 more)
+### Community 92 - "transfers-content.tsx"
+Cohesion: 0.11
+Nodes (36): DestinationSelection, useCreateRecurringTransaction(), useDeleteRecurringTransaction(), useRecurringExecutionHistory(), useRecurringTransactionsInfinite(), useToggleRecurringTransaction(), useUpdateRecurringTransaction(), parseLocalCalendarDate() (+28 more)
 
-### Community 93 - "useReplenishmentLinks.ts"
-Cohesion: 0.20
-Nodes (14): ExpenseLinksData, LegLinksData, LinkCandidate, useExpenseLinks(), useLinkCandidates(), useLinkSummaries(), useSaveReplenishmentLinks(), useTransferLinks() (+6 more)
+### Community 93 - "groq.ts"
+Cohesion: 0.27
+Nodes (5): GroqProvider, parseJson(), AiProvider, AiProviderError, AiUsage
 
 ### Community 95 - "Transaction intelligence & replenishment: architecture discovery and plan"
 Cohesion: 0.06
@@ -602,13 +597,13 @@ Nodes (30): 0. Findings you should read first, 10. Cost and performance, 11. Mig
 Cohesion: 0.25
 Nodes (8): Additional file formats, CSV import wizard, Duplicate detection and reconciliation, Phase 2 completion criteria, Phase 2 — Importing, reconciliation, and recurring money, Projected balances, Recurring detection and calendar, Subscription dashboard
 
-### Community 101 - "categories/hooks/index.ts"
-Cohesion: 0.12
-Nodes (14): CategoriesScreen(), getTypeColor(), getTypeIcon(), categoryBrowserPeriodRange(), useArchiveCategory(), CategoryRow, useCreateCategory(), useDeleteCategory() (+6 more)
+### Community 101 - "account-shades.ts"
+Cohesion: 0.24
+Nodes (11): buildAccountShadeIndexMap(), compareForShade(), ShadeableAccount, ShadePalette, clamp01(), clampByte(), generateColorShades(), hexToRgb() (+3 more)
 
 ### Community 102 - "transaction-import.repository.ts"
-Cohesion: 0.15
-Nodes (11): ExistingTransactionMatch, ImportTransactionCandidate, Client, ImportBatchRow, nextDay(), rpc(), table(), TransactionImportRepository (+3 more)
+Cohesion: 0.19
+Nodes (7): ExistingTransactionMatch, Client, ImportBatchRow, nextDay(), rpc(), table(), TransactionImportRepository
 
 ### Community 103 - "Kintally product roadmap"
 Cohesion: 0.29
@@ -622,9 +617,9 @@ Nodes (7): Anomaly detection, Data portability and integrations, Explainable fin
 Cohesion: 0.16
 Nodes (11): Client, inList(), ReplenishableUnit, ReplenishmentAllocation, ReplenishmentsRepository, rpc(), table(), toAllocation() (+3 more)
 
-### Community 108 - "import-statement.tsx"
-Cohesion: 0.10
-Nodes (35): defaultSelection(), ImportStatementScreen(), INVESTMENT_TYPES, Stat(), styles, Inbox(), LOCKED, RowReview() (+27 more)
+### Community 108 - "transaction-intelligence/service.ts"
+Cohesion: 0.16
+Nodes (22): EditableTransactionForAi, TransactionEditAiSuggestions(), useAiEnrichment(), AiCategory, AiEnrichmentItem, aiRequestSignature(), AiSuggestion, AiTask (+14 more)
 
 ### Community 109 - "Findings"
 Cohesion: 0.13
@@ -643,12 +638,12 @@ Cohesion: 0.18
 Nodes (10): Account deletion and erasure, Next engineering tranche, P0 — release and compliance-claim blockers, P1 — authentication and application security, P1 — data-subject rights, P1 — retention and minimization, P2 — governance and operations, Personal-data export (+2 more)
 
 ### Community 114 - "reimbursements.ts"
-Cohesion: 0.07
-Nodes (30): ReimbursementSection(), ACCOUNTS, RITA, CreateReimbursementInput, TransactionReimbursementsService, UpdateReimbursementInput, computeEffectiveAmount(), createEmptyReimbursementDraft() (+22 more)
+Cohesion: 0.12
+Nodes (21): ACCOUNTS, RITA, computeEffectiveAmount(), createEmptyReimbursementDraft(), diffStagedReimbursements(), EffectiveAmountBreakdown, fromCents(), getReimbursementDisplay() (+13 more)
 
-### Community 115 - "statements/trade-republic.ts"
-Cohesion: 0.08
-Nodes (37): parseLocalizedNumber(), errorCode(), extractPdfText(), file, mockInvoke, activoBankParser, Amount, amountsOn() (+29 more)
+### Community 115 - "statements/registry.ts"
+Cohesion: 0.11
+Nodes (28): CsvDocument, detectDelimiter(), parseCsv(), activoBankParser, Amount, amountsOn(), byX(), fail() (+20 more)
 
 ### Community 116 - "2. Phases"
 Cohesion: 0.12
@@ -658,61 +653,61 @@ Nodes (15): 0. Ground rules, 1. What exists today (verified in code, 2026-12-17)
 Cohesion: 0.10
 Nodes (20): 1. Current model (as of 2026-08-19), 2.1 New table name: `transaction_allocations`, 2.2 Additive, not a full renormalization, 2.3 One row = one source, account XOR pot, 2.4 Value is the source of truth; percentage is never stored, 2.5 Money arithmetic: cents client-side, `numeric(14,2)` server-side, 2.6 Pot allocations are a genuine behavior change — flagged, not hidden, 2.7 Transfers are out of scope for v1 (+12 more)
 
-### Community 118 - "combined-forecast-panel.tsx"
-Cohesion: 0.18
-Nodes (13): MultiSelectShell(), ForecastViewMode, CombinedForecastEntity, CombinedForecastPanel(), CombinedForecastPanelProps, CombinedForecastViewMode, createStyles(), EntityGroup (+5 more)
+### Community 118 - "useToast"
+Cohesion: 0.15
+Nodes (16): CategoryBudgetsScreen(), monthKey(), DiagnosticsScreen(), maskSecret(), NotificationInboxScreen(), DialogBackdrop(), DialogBackdropProps, styles (+8 more)
 
 ### Community 120 - "transaction-allocations.ts"
-Cohesion: 0.09
-Nodes (41): SplitAllocationsEditor(), ACCOUNTS, complete, usedTargetKeys(), TransactionCreateSheet(), useTransactionCreateForm(), TransactionAllocationsService, effectiveTotal() (+33 more)
+Cohesion: 0.20
+Nodes (14): allocationEntriesShareOneOwner(), allocationEntryName(), allocationEntryOriginalName(), AllocationMovementEntry, AllocationRpcPayload, allocationsToPercentages(), AllocationSummary, amountsToPercentages() (+6 more)
 
 ### Community 121 - "useNotificationInbox.unit.test.tsx"
 Cohesion: 0.15
 Nodes (8): mockAutomation, mockCapture, mockMappings, mockRepo, MockRow, mockRows, mockStorage, mockUpsertMapping
 
-### Community 122 - "useNotificationInbox.ts"
-Cohesion: 0.21
-Nodes (16): AccountLike, shiftDays(), unwrap(), useNotificationInbox(), usePendingCaptures(), CaptureState, emptyCaptureState(), key() (+8 more)
+### Community 122 - "CaptureAccessPrompt.tsx"
+Cohesion: 0.05
+Nodes (56): CaptureAccessPrompt(), installMarker(), styles, mockApp, mockCapture, mockPush, mockSave, mockStorage (+48 more)
 
 ### Community 123 - "recurring-transactions.service.ts"
 Cohesion: 0.11
 Nodes (10): CreateRecurringTransactionInput, EndCondition, ExpenseKind, Frequency, RecurringEndConditionInput, RecurringTransactionsService, resolveEndConditionColumns(), RuleKind (+2 more)
 
-### Community 125 - "ReplenishmentService"
-Cohesion: 0.26
-Nodes (3): ReplenishmentService, LinkTransaction, ReplenishmentLinks
+### Community 126 - "transaction.schema.ts"
+Cohesion: 0.25
+Nodes (7): NOTE: "transfer" is intentionally excluded here. Transfers are created via, splitAllocationSchema, TransactionFormInput, TransactionFormValues, transactionSchema, TransactionSplitFormValues, transactionSplitSchema
 
-### Community 127 - "transaction-intelligence/index.ts"
-Cohesion: 0.12
-Nodes (11): GroqProvider, AiProvider, AiUsage, bodySchema, cachedItemSchema, corsHeaders, itemSchema, normalizedDescription() (+3 more)
+### Community 127 - "transaction.service.ts"
+Cohesion: 0.09
+Nodes (16): useTransactions(), useTransactionsInfinite(), ALLOWED_TRANSACTION_ATTACHMENT_EXTENSIONS, buildTransactionAttachmentPath(), CreateTransactionInput, getFileExtension(), sanitizeFileName(), TransactionAttachmentInput (+8 more)
 
-### Community 128 - "login-callback-screen.tsx"
-Cohesion: 0.31
-Nodes (4): LoginCallbackScreen(), styles, mockAlert, mockReplace
+### Community 128 - "recurring-expense-groups.ts"
+Cohesion: 0.29
+Nodes (7): groupRecurringExpensesByCategory(), RecurringExpenseGroup, RecurringExpenseGroupCategory, RecurringExpenseGroupItem, recurringExpenseGroupKey(), roundMoney(), categories
 
-### Community 129 - "savings.tsx"
-Cohesion: 0.20
-Nodes (20): AccountGroup, AccountGroupView, AccountOption, buildAccountGroups(), buildSelectionMap(), createStyles(), PotDraft, SavingsScreen() (+12 more)
+### Community 129 - "saving-pot-forecast.service.ts"
+Cohesion: 0.09
+Nodes (36): addMonths(), addOccurrence(), buildForecastTimeline(), buildSavingPotForecasts(), findCompletionDate(), flattenRuleAllocations(), ForecastContribution, ForecastFrequency (+28 more)
 
 ### Community 130 - "Category Budget / Limit Proposal — Analysis & Suggestions"
 Cohesion: 0.14
 Nodes (13): 1. What already exists (and changes the shape of sections 2 & 3), 2. Where the proposal's assumptions need adjusting for this schema, 3. Minimum database changes, 4. Suggested scope for a first version, 5. Open questions worth answering before implementation starts, A second, older recurring system still lives in the app, Bottom line up front, Categories (+5 more)
 
-### Community 132 - "recurring-expense-groups.ts"
-Cohesion: 0.29
-Nodes (7): groupRecurringExpensesByCategory(), RecurringExpenseGroup, RecurringExpenseGroupCategory, RecurringExpenseGroupItem, recurringExpenseGroupKey(), roundMoney(), categories
+### Community 132 - "budget.tsx"
+Cohesion: 0.10
+Nodes (33): CategoryLike, Pill(), SegmentedControl(), RecurrenceFields(), RecurringExpenseForm(), RecurringExpensesCardProps, BalanceAfter(), MovementCardProps (+25 more)
 
-### Community 133 - "use-transaction-create-form.ts"
-Cohesion: 0.14
-Nodes (16): computeDateRange(), DecimalDraft(), SplitInputMode, AttachmentDraft, TransactionCreateForm, getAddAnotherTransactionReset(), getFreshTransactionCreateReset(), getLocalCalendarDate() (+8 more)
+### Community 133 - "funding.ts"
+Cohesion: 0.22
+Nodes (20): SplitAllocationsEditor(), usedTargetKeys(), validateSplitAgainstTotal(), effectiveTotal(), FundingError, fundingFingerprint(), receivedByAccount(), receivedCentsByAccount() (+12 more)
 
-### Community 134 - "useReplenishmentSuggestions.ts"
-Cohesion: 0.36
-Nodes (8): loadOpenExpenses(), daysBefore(), LegSuggestion, loadUsualSources(), RoutingLegSuggestion, suggestForLegs(), useHouseholdSuggestions(), useTransferSuggestion()
+### Community 134 - "dashboard-network-card.tsx"
+Cohesion: 0.11
+Nodes (32): AccountsNetworkSection(), AccountsNetworkSectionProps, DashboardNetworkCard(), DashboardNetworkConfigGroupDef, buildDefaultDashboardNetworkConfig(), DashboardNetworkConfig, DashboardNetworkConfigAccount, DashboardNetworkConfigGroup (+24 more)
 
-### Community 135 - "toCents"
-Cohesion: 0.08
-Nodes (35): fromCents(), toCents(), addAllocation(), addRouting(), CandidatePicker(), ExpenseLinks(), TransferLinks(), useMoney() (+27 more)
+### Community 135 - "suggestions.ts"
+Cohesion: 0.26
+Nodes (10): day(), ReplenishmentSuggestion, SuggestionExpense, SuggestionLeg, SuggestionReason, suggestReplenishment(), expense(), leg() (+2 more)
 
 ### Community 136 - "Recurring end-conditions, expense reimbursements, and a bug-report FAB"
 Cohesion: 0.14
@@ -722,45 +717,45 @@ Nodes (13): 0. How this differs from the generic multi-agent prompt it was built
 Cohesion: 0.33
 Nodes (6): Debt payoff planner, Liability accounts, Manual assets, Net-worth history, Phase 4 completion criteria, Phase 4 — Net worth and debt management
 
-### Community 139 - "useStatementImport.unit.test.tsx"
-Cohesion: 0.50
-Nodes (4): analyzed(), { extractPdfText }, { transactionImportRepository: repo }, wrapper()
-
-### Community 140 - "use-transaction-create-form.unit.test.tsx"
+### Community 138 - "planned-items-confirm.service.unit.test.ts"
 Cohesion: 0.25
-Nodes (7): mockCreateTransaction, mockCreateTransfer, mockDelete, mockRemember, mockSetTags, mockShow, openFilledForm()
+Nodes (6): mockConfirmOccurrence, mockGetMonthlyBudgetPeriod, mockMatchOccurrence, mockRevertOccurrence, mockUnlinkOccurrenceTransaction, mockUnmatchOccurrence
 
-### Community 141 - "saving-pots/ui-utils.ts"
-Cohesion: 0.33
-Nodes (3): SavingPotForecastTimelineItem, ForecastYearRow, SavingPotAccountOption
+### Community 139 - "apple-sign-in-button.tsx"
+Cohesion: 0.17
+Nodes (11): plugins, expo-apple-authentication, expo-image, expo-localization, expo-status-bar, expo-web-browser, AppleSignInButton(), mockReplace (+3 more)
 
-### Community 143 - "spacing"
-Cohesion: 0.06
-Nodes (89): ReplenishmentFlowScreen(), ReplenishmentsScreen(), DashboardScreen(), formatSignedCurrency(), Amount(), EmptyState(), AccountLike, buildGroupedAccounts() (+81 more)
+### Community 140 - "insight-charts.tsx"
+Cohesion: 0.12
+Nodes (15): AuthLoadingTransition(), FigureColors, styles, buildRibbonPath(), buildSubSlices(), svgPressProps(), useChartWidth(), WageFlowCategoryMenu() (+7 more)
+
+### Community 141 - "members.tsx"
+Cohesion: 0.07
+Nodes (22): getInitials(), MembersScreen(), roles, styles, HouseholdSetupCard(), mockAccept, mockCreate, mockDecline (+14 more)
+
+### Community 143 - "useTheme"
+Cohesion: 0.07
+Nodes (74): ReplenishmentFlowScreen(), ReplenishmentsScreen(), PublicLayout(), Amount(), AmountProps, AmountSize, SIZES, styles (+66 more)
 
 ### Community 145 - "Phase 5 — Household collaboration"
 Cohesion: 0.40
 Nodes (5): Collaboration, Expense splitting and settlements, Phase 5 completion criteria, Phase 5 — Household collaboration, Privacy and permissions
 
-### Community 146 - "accounts.service.ts"
-Cohesion: 0.09
-Nodes (14): useArchiveAccount(), useCreateAccount(), useDeleteAccount(), useUnarchiveAccount(), useUpdateAccount(), AccountIdInput, AccountsService, CreateAccountInput (+6 more)
+### Community 146 - "accounts.tsx"
+Cohesion: 0.07
+Nodes (43): AccountGroup, AccountGroupView, AccountOption, buildAccountGroups(), buildSelectionMap(), createStyles(), PotDraft, SavingsScreen() (+35 more)
 
-### Community 148 - "transaction-automation.repository.ts"
-Cohesion: 0.12
-Nodes (7): MerchantAliasInsert, Rule, RuleInsert, SplitInsert, TagInsert, TransactionAutomationRepository, TransactionUpdate
+### Community 148 - "source-account-eligibility.ts"
+Cohesion: 0.48
+Nodes (5): EVERYDAY_ACCOUNT_TYPES, getEligibleSourceAccounts(), pickDefaultSourceAccountId(), SourceAccountLike, Acc
 
-### Community 150 - "language-menu.web.tsx"
-Cohesion: 0.50
-Nodes (3): LanguageMenu(), options, styles
+### Community 150 - "edge-function.unit.test.ts"
+Cohesion: 0.17
+Nodes (7): casa, env, fetchMock, groceries, household, Row, uuid()
 
-### Community 153 - "transaction.schema.ts"
-Cohesion: 0.22
-Nodes (8): NOTE: "transfer" is intentionally excluded here. Transfers are created via, splitAllocationSchema, TransactionFormInput, TransactionFormValues, transactionSchema, TransactionSplitFormValues, transactionSplitSchema, validateSplitAgainstTotal()
-
-### Community 154 - "profiles.repository.ts"
-Cohesion: 0.27
-Nodes (4): normalizeOnboardingGuides(), OnboardingGuides, Profile, ProfilesRepository
+### Community 153 - "extract-pdf-text.ts"
+Cohesion: 0.47
+Nodes (4): errorCode(), extractPdfText(), file, mockInvoke
 
 ### Community 155 - "Phase 6 — Multi-currency and European bank connectivity"
 Cohesion: 0.40
@@ -770,33 +765,41 @@ Nodes (5): Multi-currency ledger, Phase 6 completion criteria, Phase 6 — Multi
 Cohesion: 0.24
 Nodes (4): Client, PairCounterpart, rpc(), TransferPairingRepository
 
-### Community 157 - "base.repository.unit.test.ts"
-Cohesion: 0.67
-Nodes (3): createClient(), createQuery(), QueryResult
+### Community 157 - "split-allocations-editor.unit.test.tsx"
+Cohesion: 0.16
+Nodes (7): ACCOUNTS, complete, TransactionAllocationsService, AllocationDraft, allocationsToRpcPayload(), SaveTransactionAllocationInput, SaveTransactionFundingInput
+
+### Community 158 - "corsHeaders"
+Cohesion: 0.43
+Nodes (5): json(), baseHeaders, corsHeaders(), normalizeOrigin(), json()
 
 ### Community 159 - "Decision"
 Cohesion: 0.22
 Nodes (6): CaptureFilter, Decision, CAPTURE, IGNORE, RECORD_PACKAGE_ONLY, T
 
 ### Community 160 - "transaction-suggestions.repository.ts"
-Cohesion: 0.24
-Nodes (6): Client, PendingRoutingSuggestion, SuggestionDecision, SuggestionKind, table(), TransactionSuggestionsRepository
+Cohesion: 0.19
+Nodes (7): Client, PendingRoutingSuggestion, SuggestionDecision, SuggestionKind, table(), TransactionSuggestionsRepository, input
 
-### Community 161 - "movement-card.tsx"
-Cohesion: 0.14
-Nodes (28): HouseholdMemberDetails, MovementCard(), MovementCardProps, MovementEditor(), MovementEditorProps, Shared, cleanAmountInput(), FieldLabel() (+20 more)
+### Community 161 - "notification-inbox-screen.unit.test.tsx"
+Cohesion: 0.33
+Nodes (5): mockConfirm, mockConfirmImport, mockDismiss, mockMembers, mockSetDescription
 
-### Community 162 - "i18n.ts"
-Cohesion: 0.16
-Nodes (12): getCompletedGuideVersion(), ProfilesService, shouldShowOnboardingGuide(), AppLanguage, getNativeStorage(), getStoredLanguage(), LanguageStorage, normalizeLanguage() (+4 more)
+### Community 162 - "session.types.ts"
+Cohesion: 0.18
+Nodes (8): SessionRepository, SessionService, Claims, HouseholdMember, SessionState, UserProfile, InternalState, mockLoadProfileAndHousehold
 
 ### Community 163 - "Phase 4 Implementation Plan: Full End-to-End (Zero-Knowledge) Encryption"
 Cohesion: 0.15
 Nodes (12): 1. Why this is hard here specifically, 2.1 Key hierarchy, 2.2 New tables (additive, see accompanying migration), 2.3 Recovery model (must be decided before building, not after), 2. Cryptographic design, 3. Encryption scope, 4. What breaks and how each piece gets redesigned, 5. Migration approach for existing data (+4 more)
 
-### Community 164 - "source-account-eligibility.ts"
-Cohesion: 0.48
-Nodes (5): EVERYDAY_ACCOUNT_TYPES, getEligibleSourceAccounts(), pickDefaultSourceAccountId(), SourceAccountLike, Acc
+### Community 165 - "repositories/index.ts"
+Cohesion: 0.03
+Nodes (61): Account, CreateAccountDTO, NewAccount, UpdateAccount, UpdateAccountDTO, Attachment, isImageAttachment(), listTransactionAttachmentPreviews() (+53 more)
+
+### Community 167 - "forecast-breakdown-preview.tsx"
+Cohesion: 0.17
+Nodes (22): ForecastViewMode, CombinedForecastEntity, AccountDetailPanel(), AccountDetailPanelProps, createStyles(), formatSignedMoney(), createStyles(), ForecastBreakdownPreview() (+14 more)
 
 ### Community 169 - "Kintally privacy and data inventory"
 Cohesion: 0.20
@@ -814,21 +817,17 @@ Nodes (5): Investment tracking, Phase 7 completion criteria, Phase 7 — Investm
 Cohesion: 0.29
 Nodes (6): main, name, overrides, lightningcss, private, version
 
-### Community 173 - "account-valuations.repository.ts"
-Cohesion: 0.19
-Nodes (8): useAccountValuations(), useSaveAccountValuation(), cents(), investmentPerformance, AccountValuationRow, AccountValuationsRepository, Client, table()
+### Community 173 - "transaction-import.repository.unit.test.ts"
+Cohesion: 0.67
+Nodes (3): candidate, createClient(), createQuery()
 
 ### Community 174 - "forecast-graph-view.tsx"
-Cohesion: 0.11
-Nodes (27): buildAreaPath(), buildLinePath(), buildSeries(), ControlGroupProps, createStyles(), ForecastGraphView(), ForecastGraphViewProps, formatPercent() (+19 more)
+Cohesion: 0.10
+Nodes (28): AccountDetailPanelAccount, buildAreaPath(), buildLinePath(), buildSeries(), ControlGroupProps, createStyles(), ForecastGraphView(), ForecastGraphViewProps (+20 more)
 
 ### Community 176 - "Kintally processor and recipient register"
 Cohesion: 0.33
 Nodes (5): External services, Immediate decisions, Internal recipients, Kintally processor and recipient register, Vendor diligence checklist
-
-### Community 179 - "migrated-page.tsx"
-Cohesion: 0.05
-Nodes (55): DiagnosticItem, DiagnosticRow(), DiagnosticsScreen(), DiagnosticStatus, maskSecret(), styles, styles, DialogBackdrop() (+47 more)
 
 ### Community 180 - "throwIfError"
 Cohesion: 0.33
@@ -846,9 +845,13 @@ Nodes (4): baseCorsHeaders, getCorsHeaders(), normalizeHttpOrigin(), PdfTextItem
 Cohesion: 0.29
 Nodes (6): 1. Recurring end-conditions, 2. Reimbursements, 3. Floating bug-report button, 4. Bug found and fixed during this review, 5. What could not be verified in this session, QA review — recurring end-conditions, reimbursements, bug-report FAB
 
-### Community 186 - "grouped-account-filter-select.unit.test.tsx"
-Cohesion: 0.33
-Nodes (3): ACCOUNTS, latest, MEMBERS
+### Community 186 - "themeStore.ts"
+Cohesion: 0.24
+Nodes (9): AmountTone, isPreferenceStorageAllowed(), getNativeStorage(), getStoredTheme(), normalizeTheme(), setStoredTheme(), ThemeState, ThemeStorage (+1 more)
+
+### Community 187 - "destination-totals.ts"
+Cohesion: 0.21
+Nodes (8): CoveredTransaction, DestinationTotal, destinationTotals(), NewSource, label(), ExpectedReposition, expectedRepositionTransfers(), RepositionRunInput
 
 ### Community 188 - "SmartFinance Codebase Cleanup — Phases 3-5 Completion Report"
 Cohesion: 0.33
@@ -858,17 +861,17 @@ Nodes (5): Phase 3 — duplicate-code consolidation, Phase 4 — legacy architec
 Cohesion: 0.22
 Nodes (6): CandidateInsert, CandidateRow, AccountMappingRow, Client, NotificationCaptureRepository, table()
 
-### Community 191 - "apple-sign-in-button.tsx"
-Cohesion: 0.33
-Nodes (5): AppleSignInButton(), mockReplace, mockSignInAsync, mockSignInWithIdToken, mockUpdateUser
+### Community 191 - "expo-router"
+Cohesion: 0.12
+Nodes (4): expo-router, AccountLink(), TransactionLink(), NewsArticleScreen()
 
-### Community 199 - "expo-router"
-Cohesion: 0.11
-Nodes (5): expo-router, AccountLink(), TransactionLink(), PublicLayout(), NewsArticleScreen()
+### Community 206 - "account-shades.unit.test.ts"
+Cohesion: 0.20
+Nodes (8): ACCOUNT_SHADE_STEPS, AccountTone, contrast(), luminance(), themes, darkColors, lightColors, ThemeColors
 
-### Community 206 - "account-ordering.ts"
-Cohesion: 0.10
-Nodes (27): ACCOUNT_TYPE_ORDER, compareAccountsByOwnerThenType(), compareAccountsByTypeThenName(), getAccountOwnerKey(), getAccountOwnerToneIndex(), getAccountTypeRank(), groupAccountsByOwner(), OrderedAccount (+19 more)
+### Community 207 - "migrated-page.tsx"
+Cohesion: 0.04
+Nodes (69): getToken(), InviteScreen(), AdminEmpty(), AdminFeedbackItem, AssignmentFilter, DetailBlock(), FeedbackKind, FeedbackPriority (+61 more)
 
 ### Community 209 - "Kintally Public Pages — UX Audit"
 Cohesion: 0.22
@@ -878,33 +881,29 @@ Nodes (8): 1. Structure & content, 2. Navigation, 3. Consistency issues between 
 Cohesion: 0.25
 Nodes (7): Context, Data Encryption & Security Hardening Plan, Phase 1 — Hardening (no schema changes, do first), Phase 2 — Encrypt free-text fields, Phase 3 — Encrypt amounts & balances, Phase 4 — Full end-to-end / zero-knowledge encryption, Suggested sequencing
 
-### Community 218 - "transactions.repository.ts"
-Cohesion: 0.08
-Nodes (21): CreateTransactionDTO, Transaction, TransactionInsert, TransactionUpdate, UpdateTransactionDTO, CreateTransferInput, TransferService, AccountLedgerEntry (+13 more)
-
 ### Community 219 - "iOS EAS Build Failure — Fix Plan"
 Cohesion: 0.33
 Nodes (5): Cleanup for the warnings (non-blocking, but worth doing while you're in here), Fix steps, in order, iOS EAS Build Failure — Fix Plan, Root cause, Suggested order to actually run this
 
 ## Knowledge Gaps
-- **1184 isolated node(s):** `{ timingSafeEqual }`, `name`, `slug`, `scheme`, `version` (+1179 more)
+- **1198 isolated node(s):** `{ timingSafeEqual }`, `name`, `slug`, `scheme`, `version` (+1193 more)
   These have ≤1 connection - possible missing edges or undocumented components.
-- **56 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
+- **50 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
 
 ## Suggested Questions
 _Questions this graph is uniquely positioned to answer:_
 
-- **Why does `useTheme()` connect `useTheme` to `tag-view-model.ts`, `savings.tsx`, `ThemeProvider.tsx`, `protected-navigation.tsx`, `login-callback-screen.tsx`, `news-list-screen.web.tsx`, `Protected.tsx`, `transfers-content.tsx`, `spacing`, `transactions.tsx`, `budget.tsx`, `language-menu.web.tsx`, `useAuth`, `date-picker-field.web.tsx`, `movement-card.tsx`, `onboarding/index.ts`, `CaptureAccessPrompt.tsx`, `TransfersContent`, `tags.tsx`, `settings.tsx`, `forecast-graph-view.tsx`, `useResponsiveMetrics`, `forecast-breakdown-preview.tsx`, `migrated-page.tsx`, `typography.ts`, `forecast/ui-utils.ts`, `flow.ts`, `tag-category-chart.tsx`, `core/index.ts`, `expo-router`, `public-overview-screen.web.tsx`, `useDashboardData.ts`, `AccountsScreen`, `spacing.ts`, `categories/hooks/index.ts`, `import-statement.tsx`, `combined-forecast-panel.tsx`, `transaction-allocations.ts`?**
-  _High betweenness centrality (0.101) - this node is a cross-community bridge._
-- **Why does `useAuth()` connect `useAuth` to `login-callback-screen.tsx`, `savings.tsx`, `tag-view-model.ts`, `protected-navigation.tsx`, `use-transaction-create-form.ts`, `category-suggestions/index.ts`, `Protected.tsx`, `transfers-content.tsx`, `spacing`, `NoteAutosave`, `transactions.tsx`, `HouseholdsService`, `budget.tsx`, `client.ts`, `onboarding/index.ts`, `i18n.ts`, `CaptureAccessPrompt.tsx`, `TransfersContent`, `settings.tsx`, `account-valuations.repository.ts`, `useResponsiveMetrics`, `migrated-page.tsx`, `AuthProvider.tsx`, `category-budgets.service.ts`, `useDashboardData.ts`, `AccountsScreen`, `spacing.ts`, `categories/hooks/index.ts`, `import-statement.tsx`, `transaction-allocations.ts`?**
-  _High betweenness centrality (0.043) - this node is a cross-community bridge._
-- **Why does `expo-router` connect `expo-router` to `login-callback-screen.tsx`, `protected-navigation.tsx`, `news-list-screen.web.tsx`, `Protected.tsx`, `spacing`, `useTheme`, `transactions.tsx`, `budget.tsx`, `useAuth`, `CaptureAccessPrompt.tsx`, `settings.tsx`, `migrated-page.tsx`, `typography.ts`, `entry-screen.tsx`, `apple-sign-in-button.tsx`, `core/index.ts`, `public-overview-screen.web.tsx`, `google-sign-in-button.tsx`, `spacing.ts`, `import-statement.tsx`?**
-  _High betweenness centrality (0.041) - this node is a cross-community bridge._
+- **Why does `useTheme()` connect `useTheme` to `tag-view-model.ts`, `date-picker-field.tsx`, `useStatementImport.ts`, `budget.tsx`, `funding.ts`, `dashboard-network-card.tsx`, `public-overview-screen.web.tsx`, `login-callback-screen.tsx`, `insight-charts.tsx`, `members.tsx`, `grouped-account-select.tsx`, `NoteAutosave`, `accounts.tsx`, `spacing`, `useAuth`, `wage-flow-card.tsx`, `ReplenishmentLinksSection.tsx`, `date-picker-field.web.tsx`, `feedback.tsx`, `onboarding/index.ts`, `feedback/index.ts`, `forecast-breakdown-preview.tsx`, `ThemeProvider.tsx`, `settings.tsx`, `forecast-graph-view.tsx`, `useResponsiveMetrics`, `AuthProvider.tsx`, `reimbursement-section.tsx`, `core/index.ts`, `transactions.tsx`, `categories/hooks/index.ts`, `useTags.ts`, `transaction-create-sheet.tsx`, `migrated-page.tsx`, `tag-category-chart.tsx`, `protected-navigation.tsx`, `transfers-content.tsx`, `transaction-intelligence/service.ts`, `useToast`, `CaptureAccessPrompt.tsx`?**
+  _High betweenness centrality (0.074) - this node is a cross-community bridge._
+- **Why does `spacing()` connect `spacing` to `tag-view-model.ts`, `date-picker-field.tsx`, `budget.tsx`, `funding.ts`, `dashboard-network-card.tsx`, `login-callback-screen.tsx`, `insight-charts.tsx`, `members.tsx`, `grouped-account-select.tsx`, `NoteAutosave`, `useTheme`, `accounts.tsx`, `useDashboardData.ts`, `useAuth`, `wage-flow-card.tsx`, `ReplenishmentLinksSection.tsx`, `feedback.tsx`, `onboarding/index.ts`, `forecast-breakdown-preview.tsx`, `ThemeProvider.tsx`, `settings.tsx`, `forecast-graph-view.tsx`, `useResponsiveMetrics`, `reimbursement-section.tsx`, `transactions.tsx`, `categories/hooks/index.ts`, `useTags.ts`, `transaction-create-sheet.tsx`, `migrated-page.tsx`, `tag-category-chart.tsx`, `protected-navigation.tsx`, `transfers-content.tsx`, `transaction-intelligence/service.ts`, `CaptureAccessPrompt.tsx`?**
+  _High betweenness centrality (0.044) - this node is a cross-community bridge._
+- **Why does `useAuth()` connect `useAuth` to `category-budget-view-model.ts`, `useStatementImport.ts`, `budget.tsx`, `category-suggestions/index.ts`, `login-callback-screen.tsx`, `members.tsx`, `useTheme`, `NoteAutosave`, `accounts.tsx`, `useDashboardData.ts`, `wage-flow-card.tsx`, `onboarding/index.ts`, `ThemeProvider.tsx`, `settings.tsx`, `useResponsiveMetrics`, `AuthProvider.tsx`, `i18n.ts`, `client.ts`, `transactions.tsx`, `categories/hooks/index.ts`, `useTags.ts`, `transaction-create-sheet.tsx`, `migrated-page.tsx`, `protected-navigation.tsx`, `use-transaction-create-form.ts`, `transfers-content.tsx`, `useToast`, `CaptureAccessPrompt.tsx`, `transaction.service.ts`?**
+  _High betweenness centrality (0.032) - this node is a cross-community bridge._
 - **What connects `{ timingSafeEqual }`, `name`, `slug` to the rest of the system?**
-  _1184 weakly-connected nodes found - possible documentation gaps or missing edges._
+  _1198 weakly-connected nodes found - possible documentation gaps or missing edges._
 - **Should `tag-view-model.ts` be split into smaller, more focused modules?**
-  _Cohesion score 0.06853146853146853 - nodes in this community are weakly interconnected._
+  _Cohesion score 0.09183673469387756 - nodes in this community are weakly interconnected._
 - **Should `category-budget-view-model.ts` be split into smaller, more focused modules?**
-  _Cohesion score 0.08668076109936575 - nodes in this community are weakly interconnected._
-- **Should `ThemeProvider.tsx` be split into smaller, more focused modules?**
-  _Cohesion score 0.058279370952821465 - nodes in this community are weakly interconnected._
+  _Cohesion score 0.06497175141242938 - nodes in this community are weakly interconnected._
+- **Should `useStatementImport.ts` be split into smaller, more focused modules?**
+  _Cohesion score 0.1073170731707317 - nodes in this community are weakly interconnected._
