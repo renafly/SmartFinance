@@ -87,6 +87,7 @@ import {
   getAccountOwnerToneIndex,
 } from "../../../features/accounts/account-ordering";
 import {
+  accountOwnerTones,
   buildAccountShadeIndexMap,
   getAccountShadeTone,
 } from "../../../features/accounts/account-shades";
@@ -751,16 +752,7 @@ export default function TransactionsScreen() {
     ...acceptedMembers.map((member) => member.userId),
     SHARED_ACCOUNT_OWNER_KEY,
   ];
-  const ownerTones = [
-    { accent: colors.financialInvested, surface: colors.financialInvestedSoft },
-    { accent: colors.financialPositive, surface: colors.financialPositiveSoft },
-    { accent: colors.financialNeutral, surface: colors.financialNeutralSoft },
-    {
-      accent: colors.financialAttention,
-      surface: colors.financialAttentionSoft,
-    },
-    { accent: colors.financialGoal, surface: colors.financialGoalSoft },
-  ];
+  const ownerTones = accountOwnerTones(colors);
   const filterItemWidth =
     responsive.width >= 1500
       ? "31.8%"
@@ -2814,7 +2806,6 @@ export default function TransactionsScreen() {
                       transaction={editTransaction}
                       householdId={householdId}
                       userId={profile?.id ?? null}
-                      accountType={accounts.find((account: any) => account.id === editTransaction.accountId)?.type ?? "bank"}
                       categories={categories}
                       onApply={(suggestion: AiSuggestion) => setEditTransaction((current) => {
                         if (!current) return current;

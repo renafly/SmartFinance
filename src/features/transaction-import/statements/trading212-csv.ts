@@ -8,11 +8,11 @@ const REQUIRED_HEADERS = ['Action', 'Time (UTC)', 'ID', 'Total', 'Currency (Tota
 // shortcut: trades, dividends and anything else are refused rather than guessed; extend with a real export that has them.
 const DIRECTIONS: Record<string, 'in' | 'out'> = {
   Deposit: 'in',
-  'Spending cashback': 'in',
-  'Interest on cash': 'in',
   Withdrawal: 'out',
   'Card debit': 'out',
 };
+// Rewards and interest are not imported.
+const IGNORED_ACTIONS = new Set(['Spending cashback', 'Interest on cash']);
 
 /** Trading 212's transaction history CSV export, or null when the text is some other CSV. */
 export function parseTrading212Csv(text: string): ParsedStatement | null {
@@ -28,6 +28,7 @@ export function parseTrading212Csv(text: string): ParsedStatement | null {
   document.records.forEach((record, index) => {
     const line = index + 2; // header is line 1
     const action = record.Action;
+    if (IGNORED_ACTIONS.has(action)) return;
     const direction = DIRECTIONS[action];
     if (!direction) throw new StatementParseError('unsupported_rows', `Line ${line}: "${action}" rows aren't supported yet`);
     if (record['Currency (Total)'] !== 'EUR') throw new StatementParseError('malformed', `Line ${line}: currency ${record['Currency (Total)']}`);

@@ -18,6 +18,8 @@ export type CandidateRow = {
   amount: number | string;
   currency: string;
   title: string;
+  /** The reviewer's own text for the payment; absent until the column exists. */
+  description?: string | null;
   occurred_on: string;
   posted_at: string;
   category_id: string | null;
@@ -27,7 +29,7 @@ export type CandidateRow = {
   import_batch_id: string | null;
 };
 
-export type CandidateInsert = Omit<CandidateRow, 'id' | 'created_by' | 'category_id' | 'category_cleared' | 'tag_ids' | 'status' | 'import_batch_id'>;
+export type CandidateInsert = Omit<CandidateRow, 'id' | 'created_by' | 'description' | 'category_id' | 'category_cleared' | 'tag_ids' | 'status' | 'import_batch_id'>;
 
 type CaptureLog = { readCaptured(): CapturedNotification[]; removeCaptured(ids: string[]): void };
 type Upload = (rows: CandidateInsert[]) => Promise<{ error: unknown }>;
@@ -98,11 +100,13 @@ export function fromCandidateRow(row: CandidateRow): PendingCapture {
     direction: row.type === 'income' ? 'in' : 'out',
     amount: Number(row.amount),
     currency: row.currency,
-    title: row.title,
-    ...(row.generic_title ? { genericTitle: true } : {}),
+    ...(row.description
+      ? { title: row.description, bankTitle: row.title }
+      : { title: row.title, ...(row.generic_title ? { genericTitle: true } : {}) }),
     ...(row.kind ? { kind: row.kind } : {}),
     ...(row.account_ref ? { accountRef: row.account_ref } : {}),
     accountId: row.account_id,
+    createdBy: row.created_by,
     ...(row.category_id ? { categoryOverride: row.category_id } : row.category_cleared ? { categoryOverride: null } : {}),
     ...(row.tag_ids?.length ? { tagIds: row.tag_ids } : {}),
   };

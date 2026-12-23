@@ -71,6 +71,7 @@ describe('fromCandidateRow', () => {
     expect(fromCandidateRow(row)).toEqual({
       id: 'row-1', packageName: 'pt.bank', parserId: 'activobank', date: '2026-12-16', postedAt: Date.UTC(2026, 11, 16, 9, 30, 0, 123),
       direction: 'out', amount: 20, currency: 'EUR', title: 'Levantamento', genericTitle: true, kind: 'withdrawal', accountRef: '9161', accountId: 'acc',
+      createdBy: 'u1',
     });
   });
 

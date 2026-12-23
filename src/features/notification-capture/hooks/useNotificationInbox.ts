@@ -16,7 +16,7 @@ import { notificationParsers } from '../registry';
 import { emptyCaptureState, loadCaptureState, saveCaptureState, type CaptureState } from '../store';
 import { accountByKeyFrom, fromCandidateRow, syncCaptures } from '../sync';
 
-type AccountLike = { id: string; currency: string };
+type AccountLike = { id: string; currency: string; owner_profile_id?: string | null };
 
 function unwrap<T>(result: { data: T | null; error: unknown }): T {
   if (result.error) throw result.error;
@@ -67,7 +67,8 @@ export function useNotificationInbox({ householdId, userId, accounts }: { househ
   });
   const accountByKey = useMemo(() => mappingsQuery.data ?? {}, [mappingsQuery.data]);
   // Keyed on the ids: callers pass a new array each render, which would re-run the upload every time.
-  const accountIds = accounts.map((account) => account.id).join(',');
+  // Uploads only ever go to this person's own or shared accounts; `accounts` also has the other members' ones, to review.
+  const accountIds = accounts.filter((account) => !account.owner_profile_id || account.owner_profile_id === userId).map((account) => account.id).join(',');
   const usableAccountIds = useMemo(() => new Set(accountIds.split(',').filter(Boolean)), [accountIds]);
 
   const sync = useCallback(() => {
@@ -101,7 +102,7 @@ export function useNotificationInbox({ householdId, userId, accounts }: { househ
   const mapAccountMutation = useMutation({
     mutationFn: async ({ key, accountId }: { key: string; accountId: string }) => {
       unwrap(await notificationCaptureRepository.upsertMapping(householdId, key, accountId));
-      // Also file this person's still-unmapped items, so others see them once the account is shared.
+      // Also file this person's still-unmapped items, so the household can review them too.
       unwrap(await notificationCaptureRepository.assignAccount(householdId, userId, key, accountId));
     },
     onSuccess: async () => {
@@ -195,11 +196,14 @@ export function useNotificationInbox({ householdId, userId, accounts }: { househ
       ids,
       transferChoices = new Map(),
       aiSuggestions = {},
+      descriptions = {},
     }: {
       accountId: string;
       ids: string[];
       transferChoices?: TransferChoices;
       aiSuggestions?: Record<string, AiSuggestion[]>;
+      /** Names typed on the rows by item id: confirming right after typing must not race the save. */
+      descriptions?: Record<string, string>;
     }) => {
       const group = inbox.groups.find((candidate) => candidate.accountId === accountId);
       if (!group) throw new Error('nothing_to_import');
@@ -212,15 +216,19 @@ export function useNotificationInbox({ householdId, userId, accounts }: { househ
       const acceptedDescriptions = new Map<number, string>();
       const toImport = picked.map(({ row, item }) => {
         const candidate = withTransferChoice(row.candidate!, transferChoiceFor(row, transferChoices));
+        const bankTitle = item.bankTitle ?? item.title;
+        const named = (descriptions[item.id] ?? (item.bankTitle ? item.title : '')).trim();
+        candidate.title = named || bankTitle;
+        if (named && named !== bankTitle) acceptedDescriptions.set(candidate.sourceRow, bankTitle);
         for (const suggestion of aiSuggestions[item.id] ?? []) {
           if (suggestion.kind === 'category' && !candidate.categoryId && item.categoryOverride === undefined) {
             const categoryId = suggestion.payload.category_id;
             if (typeof categoryId === 'string') candidate.categoryId = categoryId;
           }
-          if (suggestion.kind === 'description') {
+          if (suggestion.kind === 'description' && !named) {
             const description = suggestion.payload.description;
             if (typeof description === 'string' && description.trim()) {
-              acceptedDescriptions.set(candidate.sourceRow, item.title);
+              acceptedDescriptions.set(candidate.sourceRow, bankTitle);
               candidate.title = description.trim();
             }
           }
@@ -311,7 +319,7 @@ export function useNotificationInbox({ householdId, userId, accounts }: { househ
   return {
     state,
     status,
-    /** Pending items this person may act on (their own, plus those on shared accounts). */
+    /** Pending items this person may act on (their own, plus every household one that has an account). */
     pending,
     inbox,
     isLoading: pendingQuery.isLoading || mappingsQuery.isLoading || existingQuery.isLoading || suggestionsQuery.isLoading,
@@ -326,6 +334,8 @@ export function useNotificationInbox({ householdId, userId, accounts }: { househ
     /** `null` = an explicit "no category", which also beats a rule or history match. */
     setCategory: (id: string, categoryId: string | null) =>
       reviewMutation.mutateAsync({ id, patch: { category_id: categoryId, category_cleared: categoryId === null } }),
+    /** Empty text goes back to the captured title. */
+    setDescription: (id: string, text: string) => reviewMutation.mutateAsync({ id, patch: { description: text.trim() || null } }),
     setTags: (id: string, tagIds: string[]) => reviewMutation.mutateAsync({ id, patch: { tag_ids: tagIds } }),
     confirm: confirmMutation.mutateAsync,
     isConfirming: confirmMutation.isPending,

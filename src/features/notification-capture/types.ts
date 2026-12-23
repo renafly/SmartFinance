@@ -16,6 +16,8 @@ export type ParsedMovement = {
   kind?: 'withdrawal';
   /** Last 4 digits of the account or card shown in the notification. Never the full number. */
   accountRef?: string;
+  /** Set only when the notification names another day than its own (a direct debit announced ahead). YYYY-MM-DD. */
+  date?: string;
 };
 
 /**
@@ -47,6 +49,10 @@ export type PendingCapture = ParsedMovement & {
   postedAt: number;
   /** Account stored on the transaction_candidates row; when absent, the mapping by bank + digits decides. */
   accountId?: string | null;
+  /** The member whose phone captured it (server rows only). */
+  createdBy?: string;
+  /** Set when the reviewer named the payment: `title` is then their text and this is what was captured. */
+  bankTitle?: string;
   /** Category picked on the row: an id, `null` for an explicit "no category"; absent when not chosen. */
   categoryOverride?: string | null;
   /** Tags picked on the row, applied to the transaction after it is imported. */

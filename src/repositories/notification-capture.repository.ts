@@ -38,7 +38,7 @@ export class NotificationCaptureRepository {
     return error ? { data: null, error } : { data: null, error: null };
   }
 
-  /** Pending candidates the caller may act on (RLS: own captures, plus shared-account ones). */
+  /** Pending candidates the caller may act on (RLS: own captures, plus the household's that have an account). */
   async listPendingCandidates(householdId: string): Promise<RepoResult<CandidateRow[]>> {
     const { data, error } = await table(this.client, 'transaction_candidates')
       .select('*').eq('household_id', householdId).eq('status', 'pending').order('posted_at', { ascending: true });
@@ -59,7 +59,7 @@ export class NotificationCaptureRepository {
   /** Review choices on one row; the captured fields themselves are locked by a trigger. */
   async updateCandidate(
     id: string,
-    patch: Partial<Pick<CandidateRow, 'category_id' | 'category_cleared' | 'tag_ids'>>,
+    patch: Partial<Pick<CandidateRow, 'description' | 'category_id' | 'category_cleared' | 'tag_ids'>>,
   ): Promise<RepoResult<null>> {
     const { error } = await table(this.client, 'transaction_candidates').update(patch).eq('id', id);
     return error ? { data: null, error } : { data: null, error: null };

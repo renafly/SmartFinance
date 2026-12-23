@@ -50,7 +50,7 @@ export function pendingFromCaptured(captured: CapturedNotification[], parsers: N
       ...rest,
       // Guard against a parser bug: only ever keep exactly 4 digits, never a full account or card number.
       ...(accountRef && /^\d{4}$/.test(accountRef) ? { accountRef } : {}),
-      id: captureId(entry), packageName: entry.packageName, parserId: parser.id, date: localDate(entry.postedAt), postedAt: entry.postedAt,
+      id: captureId(entry), packageName: entry.packageName, parserId: parser.id, date: movement.date ?? localDate(entry.postedAt), postedAt: entry.postedAt,
     });
   };
 
@@ -78,7 +78,7 @@ const typeOf = (item: PendingCapture) => (item.direction === 'in' ? 'income' : '
 
 /** Frozen as v1: changing it needs an explicit compatibility decision (stored in transactions.import_fingerprint). */
 export function notificationFingerprint(accountId: string, item: PendingCapture): string {
-  return `notif-v1|${accountId}|${item.date}|${item.amount.toFixed(2)}|${typeOf(item)}|${normalizeImportText(item.title)}|${item.postedAt}`;
+  return `notif-v1|${accountId}|${item.date}|${item.amount.toFixed(2)}|${typeOf(item)}|${normalizeImportText(item.bankTitle ?? item.title)}|${item.postedAt}`;
 }
 
 export function toImportCandidate(item: PendingCapture, accountId: string, sourceRow: number): ImportTransactionCandidate {
@@ -142,7 +142,9 @@ export function buildInboxGroups(input: {
       const categoryId = categoryFor(candidate, accountId, item);
       return { ...candidate, categoryId, categoryName: categoryId ? names[categoryId] : null };
     });
-    const classified = classifyImportCandidates(candidates, accountId, input.existingByAccount[accountId] ?? [], {
+    // Transfers are recognised by the bank's wording, so classify on it; the reviewer's name goes back on below.
+    const asCaptured = candidates.map((candidate, index) => ({ ...candidate, title: items[index].bankTitle ?? candidate.title }));
+    const classified = classifyImportCandidates(asCaptured, accountId, input.existingByAccount[accountId] ?? [], {
       counterparts: input.counterpartsByAccount?.[accountId] ?? [],
     });
     const rows = classified.map((row, index): ImportPreviewRow =>
@@ -153,6 +155,9 @@ export function buildInboxGroups(input: {
     return { accountId, items, rows };
   });
   pairPendingTransfers(groups);
+  for (const group of groups) {
+    group.rows = group.rows.map((row, index) => (row.candidate ? { ...row, candidate: { ...row.candidate, title: group.items[index].title } } : row));
+  }
   return { groups, unmapped };
 }
 

@@ -100,6 +100,21 @@ begin
     perform pg_temp.expect_error(format('insert into public.transaction_suggestions (household_id, transaction_id, kind, suggestion_key, payload, confidence, origin) values (%L, %L, %L, %L, %L, %L, %L)',
         v_hh, v_tx, 'unknown', 'e3', '{}', 'high', 'deterministic'), '%check%', '(2) unknown kind');
 
+    -- The app's way to decide (recordDecision): create the row as pending if missing, then decide it.
+    perform pg_temp.expect_error(format(
+        'insert into public.transaction_suggestions (household_id, transaction_id, kind, suggestion_key, payload, confidence, origin, status, decided_by, decided_at) values (%L, %L, %L, %L, %L, %L, %L, %L, %L, now()) on conflict (transaction_id, kind, suggestion_key) do update set status = excluded.status',
+        v_hh, v_tx, 'replenishment', 'app', '{}', 'high', 'deterministic', 'rejected', v_user),
+        '%invalid_suggestion_write%', '(2) a decision cannot be inserted directly');
+    for i in 1..2 loop
+        insert into public.transaction_suggestions (household_id, transaction_id, kind, suggestion_key, payload, confidence, origin)
+        values (v_hh, v_tx, 'replenishment', 'app', '{}', 'high', 'deterministic')
+        on conflict (transaction_id, kind, suggestion_key) do nothing;
+    end loop;
+    update public.transaction_suggestions set status = 'rejected', decided_by = v_user, decided_at = now()
+     where transaction_id = v_tx and kind = 'replenishment' and suggestion_key = 'app' and status = 'pending';
+    get diagnostics v_count = row_count;
+    if v_count <> 1 then raise exception '(2) app decision changed % rows, expected 1', v_count; end if;
+
     -- The service role can store AI provenance, and household members can only decide it.
     set local role postgres;
     perform set_config('request.jwt.claim.sub', v_user::text, true);

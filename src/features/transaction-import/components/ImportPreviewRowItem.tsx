@@ -23,10 +23,12 @@ type Props = {
   investmentAccountName: string | null;
   /** Own-account transfer decision for this row; omit where the screen offers none. */
   transfer?: TransferChoiceProps;
+  /** The bank's own wording when the title was renamed; transfers are recognised by it. */
+  bankTitle?: string;
 };
 
 /** One statement row in the import preview: checkbox, date, title, kind, amount, status and why. */
-export function ImportPreviewRowItem({ row, selected, onToggle, investmentAccountName, transfer }: Props) {
+export function ImportPreviewRowItem({ row, selected, onToggle, investmentAccountName, transfer, bankTitle }: Props) {
   const { t } = useTranslation('common');
   const { colors } = useTheme();
   const hideValues = usePrivacyStore((state) => state.hideValues);
@@ -100,7 +102,7 @@ export function ImportPreviewRowItem({ row, selected, onToggle, investmentAccoun
         {reason ? <Text style={[styles.meta, { color: colors.textSecondary }]}>{reason}</Text> : null}
         {transfer && candidate && !candidate.investment && !locked && (
           row.transferMatch || row.status === 'own_transfer' || row.status === 'transfer_counterpart'
-          || (transfer.choice && transfer.choice.kind !== 'none') || hasTransferHint(candidate.title)
+          || (transfer.choice && transfer.choice.kind !== 'none') || hasTransferHint(bankTitle ?? candidate.title)
         ) ? (
           <TransferChoiceLine row={row} {...transfer} />
         ) : null}

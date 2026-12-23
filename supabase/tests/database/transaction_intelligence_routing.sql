@@ -156,6 +156,14 @@ declare
     v_multi_transfer50 uuid;
     v_multi_suggestion30 uuid;
     v_multi_suggestion50 uuid;
+    v_multi_transfer60 uuid;
+    v_split_batch uuid;
+    v_split_source uuid;
+    v_split_dest uuid;
+    v_split_salary uuid;
+    v_split_extra uuid;
+    v_split_transfers uuid[];
+    v_split_rejected uuid;
     v_fail_income uuid;
     v_fail_transfer uuid;
     v_link_count int;
@@ -394,7 +402,7 @@ begin
       raise exception '(G5) idempotent rerun replaced existing rows';
     end if;
 
-    -- G5 ambiguous sources: exact open amount wins, otherwise the most available is suggested.
+    -- G5 incomes that do not cover the transfers (110 in, 140 out): exact amount first, then the most available.
     set local role postgres;
     insert into public.monthly_budget_batches (household_id, month, created_by)
     values (v_hh, (date_trunc('month', current_date) - interval '1 month')::date, v_user)
@@ -404,6 +412,7 @@ begin
     v_multi_income80 := pg_temp.budget_transfer(v_hh, v_batch2, v_multi_source2, v_multi_hub, 80);
     v_multi_transfer30 := pg_temp.budget_transfer(v_hh, v_batch2, v_multi_hub, v_multi_dest1, 30);
     v_multi_transfer50 := pg_temp.budget_transfer(v_hh, v_batch2, v_multi_hub, v_multi_dest2, 50);
+    v_multi_transfer60 := pg_temp.budget_transfer(v_hh, v_batch2, v_multi_hub, v_multi_dest2, 60);
     perform public.route_monthly_budget_batch(v_batch2);
     select id into v_multi_suggestion30
       from public.transaction_suggestions
@@ -420,7 +429,7 @@ begin
     end if;
     if exists (
       select 1 from public.transfer_routings
-       where outbound_leg_id in (pg_temp.out_leg(v_multi_transfer30), pg_temp.out_leg(v_multi_transfer50))
+       where outbound_leg_id in (pg_temp.out_leg(v_multi_transfer30), pg_temp.out_leg(v_multi_transfer50), pg_temp.out_leg(v_multi_transfer60))
     ) then
       raise exception '(G5) ambiguous match must remain a suggestion';
     end if;
@@ -436,6 +445,59 @@ begin
               and kind = 'routing'
               and suggestion_key = 'g5:' || pg_temp.out_leg(v_multi_transfer50)::text) <> 1 then
       raise exception '(G5) rejected suggestion was re-offered';
+    end if;
+
+    -- G5 several incomes that cover the transfers: linked, largest income first, nothing suggested.
+    insert into public.accounts (household_id, name, type, currency) values (v_hh, 'Split source', 'bank', 'EUR') returning id into v_split_source;
+    insert into public.accounts (household_id, name, type, currency) values (v_hh, 'Split destination', 'savings', 'EUR') returning id into v_split_dest;
+    set local role postgres;
+    insert into public.monthly_budget_batches (household_id, month, created_by)
+    values (v_hh, (date_trunc('month', current_date) - interval '3 months')::date, v_user)
+    returning id into v_split_batch;
+    insert into public.transactions (household_id, account_id, title, amount, type, transaction_date, created_by, monthly_budget_batch_id)
+    values (v_hh, v_split_source, 'Extra income', 50, 'income', now(), v_user, v_split_batch) returning id into v_split_extra;
+    insert into public.transactions (household_id, account_id, title, amount, type, transaction_date, created_by, monthly_budget_batch_id)
+    values (v_hh, v_split_source, 'Main salary', 100, 'income', now(), v_user, v_split_batch) returning id into v_split_salary;
+    set local role authenticated;
+    v_split_transfers := array[
+      pg_temp.out_leg(pg_temp.budget_transfer(v_hh, v_split_batch, v_split_source, v_split_dest, 70)),
+      pg_temp.out_leg(pg_temp.budget_transfer(v_hh, v_split_batch, v_split_source, v_split_dest, 60.55))
+    ];
+    set local role postgres;
+    update public.monthly_budget_batches set transfer_count = 2 where id = v_split_batch;
+    set local role authenticated;
+    if (select sum(amount) from public.transfer_routings where inbound_leg_id = v_split_salary) is distinct from 100
+       or (select sum(amount) from public.transfer_routings where inbound_leg_id = v_split_extra) is distinct from 30.55 then
+      raise exception '(G5) expected the largest income to be used first, then the other';
+    end if;
+    if exists (
+      select 1 from public.transactions o
+       where o.id = any(v_split_transfers)
+         and o.amount <> (select coalesce(sum(r.amount), 0) from public.transfer_routings r where r.outbound_leg_id = o.id)
+    ) then
+      raise exception '(G5) a covered transfer is not fully linked';
+    end if;
+    if exists (select 1 from public.transaction_suggestions
+                where suggestion_key in (select 'g5:' || t::text from unnest(v_split_transfers) t)) then
+      raise exception '(G5) covered transfers must not be suggested as well';
+    end if;
+    v_result := public.route_monthly_budget_batch(v_split_batch);
+    if v_result <> '{"routed": 0, "suggestions": 0}'::jsonb then
+      raise exception '(G5) rerun of a linked month changed something: %', v_result;
+    end if;
+
+    -- A link the user rejected is not made automatically either.
+    v_split_rejected := pg_temp.out_leg(pg_temp.budget_transfer(v_hh, v_split_batch, v_split_source, v_split_dest, 5));
+    set local role postgres;
+    insert into public.transaction_suggestions
+      (household_id, transaction_id, kind, suggestion_key, payload, confidence, origin, status, created_by, decided_by, decided_at)
+    values (v_hh, v_split_salary, 'routing', 'g5:' || v_split_rejected::text,
+      jsonb_build_object('inbound_leg_id', v_split_salary, 'outbound_leg_id', v_split_rejected, 'amount', 5),
+      'possible', 'deterministic', 'rejected', v_user, v_user, now());
+    set local role authenticated;
+    perform public.route_monthly_budget_batch(v_split_batch);
+    if exists (select 1 from public.transfer_routings where outbound_leg_id = v_split_rejected) then
+      raise exception '(G5) a rejected link was made automatically';
     end if;
 
     -- Optional routing failure is caught by the budget trigger; the batch update commits.

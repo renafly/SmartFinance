@@ -32,13 +32,13 @@ it("draws every node label and amount of a flow with an outstanding stub", async
 
   const view = await render(
     <ThemeProvider>
-      <FlowChart flow={flow} label={(n) => n.expense?.title ?? `acct ${n.accountId}`} money={(v) => `€${v}`} onOpenTransaction={jest.fn()} />
+      <FlowChart flow={flow} label={(n) => n.expense?.title ?? `acct ${n.accountId} · Ana · Savings`} money={(v) => `€${v}`} onOpenTransaction={jest.fn()} />
     </ThemeProvider>,
   );
 
   // SVG text lands in TSpan `content` props, which getByText does not read.
   const tree = JSON.stringify(view.toJSON());
-  for (const text of ["acct savings", "holiday", "€300", "€500"]) expect(tree).toContain(`"${text}"`);
+  for (const text of ["acct savings", "Ana · Savings", "holiday", "€300", "€500"]) expect(tree).toContain(`"${text}"`);
 });
 
 it("keeps many thin ribbons inside a tiny node's bar", async () => {

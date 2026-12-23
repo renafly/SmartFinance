@@ -1,5 +1,6 @@
 import { transactionAutomationRepository } from "@/repositories/transaction-automation.repository";
 import { normalizeMerchantText } from "./normalization";
+import { buildLearnedRules, type LearnedRuleInput } from "./learned-rules";
 import { matchTransactionRule } from "./rules";
 import { validateTransactionSplits } from "./splits";
 import type {
@@ -9,6 +10,35 @@ import type {
 } from "./types";
 
 export class TransactionAutomationService {
+  // Saves "this bank text -> this category" rules for categories the user accepted or corrected.
+  // Best effort: a failure here must never fail the import itself.
+  async learnCategoryRules(
+    householdId: string,
+    userId: string,
+    inputs: readonly LearnedRuleInput[],
+  ): Promise<number> {
+    if (inputs.length === 0) return 0;
+    const existing =
+      await transactionAutomationRepository.listActiveRules(householdId);
+    if (existing.error) return 0;
+
+    const { drafts, corrections } = buildLearnedRules(inputs, existing.data);
+    let saved = 0;
+    for (const { id, categoryId } of corrections) {
+      const result = await transactionAutomationRepository.updateRuleCategory(householdId, id, categoryId);
+      if (!result.error) saved += 1;
+    }
+    for (const draft of drafts) {
+      const result = await transactionAutomationRepository.createRule({
+        ...draft,
+        household_id: householdId,
+        created_by: userId,
+      });
+      if (!result.error) saved += 1;
+    }
+    return saved;
+  }
+
   async suggestFromRules(
     householdId: string,
     candidate: TransactionRuleCandidate,

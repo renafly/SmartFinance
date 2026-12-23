@@ -1,4 +1,3 @@
-import { buildStatementPreview } from './preview';
 import { parseStatementCsv } from './registry';
 
 const HEADER = 'Action,Time (UTC),Notes,ID,Total,Currency (Total)';
@@ -17,7 +16,8 @@ test('maps a Trading 212 CSV export to a statement', () => {
   expect(statement.rows[0]).toEqual({
     sourceRow: 2, date: '2026-12-01', title: 'Deposit', rawType: 'Deposit', kind: 'income', direction: 'in', amount: 24.37, balanceAfter: null, externalId: 'id-1',
   });
-  expect(statement.rows[3]).toMatchObject({ title: 'Withdrawal', kind: 'expense', direction: 'out', amount: 50 });
+  expect(statement.rows).toHaveLength(2);
+  expect(statement.rows[1]).toMatchObject({ title: 'Withdrawal', kind: 'expense', direction: 'out', amount: 50 });
 });
 
 test('card debits use the merchant name from newer exports', () => {
@@ -25,16 +25,17 @@ test('card debits use the merchant name from newer exports', () => {
     'Action,Time (UTC),Notes,ID,Total,Currency (Total),Merchant name,Merchant category',
     'Card debit,2026-11-08 12:15:36+00:00,,id-1,-7.38,"EUR","Shop A","RETAIL_STORES"',
     'Spending cashback,2026-11-08 02:04:42+00:00,,id-2,0.37,"EUR",,',
+    'Interest on cash,2026-11-09 02:04:42+00:00,,id-3,0.02,"EUR",,',
   ].join('\n'))!;
   expect(statement.rows.map((r) => [r.title, r.rawType, r.direction, r.amount])).toEqual([
     ['Shop A', 'Card debit', 'out', 7.38],
-    ['Spending cashback', 'Spending cashback', 'in', 0.37],
   ]);
 });
 
-test('identical cashback rows stay separate rows', () => {
-  const preview = buildStatementPreview({ statement: parseStatementCsv(csv)!, accountId: 'acc', existing: [], categoryHistory: [] });
-  expect(preview.rows.filter((r) => r.status === 'exact_duplicate')).toEqual([]);
+test('cashback and interest rows are ignored', () => {
+  expect(parseStatementCsv(csv)!.rows.map((r) => r.rawType)).toEqual(['Deposit', 'Withdrawal']);
+  expect(() => parseStatementCsv([HEADER, 'Spending cashback,2026-12-03 02:04:48+00:00,,id-2,0.49,"EUR"'].join('\n')))
+    .toThrow(expect.objectContaining({ code: 'no_transactions' }));
 });
 
 test('refuses actions it does not know instead of guessing', () => {

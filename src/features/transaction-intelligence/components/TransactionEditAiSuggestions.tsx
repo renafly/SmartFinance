@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useMemo } from "react";
 import { Text, View } from "react-native";
 import { useQuery } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
@@ -16,8 +16,6 @@ import { isGenericTransactionTitle, type AiCategory, type AiSuggestion } from ".
 export type EditableTransactionForAi = {
   id: string;
   title: string;
-  amount: string;
-  date: string;
   type: "income" | "expense";
   accountId: string;
   categoryId: string | null;
@@ -27,20 +25,17 @@ export function TransactionEditAiSuggestions({
   transaction,
   householdId,
   userId,
-  accountType,
   categories,
   onApply,
 }: {
   transaction: EditableTransactionForAi;
   householdId: string | null;
   userId: string | null;
-  accountType: string;
   categories: { id: string; name: string }[];
   onApply: (suggestion: AiSuggestion) => void;
 }) {
   const { t } = useTranslation("common");
   const { colors } = useTheme();
-  const [dismissed, setDismissed] = useState<Set<string>>(() => new Set());
 
   const rulesQuery = useQuery({
     queryKey: ["transaction-intelligence", "edit-rules", householdId],
@@ -84,20 +79,15 @@ export function TransactionEditAiSuggestions({
       id: transaction.id,
       title: transaction.title,
       direction: transaction.type,
-      amount: Number(transaction.amount) || 0,
-      date: transaction.date,
-      accountType,
       categoryId: transaction.categoryId ?? ruleCategoryId ?? historyCategoryId,
       categoryResolved,
       genericTitle: isGenericTransactionTitle(transaction.title),
     }],
     [
-      accountType,
       categoryResolved,
       historyCategoryId,
       ruleCategoryId,
-      transaction.amount,
-      transaction.date,
+      transaction.categoryId,
       transaction.id,
       transaction.title,
       transaction.type,
@@ -110,7 +100,6 @@ export function TransactionEditAiSuggestions({
     categories: aiCategories,
     enabled: deterministicReady,
   });
-  const visibleSuggestions = ai.suggestions.filter((suggestion) => !dismissed.has(suggestion.kind));
 
   if (!ai.isEnabled && !ai.isLoading && !ai.isError) return null;
   if (ai.suggestions.length === 0 && !ai.isLoading && !ai.isError) return null;
@@ -125,7 +114,7 @@ export function TransactionEditAiSuggestions({
           {t("transactionIntelligence.suggestions.unavailable")}
         </Text>
       ) : null}
-      {visibleSuggestions.map((suggestion) => (
+      {ai.suggestions.map((suggestion) => (
         <AiSuggestionCard
           key={`${suggestion.transactionId}:${suggestion.kind}`}
           suggestion={suggestion}
@@ -134,8 +123,11 @@ export function TransactionEditAiSuggestions({
               ? categories.find((category) => category.id === suggestion.payload.category_id)?.name
               : null
           }
-          onAccept={() => onApply(suggestion)}
-          onReject={() => setDismissed((current) => new Set(current).add(suggestion.kind))}
+          onAccept={() => {
+            ai.decide(suggestion, "accepted");
+            onApply(suggestion);
+          }}
+          onReject={() => ai.decide(suggestion, "rejected")}
         />
       ))}
     </View>

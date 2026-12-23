@@ -210,21 +210,41 @@ begin
         update public.transaction_candidates set amount = 1 where id = v_on_shared;
     exception when insufficient_privilege then v_caught := 'ok'; end;
     if v_caught is null then raise exception 'A changed the captured amount'; end if;
-    update public.transaction_candidates set category_cleared = true where id = v_on_shared;
+    update public.transaction_candidates set category_cleared = true, description = 'Dinner' where id = v_on_shared;
+    if not exists (select 1 from public.transaction_candidates where id = v_on_shared and description = 'Dinner' and title = 'CANTINHO S JOSE') then
+        raise exception 'naming a payment should keep the captured title';
+    end if;
+    v_caught := null;
+    begin
+        update public.transaction_candidates set description = '  ' where id = v_on_shared;
+    exception when check_violation then v_caught := 'ok'; end;
+    if v_caught is null then raise exception 'a blank description was accepted'; end if;
 
-    -- ------------------------------------------------------------ 2. B sees and reviews only the shared-account candidate
+    -- A may not file their own capture on B's personal account
+    v_caught := null;
+    begin
+        update public.transaction_candidates set account_id = v_b_own where id = v_unmapped;
+    exception when insufficient_privilege then v_caught := 'ok'; end;
+    if v_caught is null then raise exception 'A moved a candidate to B''s personal account'; end if;
+
+    -- ------------------------------------------------------------ 2. B sees and reviews everything that has an account
     perform set_config('request.jwt.claim.sub', v_b::text, true);
     perform set_config('request.jwt.claims', json_build_object('sub', v_b, 'role', 'authenticated')::text, true);
     select count(*) into v_count from public.transaction_candidates;
-    if v_count <> 1 then raise exception 'B should see only the shared-account candidate, saw %', v_count; end if;
+    if v_count <> 2 then raise exception 'B should see the 2 candidates with an account, saw %', v_count; end if;
     update public.transaction_candidates set status = 'dismissed' where id in (v_on_shared, v_on_a_own, v_unmapped);
     get diagnostics v_count = row_count;
-    if v_count <> 1 then raise exception 'B should review only the shared-account candidate, updated %', v_count; end if;
+    if v_count <> 2 then raise exception 'B should review the 2 candidates with an account, updated %', v_count; end if;
     v_caught := null;
     begin
         update public.transaction_candidates set account_id = v_b_own where id = v_on_shared;
     exception when insufficient_privilege then v_caught := 'ok'; end;
-    if v_caught is null then raise exception 'B moved a shared candidate to B''s personal account (hiding it from A)'; end if;
+    if v_caught is null then raise exception 'B moved A''s candidate to another account'; end if;
+    v_caught := null;
+    begin
+        update public.transaction_candidates set account_id = null where id = v_on_a_own;
+    exception when insufficient_privilege then v_caught := 'ok'; end;
+    if v_caught is null then raise exception 'B took the account off A''s candidate'; end if;
     delete from public.transaction_candidates where id = v_on_shared;
     get diagnostics v_count = row_count;
     if v_count <> 0 then raise exception 'B deleted A''s candidate'; end if;

@@ -1,6 +1,7 @@
 import samples from './__fixtures__/samples-2026-12-16.json';
 import { parseAmount } from './amount';
 import { notificationParsers } from '../registry';
+import { isPrivateTransfer } from '@/features/transaction-intelligence/service';
 import type { CapturedNotification } from '../types';
 
 const all = samples as CapturedNotification[];
@@ -66,6 +67,46 @@ describe('MB WAY', () => {
     expect(parse(byTitle('CANTINHO S JOSE'))).toEqual({ direction: 'out', amount: 16.8, currency: 'EUR', title: 'CANTINHO S JOSE' });
     expect(parse(byTitle('Recebeu uma transferência de 5€.'))).toEqual({ direction: 'in', amount: 5, currency: 'EUR', title: 'Transferência MB WAY', genericTitle: true });
     expect(notificationParsers.find((p) => p.id === 'mbway')?.enrichOnly).toBe(true);
+  });
+});
+
+// Captured 2026-12-17 to 2026-12-23; account numbers and people's names replaced.
+describe('samples of 2026-12-23', () => {
+  const read = (packageName: string, title: string, text: string) => parse({ packageName, title, text, postedAt: 1, key: 'k' });
+  const ACTIVO = 'wit.android.bcpBankingApp.activoBank';
+  const TR = 'de.traderepublic.app';
+  const REVOLUT = 'com.revolut.revolut';
+
+  it.each([' ', '\u00a0', '\u202f'])('reads Trade Republic shops whatever space precedes the euro sign (%j)', (space) => {
+    expect(read(TR, 'On The Wayffle', `9,40${space}€ gastos a On The Wayffle.`)).toEqual({ direction: 'out', amount: 9.4, currency: 'EUR', title: 'On The Wayffle' });
+    expect(read(TR, 'Transferência recebida', `Recebeu 843,42${space}€ de MARIA SILVA`)).toEqual({ direction: 'in', amount: 843.42, currency: 'EUR', title: 'Transferência de MARIA SILVA' });
+  });
+
+  it('reads ActivoBank transfers, salary and announced direct debits', () => {
+    expect(read(ACTIVO, '🔔 Transferência realizada', 'Foi efetuada uma transferência no valor de 50,00 euros da conta 12345678901.'))
+      .toEqual({ direction: 'out', amount: 50, currency: 'EUR', title: 'Transferência enviada', genericTitle: true, accountRef: '8901' });
+    expect(read(ACTIVO, '🔔 Já recebeu o seu Ordenado!', 'Ordenado creditado na conta 12345678901. Montante: 2.655,64 euros.'))
+      .toEqual({ direction: 'in', amount: 2655.64, currency: 'EUR', title: 'Ordenado', accountRef: '8901' });
+    expect(read(ACTIVO, '🔔 Ordem de Débito', 'Em 2026/12/23, tem uma ordem de débito de Servicos Interm no valor de 17,62 euros, na conta 12345678901.'))
+      .toEqual({ direction: 'out', amount: 17.62, currency: 'EUR', title: 'Servicos Interm', date: '2026-12-23', accountRef: '8901' });
+  });
+
+  it('ignores ActivoBank adverts that quote prices', () => {
+    expect(read(ACTIVO, '🎄 Fatia sem juros!', 'Válido para compras a partir de 75EUR. Banco ActivoBank SA registo BdP n. 23.')).toBe('ignore');
+    expect(read(ACTIVO, '⌛ Últimos dias', 'Prestação: 160,08 EUR/mês. Banco ActivoBank S.A., registo BdP n.º 23.')).toBe('ignore');
+  });
+
+  it('reads Revolut transfers both ways and samples anything else with an amount', () => {
+    expect(read(REVOLUT, 'Transferência enviada ✅', 'Enviou 843,42 € para Maria Silva. Estará disponível em segundos'))
+      .toEqual({ direction: 'out', amount: 843.42, currency: 'EUR', title: 'Transferência para Maria Silva' });
+    expect(read(REVOLUT, 'Recebeu 50\u00a0€', 'Pagamento recebido de Maria Silva. Toque para saber mais'))
+      .toEqual({ direction: 'in', amount: 50, currency: 'EUR', title: 'Transferência de Maria Silva' });
+    expect(read(REVOLUT, 'LIDL', 'Pagou 5 €')).toBeNull();
+  });
+
+  it('never sends the people named in these titles to the AI', () => {
+    expect(isPrivateTransfer('Transferência de MARIA SILVA')).toBe(true);
+    expect(isPrivateTransfer('Transferência para Maria Silva')).toBe(true);
   });
 });
 

@@ -93,6 +93,24 @@ export function buildAccountShadeIndexMap(
  * (index undefined, e.g. not in the loaded account list) falls back to the
  * owner's base tone.
  */
+/** One tone per household member, in member order, with the next one for shared accounts. */
+export const accountOwnerTones = (
+  colors: Record<
+    | "financialInvested" | "financialInvestedSoft"
+    | "financialPositive" | "financialPositiveSoft"
+    | "financialNeutral" | "financialNeutralSoft"
+    | "financialAttention" | "financialAttentionSoft"
+    | "financialGoal" | "financialGoalSoft",
+    string
+  >,
+): AccountTone[] => [
+  { accent: colors.financialInvested, surface: colors.financialInvestedSoft },
+  { accent: colors.financialPositive, surface: colors.financialPositiveSoft },
+  { accent: colors.financialNeutral, surface: colors.financialNeutralSoft },
+  { accent: colors.financialAttention, surface: colors.financialAttentionSoft },
+  { accent: colors.financialGoal, surface: colors.financialGoalSoft },
+];
+
 export function getAccountShadeTone(
   ownerTone: AccountTone,
   shadeIndex: number | undefined,

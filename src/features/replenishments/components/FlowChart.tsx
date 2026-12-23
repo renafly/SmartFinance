@@ -8,7 +8,7 @@ import type { Flow, FlowNode } from "../flow";
 
 const PAD = 12;
 const BAR = 12;
-const LABEL = 30; // room above each node for its two label lines
+const LINE = 13;
 const STUB = 28;
 
 /**
@@ -32,7 +32,16 @@ export function FlowChart({
   const columns = Math.max(...flow.nodes.map((n) => n.column)) + 1;
   const byColumn = Array.from({ length: columns }, (_, c) => flow.nodes.filter((n) => n.column === c));
   const tallest = Math.max(...byColumn.map((nodes) => nodes.length));
-  const height = Math.max(220, tallest * 90);
+  // An account label is "name · owner": the name gets its own line, so neither is cut short.
+  const lines = new Map(
+    flow.nodes.map((node) => {
+      const text = label(node);
+      const split = node.accountId ? text.indexOf(" · ") : -1;
+      return [node.key, split < 0 ? [text] : [text.slice(0, split), text.slice(split + 3)]];
+    }),
+  );
+  const LABEL = 4 + LINE * (Math.max(...[...lines.values()].map((l) => l.length)) + 1); // room above each node
+  const height = Math.max(220, tallest * (60 + LABEL));
   const maxTotal = Math.max(...byColumn.map((nodes) => nodes.reduce((sum, n) => sum + n.amount, 0)), 0.01);
   const scale = (height - PAD * 2 - LABEL * tallest) / maxTotal;
   const step = columns > 1 ? (width - PAD * 2 - BAR - STUB) / (columns - 1) : 0;
@@ -81,12 +90,24 @@ export function FlowChart({
           const stubH = node.stub ? Math.min(node.stub.amount * scale, h) : 0;
           const anchor = node.column === lastColumn && columns > 1 ? "end" : "start";
           const textX = anchor === "end" ? x + BAR : x;
-          const press = node.expense ? svgPressProps(() => onOpenTransaction(node.expense!.id)) : {};
+          const transaction = node.expense ?? node.income;
+          const press = transaction ? svgPressProps(() => onOpenTransaction(transaction.id)) : {};
           return (
             <G key={node.key}>
-              <SvgText x={textX} y={y - 17} fontSize={11} fontWeight="600" fill={colors.text} textAnchor={anchor} {...press}>
-                {truncate(label(node))}
-              </SvgText>
+              {lines.get(node.key)!.map((line, i, all) => (
+                <SvgText
+                  key={i}
+                  x={textX}
+                  y={y - 4 - LINE * (all.length - i)}
+                  fontSize={11}
+                  fontWeight={i === 0 ? "600" : "400"}
+                  fill={colors.text}
+                  textAnchor={anchor}
+                  {...press}
+                >
+                  {truncate(line)}
+                </SvgText>
+              ))}
               <SvgText x={textX} y={y - 4} fontSize={11} fill={colors.textSecondary} textAnchor={anchor}>
                 {money(node.amount)}
               </SvgText>
@@ -96,7 +117,7 @@ export function FlowChart({
                 width={BAR}
                 height={h - (node.stub?.kind === "outstanding" ? stubH : 0)}
                 rx={2}
-                fill={node.expense ? colors.financialNegative : colors.primary}
+                fill={node.expense ? colors.financialNegative : node.income ? colors.financialPositive : colors.primary}
                 {...press}
               />
               {node.stub?.kind === "outstanding" ? (
@@ -114,5 +135,5 @@ export function FlowChart({
 }
 
 function truncate(text: string) {
-  return text.length > 18 ? `${text.slice(0, 17)}…` : text;
+  return text.length > 21 ? `${text.slice(0, 20)}…` : text;
 }

@@ -1,6 +1,6 @@
 // The "spider" picture of where replenishment money came from or went
 // (docs/transaction-intelligence-replenishment-plan.md §8). Pure: built from links already
-// loaded, in integer cents. Nodes are accounts per column, plus expense nodes.
+// loaded, in integer cents. Nodes are accounts per column, plus expense and income (salary) nodes.
 
 import type { LinkTransaction, ReplenishmentLinks } from "@/repositories/replenishments.repository";
 
@@ -15,6 +15,8 @@ export type FlowNode = {
   accountId?: string;
   /** Expense nodes. */
   expense?: LinkTransaction;
+  /** Income nodes: a salary or other income where the money entered. */
+  income?: LinkTransaction;
   /** Money in (or out, whichever is larger), plus the stub. Drives the bar height. */
   amount: number;
   /** Grey "unallocated" (transfer) or dashed "outstanding" (expense) remainder. */
@@ -57,6 +59,12 @@ function createBuilder(input: Input) {
     if (!nodes.has(key)) nodes.set(key, { key, depth, expense: tx });
     return key;
   };
+  const income = (tx: LinkTransaction, depth: number) => {
+    // Per depth, like accounts: one salary can feed the picture at two different hops.
+    const key = `i:${tx.id}:${depth}`;
+    if (!nodes.has(key)) nodes.set(key, { key, depth, income: tx });
+    return key;
+  };
   const edge = (from: string, to: string, amount: number, transactionId: string) => edges.push({ from, to, amount, transactionId });
 
   /** Columns run left to right; `reverse` when depth was counted backwards from the target. */
@@ -77,11 +85,11 @@ function createBuilder(input: Input) {
     };
   };
 
-  return { input, otherLeg, account, expense, edge, finish };
+  return { input, otherLeg, account, expense, income, edge, finish };
 }
 
 /**
- * Where an expense's replenishment came from, walking back through onward transfers.
+ * Where an expense's replenishment came from, walking back through onward transfers to the income.
  * shortcut: an onward transfer that fed several expenses shows all routings into it, not
  * only the share that reached this expense; switch to pro-rata attribution if that confuses.
  */
@@ -95,6 +103,10 @@ export function buildExpenseFlow(expenseId: string, replenishable: number, input
     if (depth >= MAX_FLOW_DEPTH) return;
     for (const routing of input.routings.filter((r) => r.outboundLegId === outLeg.id)) {
       const inLeg = input.transactions.get(routing.inboundLegId);
+      if (inLeg && !inLeg.transferGroupId) {
+        b.edge(b.income(inLeg, depth + 1), b.account(outLeg.accountId, depth), routing.amount, inLeg.id);
+        continue;
+      }
       const previous = b.otherLeg(inLeg);
       if (!inLeg || !previous) continue;
       b.edge(b.account(previous.accountId, depth + 1), b.account(outLeg.accountId, depth), routing.amount, inLeg.id);

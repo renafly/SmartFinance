@@ -25,6 +25,8 @@ export function matchTransactionRule(
   const ordered = [...rules].sort(
     (left, right) =>
       left.priority - right.priority ||
+      // The more specific rule wins: "amazon prime" before "amazon".
+      right.normalized_pattern.length - left.normalized_pattern.length ||
       left.created_at.localeCompare(right.created_at),
   );
 
