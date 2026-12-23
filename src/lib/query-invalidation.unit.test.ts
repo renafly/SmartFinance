@@ -7,7 +7,7 @@ describe("invalidateHouseholdData", () => {
 
     invalidateHouseholdData(queryClient as any);
 
-    expect(invalidateQueries).toHaveBeenCalledTimes(38);
+    expect(invalidateQueries).toHaveBeenCalledTimes(39);
     expect(invalidateQueries.mock.calls.map(([arg]) => arg)).toEqual([
       { queryKey: ["session"] },
       { queryKey: ["my-households"] },
@@ -47,6 +47,7 @@ describe("invalidateHouseholdData", () => {
       { queryKey: ["transaction-tag-ids"] },
       { queryKey: ["transaction-reimbursements"] },
       { queryKey: ["reimbursement-income-link"] },
+      { queryKey: ["dashboard"] },
     ]);
   });
 });
