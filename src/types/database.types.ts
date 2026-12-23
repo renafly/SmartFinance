@@ -927,6 +927,59 @@ export type Database = {
           },
         ]
       }
+      dashboard_home_configs: {
+        Row: {
+          count_bills: boolean
+          count_expected_income: boolean
+          count_planned_moves: boolean
+          created_at: string
+          excluded_account_ids: string[]
+          hidden_sections: string[]
+          profile_id: string
+          section_order: string[]
+          show_daily_amount: boolean
+          show_main_number: boolean
+          show_timeline: boolean
+          updated_at: string
+        }
+        Insert: {
+          count_bills?: boolean
+          count_expected_income?: boolean
+          count_planned_moves?: boolean
+          created_at?: string
+          excluded_account_ids?: string[]
+          hidden_sections?: string[]
+          profile_id: string
+          section_order?: string[]
+          show_daily_amount?: boolean
+          show_main_number?: boolean
+          show_timeline?: boolean
+          updated_at?: string
+        }
+        Update: {
+          count_bills?: boolean
+          count_expected_income?: boolean
+          count_planned_moves?: boolean
+          created_at?: string
+          excluded_account_ids?: string[]
+          hidden_sections?: string[]
+          profile_id?: string
+          section_order?: string[]
+          show_daily_amount?: boolean
+          show_main_number?: boolean
+          show_timeline?: boolean
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "dashboard_home_configs_profile_id_fkey"
+            columns: ["profile_id"]
+            isOneToOne: true
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       dashboard_network_configs: {
         Row: {
           account_ids: string[]

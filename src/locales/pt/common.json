@@ -839,7 +839,10 @@
     "noSavingPots": "Ainda não há mealheiros.",
     "accounts": "Contas",
     "account": "Conta",
-    "viewAllAccounts": "Ver todas as contas"
+    "viewAllAccounts": "Ver todas as contas",
+    "home": {
+      "saveFailed": "Não foi possível guardar. A sua escolha anterior foi reposta."
+    }
   },
   "accounts": {
     "title": "Contas",

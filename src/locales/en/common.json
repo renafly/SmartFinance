@@ -839,7 +839,10 @@
     "noSavingPots": "No saving pots yet.",
     "accounts": "Accounts",
     "account": "Account",
-    "viewAllAccounts": "View all accounts"
+    "viewAllAccounts": "View all accounts",
+    "home": {
+      "saveFailed": "Could not save. Your previous choice is back."
+    }
   },
   "accounts": {
     "title": "Accounts",
