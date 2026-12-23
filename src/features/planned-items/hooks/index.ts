@@ -102,6 +102,17 @@ export function usePlannedItemsPreview(month?: string | null) {
   });
 }
 
+/** The month as planned, read only: unlike usePlannedItemsPreview it never writes occurrences. */
+export function useResolvedPlannedMonth(month: string) {
+  const { householdId, isLoading } = useAuth();
+
+  return useQuery({
+    queryKey: ["planned-items-resolved", householdId, month],
+    queryFn: () => plannedItemsConfirmService.resolveMonth(householdId!, month),
+    enabled: !!householdId && !isLoading,
+  });
+}
+
 function invalidatePlannedMonth(queryClient: ReturnType<typeof useQueryClient>) {
   // Every mutation below writes or deletes real `transactions` rows
   // (confirm generates them; revert/revertOccurrence delete them) and can

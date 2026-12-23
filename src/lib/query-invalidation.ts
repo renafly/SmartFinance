@@ -39,6 +39,9 @@ const HOUSEHOLD_QUERY_KEYS = [
   ["transaction-tag-ids"],
   ["transaction-reimbursements"],
   ["reimbursement-income-link"],
+  ["dashboard"],
+  ["transaction-movements-summary"],
+  ["transaction-allocations-bulk"],
 ] as const;
 
 export function invalidateHouseholdData(queryClient: QueryClient) {
