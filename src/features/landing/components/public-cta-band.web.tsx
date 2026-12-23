@@ -23,12 +23,21 @@ export function PublicCtaBand({
   const { colors } = useTheme();
   return (
     <View style={[styles.cta, { backgroundColor: colors.primary }]}>
-      <Text style={styles.ctaTitle}>{title}</Text>
-      <Text style={styles.ctaBody}>{description}</Text>
+      <Text style={[styles.ctaTitle, { color: colors.primaryForeground }]}>
+        {title}
+      </Text>
+      <Text style={[styles.ctaBody, { color: colors.primaryForeground }]}>
+        {description}
+      </Text>
       <View style={styles.ctaAction}>
         <Magnetic>
           <Link href="/login" asChild>
-            <Pressable style={styles.ctaButton}>
+            <Pressable
+              style={StyleSheet.flatten([
+                styles.ctaButton,
+                { backgroundColor: colors.primaryForeground },
+              ])}
+            >
               <Text style={{ color: colors.primary, fontWeight: "800" }}>
                 {action}
               </Text>
@@ -51,21 +60,19 @@ const styles = StyleSheet.create({
     alignItems: "center",
   },
   ctaTitle: {
-    color: "#fff",
     fontSize: 30,
     lineHeight: 38,
     fontWeight: "800",
     textAlign: "center",
   },
   ctaBody: {
-    color: "rgba(255,255,255,.82)",
+    opacity: 0.82,
     fontSize: 16,
     lineHeight: 24,
     textAlign: "center",
     marginTop: 9,
   },
   ctaButton: {
-    backgroundColor: "#fff",
     minHeight: 44,
     borderRadius: 12,
     paddingHorizontal: 18,
