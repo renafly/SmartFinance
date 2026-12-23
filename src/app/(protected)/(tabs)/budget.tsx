@@ -4,11 +4,11 @@ import { useDialog } from '@/providers/ModalProvider';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTranslation } from 'react-i18next';
 import { Ionicons } from '@expo/vector-icons';
-import Animated, { FadeInDown } from 'react-native-reanimated';
 
 import { router } from 'expo-router';
 import { getLocalCalendarDate } from '@/features/transactions/utils/transaction-create-form';
 import { Page, Card, Section, Button, formatCurrency } from '@/components/migrated-page';
+import { MonthSlide } from '@/components/month-slide';
 import { MonthSwitcher } from '@/components/month-switcher';
 import { useTheme } from '@/theme/ThemeProvider';
 import { useResponsiveMetrics } from '@/theme/responsive';
@@ -524,7 +524,7 @@ export default function BudgetScreen() {
       <View style={!responsive.isPhone ? { flexDirection: 'row', gap: spacing(3), alignItems: 'flex-start' } : { gap: spacing(3) }}>
         {/* ---- 1. Income (left) ---- */}
         <View style={!responsive.isPhone ? { flex: 1, minWidth: 0 } : undefined}>
-          <Animated.View entering={FadeInDown.delay(80).duration(420)}>
+          <MonthSlide month={normalizedMonth}>
             <Card>
               <Section title={t('budget.plan.incomeTitle')} subtitle={isMonthSaved ? t('budget.plan.savedSubtitle') : t('budget.plan.incomeSubtitle')}>
                 <View style={{ gap: spacing(2) } as any}>
@@ -560,12 +560,12 @@ export default function BudgetScreen() {
                 </View>
               </Section>
             </Card>
-          </Animated.View>
+          </MonthSlide>
         </View>
 
         {/* ---- 2. Expected movements (right) ---- */}
         <View style={!responsive.isPhone ? { flex: 1.2, minWidth: 0 } : undefined}>
-          <Animated.View entering={FadeInDown.delay(160).duration(420)}>
+          <MonthSlide month={normalizedMonth}>
             <Card>
               <Section title={t('budget.plan.movementsTitle')} subtitle={t('budget.plan.movementsSubtitle')}>
                 <View style={{ gap: spacing(2) } as any}>
@@ -642,7 +642,7 @@ export default function BudgetScreen() {
                 </View>
               </Section>
             </Card>
-          </Animated.View>
+          </MonthSlide>
         </View>
       </View>
 

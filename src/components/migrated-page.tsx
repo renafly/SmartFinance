@@ -14,6 +14,8 @@ import {
 import Animated, { useAnimatedStyle, withTiming } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { Chevron } from '@/components/chevron';
+import { Collapse } from '@/components/collapse';
 import { PressableScale } from '@/components/pressable-scale';
 import { usePreferencesStore } from '@/stores/preferencesStore';
 import { usePrivacyStore } from '@/stores/privacyStore';
@@ -288,12 +290,18 @@ export function Section({ title, subtitle, children, action, collapsible = false
             hitSlop={4}
             style={({ pressed }) => [styles.sectionToggle, { borderColor: colors.border }, pressed && styles.pressed]}
           >
-            <Ionicons name={isExpanded ? 'chevron-up' : 'chevron-down'} size={18} color={colors.textSecondary} />
+            <Chevron expanded={isExpanded} size={18} color={colors.textSecondary} />
           </Pressable>
         ) : null}
         {action ? <View>{action}</View> : null}
       </View>
-      {isExpanded ? children : null}
+      {collapsible ? (
+        <Collapse expanded={isExpanded} gap={responsive.cardGap} style={{ gap: responsive.cardGap }}>
+          {children}
+        </Collapse>
+      ) : (
+        children
+      )}
     </View>
   );
 }

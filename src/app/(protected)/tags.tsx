@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
 import { Text, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
-import Animated, { FadeInDown } from 'react-native-reanimated';
+import Animated, { FadeInDown, LinearTransition } from 'react-native-reanimated';
 
 import { Button, Card, Field, Page, Pill } from '@/components/migrated-page';
 import { EmptyState } from '@/components/data-surface';
@@ -35,6 +35,7 @@ import {
 } from '@/features/tags/types';
 import { useToast } from '@/providers/ToastProvider';
 import { usePrivacyStore } from '@/stores/privacyStore';
+import { motion } from '@/theme/motion';
 import { useResponsiveMetrics } from '@/theme/responsive';
 import { spacing } from '@/theme/spacing';
 import { typography } from '@/theme/typography';
@@ -277,8 +278,9 @@ export default function TagsScreen() {
             {responsive.isPhone ? chart : null}
             <View style={{ flexGrow: 3, flexShrink: 1, flexBasis: responsive.isPhone ? '100%' : 420, minWidth: 0, gap: spacing(3) } as any}>
               {visibleSummaries.map((tag) => (
+                // Rows slide to their new place when the order changes; not while one is open, whose height changes too.
+                <Animated.View key={tag.id} layout={expandedIds.size ? undefined : LinearTransition.duration(motion.move.duration)}>
                 <TagSummaryCard
-                  key={tag.id}
                   tag={tag}
                   range={range}
                   expanded={expandedIds.has(tag.id)}
@@ -290,6 +292,7 @@ export default function TagsScreen() {
                   }}
                   onDelete={() => setTagToDelete(tag)}
                 />
+                </Animated.View>
               ))}
             </View>
             {responsive.isPhone ? null : chart}

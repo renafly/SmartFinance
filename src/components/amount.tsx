@@ -1,5 +1,6 @@
-import { StyleSheet, Text, type StyleProp, type TextStyle } from 'react-native';
+import { Platform, StyleSheet, Text, type StyleProp, type TextStyle } from 'react-native';
 
+import { CountUp } from '@/components/count-up';
 import { formatCurrency } from '@/components/migrated-page';
 import { displayCurrency } from '@/shared/lib/mask-currency';
 import { usePrivacyStore } from '@/stores/privacyStore';
@@ -10,6 +11,7 @@ export type AmountTone = 'income' | 'expense' | 'transfer' | 'invested' | 'saved
 export type AmountSize = 'hero' | 'title' | 'row' | 'meta';
 
 type AmountProps = {
+  /** null or undefined means not loaded yet; it shows as zero. */
   value: number | string | null | undefined;
   /** Money type: picks the colour, and the ＋/− sign for income and expense. */
   tone?: AmountTone;
@@ -35,7 +37,9 @@ export function Amount({ value, tone = 'neutral', size = 'row', style }: AmountP
 
   const num = Number(value ?? 0);
   const signed = tone === 'income' || tone === 'expense';
-  const formatted = formatCurrency(signed ? Math.abs(num) : num);
+  const format = (amount: number) => formatCurrency(signed ? Math.abs(amount) : amount);
+  // Only the big totals count to a new value, and never while hidden: the digits would give it away.
+  const counts = (size === 'hero' || size === 'title') && !hideValues;
   const sign = tone === 'income' ? '+' : tone === 'expense' ? '−' : '';
   const color = {
     income: colors.financialPositive,
@@ -47,9 +51,13 @@ export function Amount({ value, tone = 'neutral', size = 'row', style }: AmountP
   }[tone];
 
   return (
-    <Text style={[styles.base, SIZES[size], { color }, style]}>
+    <Text
+      // Native screen readers get the final value even mid-count; on web a plain text element can't carry a label.
+      accessibilityLabel={counts && Platform.OS !== 'web' ? `${sign}${format(num)}` : undefined}
+      style={[styles.base, SIZES[size], { color }, style]}
+    >
       {sign}
-      {displayCurrency(formatted, hideValues)}
+      {counts ? <CountUp value={value == null ? null : num} format={format} /> : displayCurrency(format(num), hideValues)}
     </Text>
   );
 }
