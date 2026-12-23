@@ -78,7 +78,7 @@ export function LanguageMenu() {
           pressed && styles.pressed,
         ]}
       >
-        <Text style={styles.flag}>{active.flag}</Text>
+        <Text style={[styles.flag, { color: colors.text }]}>{active.flag}</Text>
         <Text style={[styles.code, { color: colors.primary }]}>
           {active.code}
         </Text>
@@ -117,7 +117,7 @@ export function LanguageMenu() {
                 pressed && styles.pressed,
               ]}
             >
-              <Text style={styles.flag}>{option.flag}</Text>
+              <Text style={[styles.flag, { color: colors.text }]}>{option.flag}</Text>
               <Text style={[styles.optionText, { color: colors.text }]}>
                 {option.label}
               </Text>
