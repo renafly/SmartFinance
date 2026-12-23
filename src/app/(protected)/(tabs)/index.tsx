@@ -1,47 +1,42 @@
-import { useMemo, useState } from 'react';
+import { useState } from 'react';
 import { useQueryClient, type UseQueryResult } from '@tanstack/react-query';
 import { router } from 'expo-router';
 import { Platform, Pressable, RefreshControl, StyleSheet, Text, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
-import { Ionicons } from '@expo/vector-icons';
 
 import { Amount } from '@/components/amount';
-import { Card, Page, Section, formatCurrency, formatDate, Button } from '@/components/migrated-page';
-import { Badge, EmptyState, MetricCard } from '@/components/data-surface';
+import { Card, Page, Section, formatDate, Button } from '@/components/migrated-page';
+import { EmptyState } from '@/components/data-surface';
 import { SelectionOptionRow, SelectionShell, SelectionTrigger } from '@/components/selection-shell';
 import { SkeletonRows } from '@/components/skeleton';
+import { useAccountsWithBalances } from '@/features/accounts/hooks';
 import { AuthLoadingTransition } from '@/features/auth/components/auth-loading-transition';
-import { AllocationDonut } from '@/features/dashboard/components/allocation-donut';
-import { AllocationLegend } from '@/features/dashboard/components/allocation-legend';
+import { BudgetsCard } from '@/features/dashboard/components/budgets-card';
 import { CustomizeHomePanel } from '@/features/dashboard/components/customize-home-panel';
+import { NeedsCard } from '@/features/dashboard/components/needs-card';
+import { NetWorthCard } from '@/features/dashboard/components/net-worth-card';
 import { SpendingCard } from '@/features/dashboard/components/spending-card';
+import { TransfersCard } from '@/features/dashboard/components/transfers-card';
 import type { HomeSection } from '@/features/dashboard/home-config';
-import { useDashboardData } from '@/features/dashboard/hooks/useDashboardData';
 import { useDashboardHomeConfig } from '@/features/dashboard/hooks/useDashboardHomeConfig';
+import { useHomeBudgets } from '@/features/dashboard/hooks/useHomeBudgets';
+import { useHomeNeeds } from '@/features/dashboard/hooks/useHomeNeeds';
 import { useHomeSpending } from '@/features/dashboard/hooks/useHomeSpending';
-import type { AllocationSegment } from '@/features/dashboard/types';
+import { useHomeTransfers } from '@/features/dashboard/hooks/useHomeTransfers';
+import { useNetWorth } from '@/features/dashboard/hooks/useNetWorth';
 import { HouseholdSetupCard } from '@/features/households/components/household-setup-card';
 import { useDefaultHousehold, useMyHouseholds } from '@/features/households/hooks';
-import { usePendingCaptures } from '@/features/notification-capture/hooks/useNotificationInbox';
 import { FirstRunCard } from '@/features/onboarding/first-run-card';
 import { useTransactionMovementsInfinite } from '@/features/transactions/hooks/useTransactions';
 import { resolveMovementKind } from '@/features/transactions/utils/transaction-amount';
 import { getLocalCalendarDate } from '@/features/transactions/utils/transaction-create-form';
 import { useAuth } from '@/providers/AuthProvider';
-import { displayCurrency } from '@/shared/lib/mask-currency';
-import { usePrivacyStore } from '@/stores/privacyStore';
 import { useTheme } from '@/theme/ThemeProvider';
-import { textStyles, typography } from '@/theme/typography';
 import { spacing } from '@/theme/spacing';
 import { useResponsiveMetrics } from '@/theme/responsive';
-import { radius } from '@/theme/radius';
 
 /** The sections that exist so far; the settings know more. */
-const AVAILABLE = ['spend', 'wealth', 'needs', 'latest'] as const satisfies readonly HomeSection[];
-
-function formatSignedCurrency(value: number) {
-  return `${value > 0 ? '+' : ''}${formatCurrency(value)}`;
-}
+const AVAILABLE = ['spend', 'wealth', 'needs', 'budgets', 'transfers', 'latest'] as const satisfies readonly HomeSection[];
 
 type QueryState = Pick<UseQueryResult, 'isPending' | 'isLoadingError' | 'isPlaceholderData' | 'dataUpdatedAt'>;
 
@@ -64,8 +59,12 @@ export default function DashboardScreen() {
   const { config } = settings;
   // Also loaded while the spending section is hidden: Customize lists its accounts.
   const spending = useHomeSpending(config);
-  const dashboard = useDashboardData();
-  const hasNoAccounts = dashboard.accountsQuery.data?.length === 0;
+  // shortcut: these load while their section is hidden too, mostly sharing requests; give the hooks an `enabled` if that gets slow.
+  const netWorth = useNetWorth();
+  const budgets = useHomeBudgets();
+  const transfers = useHomeTransfers();
+  const needs = useHomeNeeds(spending.data, budgets);
+  const hasNoAccounts = useAccountsWithBalances().data?.length === 0;
   // The spending card draws nothing with all its parts off, and has nothing to count without accounts.
   const spendingIsEmpty = hasNoAccounts || (!config.showMainNumber && !config.showDailyAmount && !config.showTimeline);
   const visible = config.sectionOrder.filter(
@@ -75,7 +74,6 @@ export default function DashboardScreen() {
       !(section === 'spend' && spendingIsEmpty),
   );
   const latestQuery = useTransactionMovementsInfinite({}, 5, { enabled: visible.includes('latest') });
-  const capturesQuery = usePendingCaptures(visible.includes('needs') ? (householdId ?? '') : '', profile?.id ?? '');
 
   const householdsQuery = useMyHouseholds();
   const setDefaultHousehold = useDefaultHousehold();
@@ -119,16 +117,10 @@ export default function DashboardScreen() {
 
   const states = {
     spend: spending, // the card draws its own loading and error states
-    wealth: sectionState([
-      dashboard.accountsQuery,
-      dashboard.savingPotAssignmentsQuery,
-      dashboard.monthlyTransactionsQuery,
-      // not requested when nothing is split
-      ...(dashboard.monthlyAllocationsQuery.isEnabled ? [dashboard.monthlyAllocationsQuery] : []),
-      dashboard.savingPotsQuery,
-      dashboard.savingPotBalancesQuery,
-    ]),
-    needs: sectionState([capturesQuery]),
+    wealth: sectionState(netWorth.queries),
+    needs: sectionState(needs.queries),
+    budgets: sectionState(budgets.queries),
+    transfers: sectionState(transfers.queries),
     latest: sectionState([latestQuery]),
   };
 
@@ -145,6 +137,23 @@ export default function DashboardScreen() {
         minute: '2-digit',
       }),
     });
+
+  // Net worth and Needs you share a row on wide screens, when they follow each other in the chosen order.
+  const drawSections = () => {
+    const pair = visible.findIndex((section, index) => index > 0 && [visible[index - 1], section].sort().join() === 'needs,wealth');
+    if (!responsive.isDesktop || pair < 0) return visible.map(drawSection);
+    return [
+      ...visible.slice(0, pair - 1).map(drawSection),
+      <View key="pair" style={styles.pair}>
+        {visible.slice(pair - 1, pair + 1).map((section) => (
+          <View key={section} style={styles.half}>
+            {drawSection(section)}
+          </View>
+        ))}
+      </View>,
+      ...visible.slice(pair + 1).map(drawSection),
+    ];
+  };
 
   const drawSection = (section: (typeof AVAILABLE)[number]) => {
     if (section === 'spend') {
@@ -173,12 +182,14 @@ export default function DashboardScreen() {
         />
       );
     }
-    if (states[section].isPending) {
-      const [count, rowHeight] = { wealth: [2, 160], needs: [1, 52], latest: [5, 56] }[section];
+    if (section === 'wealth' && netWorth.data) return <NetWorthCard key={section} data={netWorth.data} />;
+    if (section === 'needs' && needs.data) return <NeedsCard key={section} needs={needs.data} />;
+    if (section === 'budgets' && budgets.data) return <BudgetsCard key={section} budgets={budgets.data} />;
+    if (section === 'transfers' && transfers.data) return <TransfersCard key={section} data={transfers.data} />;
+    if (section !== 'latest' || states.latest.isPending) {
+      const [count, rowHeight] = { wealth: [2, 160], needs: [5, 56], budgets: [1, 220], transfers: [2, 160], latest: [5, 56] }[section];
       return <SkeletonRows key={section} count={count} rowHeight={rowHeight} />;
     }
-    if (section === 'wealth') return <WealthSection key={section} dashboard={dashboard} />;
-    if (section === 'needs') return <NeedsSection key={section} count={capturesQuery.data?.length ?? 0} />;
     return <LatestSection key={section} movements={latestQuery.data?.pages[0] ?? []} />;
   };
 
@@ -231,7 +242,7 @@ export default function DashboardScreen() {
     >
       {hasNoAccounts ? <FirstRunCard /> : null}
 
-      {visible.map(drawSection)}
+      {drawSections()}
 
       <CustomizeHomePanel
         visible={customizeOpen}
@@ -269,154 +280,6 @@ export default function DashboardScreen() {
         </View>
       </SelectionShell>
     </Page>
-  );
-}
-
-function WealthSection({ dashboard }: { dashboard: ReturnType<typeof useDashboardData> }) {
-  const { t } = useTranslation('common');
-  const { colors } = useTheme();
-  const responsive = useResponsiveMetrics();
-  const hideValues = usePrivacyStore((state) => state.hideValues);
-  const {
-    investmentAccounts,
-    investmentMonthlyChange,
-    investmentTotal,
-    savingPots,
-    savingPotsTotal,
-    savingsAccountTotal,
-    savingsAccounts,
-    savingsMonthlyChange,
-  } = dashboard;
-
-  const netWorthTotal = investmentTotal + savingsAccountTotal;
-  // Month-to-date movement of the same accounts that make up net worth.
-  const netWorthMonthlyChange = investmentMonthlyChange + savingsMonthlyChange;
-  // With values hidden, don't leak the direction through color or icon either.
-  const netWorthDeltaColor = hideValues
-    ? colors.textSecondary
-    : netWorthMonthlyChange < 0
-      ? colors.financialNegative
-      : colors.financialPositive;
-
-  const allocationSegments = useMemo<AllocationSegment[]>(
-    () => [
-      {
-        key: 'invested',
-        label: t('dashboard.invested'),
-        value: investmentTotal,
-        color: colors.financialInvested,
-        icon: 'trending-up-outline',
-      },
-      {
-        key: 'savings',
-        label: t('dashboard.savingsAccounts'),
-        value: savingsAccountTotal,
-        color: colors.financialGoal,
-        icon: 'file-tray-full-outline',
-      },
-    ],
-    [colors.financialInvested, colors.financialGoal, investmentTotal, savingsAccountTotal, t],
-  );
-
-  const totalInvestmentAccounts = investmentAccounts.length;
-  const totalSavingsAccounts = savingsAccounts.length;
-  const totalPots = savingPots.length;
-
-  return (
-    <>
-      <View style={[styles.heroCard, { backgroundColor: colors.surface, borderColor: colors.border, flexDirection: responsive.isPhone ? 'column' : 'row', padding: responsive.isPhone ? spacing(4) : spacing(5) }]}>
-        <View style={styles.heroCopy}>
-          <Badge label={t('dashboard.netWorthScope')} tone="primary" />
-          <Text
-            style={[
-              styles.heroLabel,
-              {
-                color: colors.textSecondary,
-                fontSize: responsive.isPhone ? typography.fontSize[12] : typography.fontSize[13],
-              },
-            ]}
-          >
-            {t('dashboard.netWorthTotal')}
-          </Text>
-          <Amount
-            value={netWorthTotal}
-            size="hero"
-            style={
-              responsive.isPhone && {
-                fontSize: textStyles.displayCompact.fontSize,
-                lineHeight: textStyles.displayCompact.lineHeight,
-              }
-            }
-          />
-          <View style={styles.heroDelta}>
-            <Ionicons
-              name={hideValues ? 'pulse-outline' : netWorthMonthlyChange < 0 ? 'trending-down-outline' : 'trending-up-outline'}
-              size={16}
-              color={netWorthDeltaColor}
-            />
-            <Text
-              style={[
-                styles.heroDeltaText,
-                { color: netWorthDeltaColor },
-              ]}
-            >
-              {t('dashboard.netWorthThisMonth', {
-                value: displayCurrency(formatSignedCurrency(netWorthMonthlyChange), hideValues),
-              })}
-            </Text>
-          </View>
-          <Text style={[styles.heroSubtitle, { color: colors.textSecondary }]}>
-            {t('dashboard.allocationSubtitle')}
-          </Text>
-          <View style={[styles.heroActions, responsive.isPhone && styles.heroActionsPhone]}>
-            <Button icon="wallet-outline" label={t('dashboard.viewAllAccounts')} onPress={() => router.push('/accounts' as any)} variant="secondary" />
-            <Button icon="flag-outline" label={t('dashboard.savingPotsTitle')} onPress={() => router.push('/savings' as any)} variant="ghost" />
-          </View>
-        </View>
-        <View style={[styles.allocationPanel, { flexDirection: responsive.isPhone ? 'column' : 'row' }]}>
-          <AllocationDonut segments={allocationSegments} total={netWorthTotal} />
-          <AllocationLegend segments={allocationSegments} total={netWorthTotal} />
-        </View>
-      </View>
-
-      <View style={[styles.metricGrid, responsive.isPhone && styles.metricGridPhone]}>
-        <MetricCard label={t('dashboard.savingsAccounts')} value={displayCurrency(formatCurrency(savingsAccountTotal), hideValues)} icon="wallet-outline" hint={`${totalSavingsAccounts} ${t('dashboard.account').toLowerCase()}`} onPress={() => router.push('/accounts')} />
-        <MetricCard label={t('dashboard.invested')} value={displayCurrency(formatCurrency(investmentTotal), hideValues)} icon="trending-up-outline" hint={`${totalInvestmentAccounts} ${t('dashboard.account').toLowerCase()}`} onPress={() => router.push('/accounts')} />
-        <MetricCard label={t('dashboard.pots')} value={displayCurrency(formatCurrency(savingPotsTotal), hideValues)} icon="flag-outline" hint={`${totalPots} ${t('dashboard.savingPotsTitle').toLowerCase()}`} onPress={() => router.push('/savings')} />
-        <MetricCard
-          label={t('dashboard.investedThisMonth')}
-          value={displayCurrency(formatSignedCurrency(investmentMonthlyChange), hideValues)}
-          icon="trending-up-outline"
-          hint={`${totalInvestmentAccounts} ${t('dashboard.account').toLowerCase()}`}
-          onPress={() => router.push('/accounts')}
-        />
-        <MetricCard
-          label={t('dashboard.addedToSavingsThisMonth')}
-          value={displayCurrency(formatSignedCurrency(savingsMonthlyChange), hideValues)}
-          icon="add-circle-outline"
-          hint={`${totalSavingsAccounts} ${t('dashboard.account').toLowerCase()}`}
-          onPress={() => router.push('/accounts')}
-        />
-      </View>
-    </>
-  );
-}
-
-function NeedsSection({ count }: { count: number }) {
-  const { t } = useTranslation('common');
-  const { colors } = useTheme();
-  if (count === 0) return null;
-
-  return (
-    <Pressable
-      accessibilityRole="link"
-      onPress={() => router.push('/(protected)/notification-inbox')}
-      style={({ pressed }) => [styles.reviewBanner, { backgroundColor: colors.warningSoft }, pressed && { opacity: 0.85 }]}
-    >
-      <Ionicons name="notifications-outline" size={18} color={colors.warning} />
-      <Text style={[styles.reviewBannerText, { color: colors.warning }]}>{t('transactions.toReview', { count })}</Text>
-      <Ionicons name="chevron-forward" size={16} color={colors.warning} />
-    </Pressable>
   );
 }
 
@@ -459,71 +322,10 @@ const styles = StyleSheet.create({
   // react-native-web never shrinks a View by itself, so without this the buttons run off the page instead of wrapping
   actions: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'flex-end', gap: spacing(2), flexShrink: 1 },
   fullWidth: { width: '100%' },
-  reviewBanner: { flexDirection: 'row', alignItems: 'center', gap: spacing(3), minHeight: 52, paddingHorizontal: spacing(4), borderRadius: 16 },
-  reviewBannerText: { flex: 1, fontSize: 14, fontWeight: '600' },
+  pair: { flexDirection: 'row', gap: spacing(4) },
+  half: { flex: 1, minWidth: 0 },
   latestDate: { fontSize: 13 },
   latestRow: { flexDirection: 'row', alignItems: 'center', gap: spacing(3), minHeight: 56, borderBottomWidth: StyleSheet.hairlineWidth },
   latestCopy: { flex: 1, minWidth: 0, gap: 2 },
   latestTitle: { fontSize: 15, fontWeight: '500' },
-  heroCard: {
-    width: '100%',
-    alignSelf: 'stretch',
-    borderWidth: 1,
-    borderRadius: radius.xl,
-    gap: spacing(5),
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-  },
-  heroCopy: {
-    flex: 1,
-    minWidth: 0,
-    gap: spacing(2),
-    alignItems: 'flex-start',
-  },
-  heroLabel: {
-    fontWeight: typography.fontWeight.medium as any,
-  },
-  heroDelta: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing(1.5),
-  },
-  heroDeltaText: {
-    ...textStyles.label,
-    fontWeight: typography.fontWeight.semibold as any,
-    ...textStyles.tabular,
-  },
-  heroSubtitle: {
-    fontSize: typography.fontSize[14],
-    lineHeight: typography.lineHeight[20],
-  },
-  heroActions: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: spacing(2),
-    marginTop: spacing(1),
-  },
-  heroActionsPhone: {
-    width: '100%',
-  },
-  allocationPanel: {
-    flex: 1,
-    alignItems: 'center',
-    justifyContent: 'flex-end',
-    gap: spacing(4),
-    minWidth: 0,
-  },
-  metricGrid: {
-    width: '100%',
-    alignSelf: 'stretch',
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: spacing(3),
-  },
-  metricGridPhone: {
-    flexDirection: 'column',
-    flexWrap: 'nowrap',
-    gap: spacing(2),
-  },
 });

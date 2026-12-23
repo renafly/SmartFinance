@@ -4,7 +4,7 @@ import { PanResponder, Pressable, StyleSheet, View, type ViewProps, type ViewSty
 
 import { darkColors } from '@/theme/colors';
 
-const HEIGHT = 210;
+const HEIGHT = 120;
 /** So a day without money still shows where it is. */
 const MIN_BAR = 4;
 
@@ -111,7 +111,7 @@ const styles = StyleSheet.create({
   chart: { height: HEIGHT, borderRadius: 8, outlineColor: darkColors.background, outlineOffset: 4 },
   bars: { flex: 1, flexDirection: 'row', gap: 3, pointerEvents: 'none' },
   column: { flex: 1 },
-  bar: { position: 'absolute', left: 0, right: 0, borderRadius: 6 },
+  bar: { position: 'absolute', left: 0, right: 0, borderRadius: 4 },
   past: { backgroundColor: darkColors.background },
   expected: { backgroundColor: darkColors.background, opacity: 0.3 },
   unusual: { backgroundColor: darkColors.financialAttention },

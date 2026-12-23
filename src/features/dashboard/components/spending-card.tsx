@@ -1,13 +1,12 @@
+import { Ionicons } from '@expo/vector-icons';
 import { useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Platform, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { CountUp } from '@/components/count-up';
-import { formatCurrency } from '@/components/migrated-page';
 import { SkeletonRows } from '@/components/skeleton';
+import { fromCents, toCents } from '@/features/transactions/utils/transaction-allocations';
 import { parseLocalCalendarDate } from '@/features/transactions/utils/transaction-create-form';
-import { displayCurrency } from '@/shared/lib/mask-currency';
-import { usePrivacyStore } from '@/stores/privacyStore';
 import { darkColors } from '@/theme/colors';
 import { useResponsiveMetrics } from '@/theme/responsive';
 import { typography } from '@/theme/typography';
@@ -15,11 +14,12 @@ import { typography } from '@/theme/typography';
 import type { HomeConfig } from '../home-config';
 import type { HomeSpending } from '../spending';
 import { DailyBars, type Bar } from './daily-bars';
+import { pressedState, TOUCH, useHomeMoney } from './home-block';
 
 // The card looks the same in both themes, so it reads the dark palette directly.
 const { financialNeutral: block, background: ink, foreground: onInk, financialAttention: attention } = darkColors;
 
-const PADDING = 24;
+const PADDING = 20;
 const CENTS_SCALE = 0.42;
 
 type SpendingCardProps = {
@@ -55,7 +55,7 @@ function Message({ text, action, onPress }: { text: string; action: string; onPr
     <View style={styles.card}>
       <Text style={styles.message}>{text}</Text>
       <View style={styles.row}>
-        <Pressable accessibilityRole="button" onPress={onPress} style={[styles.choice, { backgroundColor: ink }]}>
+        <Pressable accessibilityRole="button" onPress={onPress} hitSlop={TOUCH} style={[styles.choice, { backgroundColor: ink }]}>
           <Text style={[styles.choiceText, { color: onInk }]}>{action}</Text>
         </Pressable>
       </View>
@@ -73,11 +73,12 @@ function Content({
   onOpenTransactions: () => void;
 }) {
   const { t, i18n } = useTranslation('common');
-  const hideValues = usePrivacyStore((s) => s.hideValues);
+  const { hideValues, money } = useHomeMoney();
   const [chosenMetric, setMetric] = useState<'free' | 'left' | 'spent' | 'average'>('free');
   const [span, setSpan] = useState<'month' | 'week'>('month');
   const [chart, setChart] = useState<'spending' | 'balance'>('spending');
   const [chosenDate, setDate] = useState<string | null>(null);
+  const [showsItems, setShowsItems] = useState(false);
 
   // The facts are left out while hidden, so nothing remains to show.
   if (hideValues && !config.showMainNumber && !config.showTimeline) return null;
@@ -93,8 +94,6 @@ function Content({
     average,
   }[metric];
 
-  // While hidden, a minus would still say which way the money goes.
-  const money = (value: number) => displayCurrency(formatCurrency(hideValues ? Math.abs(value) : value), hideValues);
   const formatDay = (date: Date, month: 'long' | 'short') =>
     date.toLocaleDateString(i18n.language?.startsWith('pt') ? 'pt-PT' : 'en-GB', { day: 'numeric', month });
   const dayOf = (date: string, month: 'long' | 'short') => formatDay(parseLocalCalendarDate(date)!, month);
@@ -240,7 +239,22 @@ function Content({
             <Text style={styles.readDay}>{t('dashboard.home.nothingUpcoming')}</Text>
           ) : (
             <View style={styles.items}>
-              {free.items.map((item) => {
+              <Pressable
+                accessibilityRole="button"
+                aria-expanded={showsItems}
+                onPress={() => setShowsItems(!showsItems)}
+                hitSlop={TOUCH}
+                style={[styles.choice, { backgroundColor: 'rgba(255, 255, 255, 0.28)' }]}
+              >
+                <Text style={[styles.choiceText, styles.itemTitle]}>
+                  {t('dashboard.home.stillDue', {
+                    count: free.items.length,
+                    amount: money(fromCents(free.items.reduce((sum, item) => sum + toCents(item.amount), 0))),
+                  })}
+                </Text>
+                <Ionicons name={showsItems ? 'chevron-up' : 'chevron-down'} size={16} color={ink} />
+              </Pressable>
+              {(showsItems ? free.items : []).map((item) => {
                 const isShown = chart === 'balance' && points[selected].key === item.date;
                 const text = [styles.choiceText, { color: isShown ? ink : onInk }];
                 return (
@@ -252,6 +266,7 @@ function Content({
                       setChart('balance');
                       setDate(item.date);
                     }}
+                    hitSlop={TOUCH}
                     style={[styles.choice, { backgroundColor: isShown ? '#FFFFFF' : ink }]}
                   >
                     <Text style={[text, styles.itemFixed]}>
@@ -285,7 +300,7 @@ function BigNumber({ value, format, counts }: { value: number; format: (value: n
   const [whole, cents] = split(value);
   // A digit is about 0.56 of the font size wide. adjustsFontSizeToFit does nothing on web, so long amounts shrink here.
   const fitting = width / ((whole.length + cents.length * CENTS_SCALE) * 0.56);
-  const size = Math.floor(Math.min(190, Math.max(62, width * 0.15), fitting));
+  const size = Math.floor(Math.min(84, Math.max(52, width * 0.1), fitting));
   const part = (index: 0 | 1) =>
     counts ? <CountUp value={value} format={(amount) => split(amount)[index]} /> : [whole, cents][index];
 
@@ -309,6 +324,7 @@ function Choice({ selected, onPress, children }: { selected: boolean; onPress: (
       accessibilityRole="button"
       {...pressedState(selected)}
       onPress={onPress}
+      hitSlop={TOUCH}
       style={[styles.choice, { backgroundColor: selected ? ink : 'rgba(255, 255, 255, 0.28)' }]}
     >
       <Text style={[styles.choiceText, { color: selected ? onInk : ink }]}>{children}</Text>
@@ -316,13 +332,10 @@ function Choice({ selected, onPress, children }: { selected: boolean; onPress: (
   );
 }
 
-/** A web button says it is on with aria-pressed, which native doesn't know. */
-const pressedState = (on: boolean) => (Platform.OS === 'web' ? { 'aria-pressed': on } : { accessibilityState: { selected: on } });
-
 const semibold = { fontFamily: typography.fontFamily.semibold, color: ink } as const;
 
 const styles = StyleSheet.create({
-  card: { backgroundColor: block, borderRadius: 32, padding: PADDING, gap: 18 },
+  card: { backgroundColor: block, borderRadius: 24, padding: PADDING, gap: 12 },
   message: { ...semibold, fontSize: 18, lineHeight: 24 },
   spread: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: 10 },
   // react-native-web never shrinks a View by itself, so without this the buttons run past the card instead of wrapping
@@ -330,30 +343,30 @@ const styles = StyleSheet.create({
   items: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   numberButton: { minHeight: 44 },
   number: { ...semibold, fontVariant: ['tabular-nums'] },
-  facts: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-  fact: { ...semibold, fontSize: 15, lineHeight: 21, paddingVertical: 9, paddingHorizontal: 4 },
+  facts: { flexDirection: 'row', flexWrap: 'wrap', columnGap: 8, rowGap: 0 },
+  fact: { ...semibold, fontSize: 14, lineHeight: 20, paddingVertical: 6, paddingHorizontal: 4 },
   pill: {
     ...semibold,
-    fontSize: 15,
-    lineHeight: 21,
-    paddingVertical: 9,
-    paddingHorizontal: 16,
-    borderRadius: 20,
+    fontSize: 14,
+    lineHeight: 20,
+    paddingVertical: 6,
+    paddingHorizontal: 14,
+    borderRadius: 16,
     overflow: 'hidden',
   },
   dark: { backgroundColor: ink, color: onInk },
   attention: { backgroundColor: attention },
   readout: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'baseline', columnGap: 6, flexShrink: 1 },
-  readAmount: { ...semibold, fontSize: 22, lineHeight: 30, letterSpacing: -0.44, fontVariant: ['tabular-nums'] },
-  readDay: { fontFamily: typography.fontFamily.medium, fontSize: 15, lineHeight: 21, color: ink },
-  axis: { flexDirection: 'row', justifyContent: 'space-between', marginTop: 8 },
-  axisText: { ...semibold, fontSize: 14, lineHeight: 20 },
+  readAmount: { ...semibold, fontSize: 18, lineHeight: 26, letterSpacing: -0.36, fontVariant: ['tabular-nums'] },
+  readDay: { fontFamily: typography.fontFamily.medium, fontSize: 14, lineHeight: 20, color: ink },
+  axis: { flexDirection: 'row', justifyContent: 'space-between', marginTop: 6 },
+  axisText: { ...semibold, fontSize: 12, lineHeight: 16 },
   choice: {
     maxWidth: '100%',
-    minHeight: 44,
+    minHeight: 36,
     paddingVertical: 4,
-    paddingHorizontal: 16,
-    borderRadius: 22,
+    paddingHorizontal: 14,
+    borderRadius: 18,
     flexDirection: 'row',
     alignItems: 'center',
     gap: 10,

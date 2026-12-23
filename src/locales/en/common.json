@@ -792,10 +792,6 @@
     "subtitle": "Welcome back{{name}}. Here's where your household stands.",
     "household": "Household",
     "selectHousehold": "Choose household",
-    "netWorthTotal": "Total wealth",
-    "netWorthThisMonth": "{{value}} this month",
-    "netWorthScope": "Investments + savings accounts",
-    "allocationSubtitle": "Saving pots are goals backed by those accounts, so they're shown separately rather than added on top.",
     "networkTitle": "Accounts network",
     "networkSubtitle": "Every account, orbiting your household total.",
     "networkEmptyTitle": "Nothing to show yet",
@@ -819,12 +815,8 @@
     },
     "hideValues": "Hide values",
     "showValues": "Show values",
-    "invested": "Invested",
-    "savingsAccounts": "Savings accounts",
     "pots": "Pots",
     "total": "Total",
-    "investedThisMonth": "Invested this month",
-    "addedToSavingsThisMonth": "Added to savings this month",
     "investmentAccountsTitle": "Investment accounts",
     "investmentAccountsSubtitle": "{{count}} investment account(s) in the household.",
     "savingsAccountsTitle": "Savings accounts",
@@ -837,9 +829,97 @@
     "noSavingsAccounts": "No savings accounts yet.",
     "noSavingPots": "No saving pots yet.",
     "accounts": "Accounts",
-    "account": "Account",
-    "viewAllAccounts": "View all accounts",
     "home": {
+            "net": {
+        "title": "Net worth",
+        "seeBreakdown": "See breakdown",
+        "everyone": "Everyone",
+        "you": "You",
+        "shared": "Shared",
+        "up": "Up {{amount}} in {{month}}",
+        "down": "Down {{amount}} in {{month}}",
+        "flat": "No change in {{month}}",
+        "added": "{{amount}} added",
+        "takenOut": "{{amount}} taken out",
+        "returns": "{{amount}} returns",
+        "losses": "{{amount}} lost in value",
+        "invested": "Invested",
+        "goals": "Goals",
+        "savings": "Savings",
+        "cash": "Bank and cash",
+        "cards": "Owed on cards"
+      },
+      "needs": {
+        "title": "Needs you",
+        "seeAll": "See all {{count}}",
+        "seeLess": "Show fewer",
+        "none": "Nothing needs you right now.",
+        "duplicate": {
+          "title": "Possible duplicate: {{title}}",
+          "detail": "{{amount}} twice, last on {{date}}",
+          "action": "Review"
+        },
+        "overBudget": {
+          "title": "{{name}} is over its limit",
+          "detail": "{{amount}} over {{limit}}",
+          "detailHidden": "Limit passed",
+          "action": "Adjust"
+        },
+        "confirm": {
+          "title_one": "{{count}} payment to confirm",
+          "title_other": "{{count}} payments to confirm",
+          "detail": "From your bank notifications",
+          "action": "Confirm"
+        },
+        "category": {
+          "title_one": "{{count}} transaction without a category",
+          "title_other": "{{count}} transactions without a category",
+          "detail": "This month and last month",
+          "action": "Sort"
+        },
+        "link": {
+          "title_one": "{{count}} transfer to link",
+          "title_other": "{{count}} transfers to link",
+          "detail": "May pay back an expense",
+          "action": "Link"
+        },
+        "spare": {
+          "title": "{{amount}} could go to savings",
+          "detail": "Left after this month's bills and budgets",
+          "action": "Plan"
+        }
+      },
+      "budgets": {
+        "title": "Budgets",
+        "seeAll": "See all budgets",
+        "none": "No budgets yet. Set a limit to see it here.",
+        "set": "Set a limit",
+        "leftOf": "left of {{limit}}",
+        "overBy": "over {{limit}}",
+        "onCourse": "On course for {{amount}}",
+        "lastMonth": "Last month {{amount}}",
+        "adjust": "Adjust",
+        "adjustNamed": "Adjust {{name}}",
+        "spentPercent": "{{percent}}% used"
+      },
+      "transfers": {
+        "title": "Transfers",
+        "seeAll": "See all transfers",
+        "moved": "moved between your own accounts in {{month}}. Never counted as income or spending.",
+        "none": "No transfers yet.",
+        "payingBack": "Paying back {{title}}",
+        "paidOf": "{{paid}} of {{total}} paid back",
+        "from": "From",
+        "through": "Through",
+        "to": "To",
+        "soFar_one": "{{count}} transfer so far, {{amount}} still to come",
+        "soFar_other": "{{count}} transfers so far, {{amount}} still to come",
+        "mayPayBack": "{{amount}} may pay back {{title}}",
+        "arrived": "Arrived in {{account}} on {{date}}",
+        "link": "Link",
+        "between": "{{from}} to {{to}}",
+        "otherAccount": "another account"
+      },
       "saveFailed": "Could not save. Your previous choice is back.",
       "settingsUnavailable": "Your settings could not be loaded, so they can't be changed right now.",
       "customize": {
@@ -859,7 +939,7 @@
         "countExpectedIncome": "Expected income",
         "section": {
           "spend": "Spending",
-          "wealth": "Total wealth",
+          "wealth": "Net worth",
           "needs": "Needs you",
           "budgets": "Budgets",
           "transfers": "Transfers",
@@ -888,6 +968,8 @@
       "unusual": "unusually high",
       "expected": "expected",
       "anyDay": "This month",
+      "stillDue_one": "{{count}} still due this month · {{amount}}",
+      "stillDue_other": "{{count}} still due this month · {{amount}}",
       "nothingUpcoming": "Nothing else counted this month",
       "noAccounts": "No accounts are counted. Choose which ones count.",
       "openCustomize": "Customize",

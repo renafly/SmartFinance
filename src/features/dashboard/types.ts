@@ -32,25 +32,11 @@ export type MemberDetails = {
   email: string | null;
 };
 
-export type AllocationKey = 'invested' | 'savings' | 'pots';
-
-/**
- * Generic slice for the shared donut chart + legend (AllocationDonut /
- * AllocationLegend). The dashboard's AllocationSegment is one concrete use;
- * the Tags screen's category breakdown is another.
- */
+/** Slice of the donut chart and its legend on the Tags screen. */
 export type DonutSegment = {
   key: string;
   label: string;
   value: number;
   color: string;
   icon?: keyof typeof Ionicons.glyphMap;
-};
-
-export type AllocationSegment = {
-  key: AllocationKey;
-  label: string;
-  value: number;
-  color: string;
-  icon: keyof typeof Ionicons.glyphMap;
 };

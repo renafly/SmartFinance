@@ -37,13 +37,13 @@ describe('DailyBars', () => {
     await renderBars([3000, -1]);
     const [, negative] = barStyles();
     expect(negative.height).toBe(4);
-    expect(negative.top + negative.height).toBeLessThanOrEqual(210);
+    expect(negative.top + negative.height).toBeLessThanOrEqual(120);
   });
 
   it('survives a month with no spending', async () => {
     await renderBars([0, 0, 0], 2, 0);
     expect(JSON.stringify(screen.toJSON(), (_key, value) => (Number.isNaN(value) ? 'NaN' : value))).not.toContain('NaN');
-    for (const { top, height } of barStyles()) expect(top + height).toBe(210);
+    for (const { top, height } of barStyles()) expect(top + height).toBe(120);
   });
 
   it('moves with increment and decrement', async () => {

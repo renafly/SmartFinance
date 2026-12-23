@@ -106,6 +106,7 @@ describe('SpendingCard', () => {
 
   it('shows an upcoming item on its day', async () => {
     await renderCard();
+    await press(/still due/);
     expect(screen.getByText('This month')).toBeTruthy();
     await press(/Electricity/);
     expect(screen.getByText('€2,248.40')).toBeTruthy();
@@ -113,8 +114,19 @@ describe('SpendingCard', () => {
     expect(chart()).toHaveAccessibilityValue({ text: '€2,248.40, on 26 December, expected' });
   });
 
+  it('lists the upcoming items only when opened', async () => {
+    await renderCard();
+    expect(screen.getByText('2 still due this month · -€462.00')).toBeTruthy();
+    expect(screen.queryByText('Electricity')).toBeNull();
+    await press(/still due/);
+    expect(screen.getByText('Electricity')).toBeTruthy();
+    await press(/still due/);
+    expect(screen.queryByText('Electricity')).toBeNull();
+  });
+
   it('goes back to today when the chosen day has no spending yet', async () => {
     await renderCard();
+    await press(/still due/);
     await press(/Electricity/);
     await press('Spending');
     expect(screen.getByText('today')).toBeTruthy();
@@ -147,7 +159,7 @@ describe('SpendingCard', () => {
       screen.queryByText('€1,284.60') !== null,
       screen.queryByText(/Safe to spend/) !== null,
       chart() !== null,
-      screen.queryByText('Electricity') !== null,
+      screen.queryByText(/still due/) !== null,
     ];
     await renderCard({ config: { showMainNumber: false } });
     expect(parts()).toEqual([false, true, true, true]);
@@ -165,10 +177,11 @@ describe('SpendingCard', () => {
   it('reveals nothing when values are hidden', async () => {
     usePrivacyStore.setState({ hideValues: true });
     await renderCard({ data: withFree({ freeToSpend: -240, perDay: null }) });
+    await press(/still due/);
     await press(/Electricity/);
     const amounts = screen.getAllByText(/€/);
     expect(amounts.length).toBeGreaterThan(0);
-    for (const amount of amounts) expect(amount).not.toHaveTextContent(/\d|[-+−]/);
+    for (const amount of amounts) expect(amount).not.toHaveTextContent(/€.*\d|[-+−]/);
     for (const button of screen.getAllByRole('button')) {
       expect(button.props.accessibilityLabel ?? '').not.toMatch(/€.*\d|-/);
     }

@@ -792,10 +792,6 @@
     "subtitle": "Bem-vindo de volta{{name}}. Eis onde o seu agregado está.",
     "household": "Agregado",
     "selectHousehold": "Escolher agregado",
-    "netWorthTotal": "Património total",
-    "netWorthThisMonth": "{{value}} este mês",
-    "netWorthScope": "Investimentos + contas de poupança",
-    "allocationSubtitle": "Os mealheiros são objetivos apoiados por essas contas, por isso aparecem à parte em vez de serem somados outra vez.",
     "networkTitle": "Rede de contas",
     "networkSubtitle": "Todas as suas contas, à volta do total do agregado.",
     "networkEmptyTitle": "Ainda nada para mostrar",
@@ -819,12 +815,8 @@
     },
     "hideValues": "Ocultar valores",
     "showValues": "Mostrar valores",
-    "invested": "Investido",
-    "savingsAccounts": "Contas de poupança",
     "pots": "Mealheiros",
     "total": "Total",
-    "investedThisMonth": "Investido este mês",
-    "addedToSavingsThisMonth": "Adicionado às poupanças este mês",
     "investmentAccountsTitle": "Contas de investimento",
     "investmentAccountsSubtitle": "{{count}} conta(s) de investimento no agregado.",
     "savingsAccountsTitle": "Contas de poupança",
@@ -837,9 +829,97 @@
     "noSavingsAccounts": "Ainda não há contas de poupança.",
     "noSavingPots": "Ainda não há mealheiros.",
     "accounts": "Contas",
-    "account": "Conta",
-    "viewAllAccounts": "Ver todas as contas",
     "home": {
+            "net": {
+        "title": "Património líquido",
+        "seeBreakdown": "Ver detalhe",
+        "everyone": "Todos",
+        "you": "Eu",
+        "shared": "Partilhado",
+        "up": "Subiu {{amount}} em {{month}}",
+        "down": "Desceu {{amount}} em {{month}}",
+        "flat": "Sem alterações em {{month}}",
+        "added": "{{amount}} adicionados",
+        "takenOut": "{{amount}} retirados",
+        "returns": "{{amount}} de rendimento",
+        "losses": "{{amount}} de desvalorização",
+        "invested": "Investido",
+        "goals": "Objetivos",
+        "savings": "Poupanças",
+        "cash": "Banco e dinheiro",
+        "cards": "Dívida de cartões"
+      },
+      "needs": {
+        "title": "Precisa de si",
+        "seeAll": "Ver todos ({{count}})",
+        "seeLess": "Mostrar menos",
+        "none": "Nada precisa de si neste momento.",
+        "duplicate": {
+          "title": "Possível duplicado: {{title}}",
+          "detail": "{{amount}} duas vezes, a última a {{date}}",
+          "action": "Rever"
+        },
+        "overBudget": {
+          "title": "{{name}} passou o limite",
+          "detail": "{{amount}} acima de {{limit}}",
+          "detailHidden": "Limite ultrapassado",
+          "action": "Ajustar"
+        },
+        "confirm": {
+          "title_one": "{{count}} pagamento por confirmar",
+          "title_other": "{{count}} pagamentos por confirmar",
+          "detail": "Das notificações do seu banco",
+          "action": "Confirmar"
+        },
+        "category": {
+          "title_one": "{{count}} transação sem categoria",
+          "title_other": "{{count}} transações sem categoria",
+          "detail": "Este mês e o anterior",
+          "action": "Organizar"
+        },
+        "link": {
+          "title_one": "{{count}} transferência por associar",
+          "title_other": "{{count}} transferências por associar",
+          "detail": "Pode repor uma despesa",
+          "action": "Associar"
+        },
+        "spare": {
+          "title": "{{amount}} podem ir para poupanças",
+          "detail": "Sobra depois das contas e dos orçamentos do mês",
+          "action": "Planear"
+        }
+      },
+      "budgets": {
+        "title": "Orçamentos",
+        "seeAll": "Ver todos os orçamentos",
+        "none": "Ainda não há orçamentos. Defina um limite para o ver aqui.",
+        "set": "Definir limite",
+        "leftOf": "restam de {{limit}}",
+        "overBy": "acima de {{limit}}",
+        "onCourse": "A caminho de {{amount}}",
+        "lastMonth": "Mês anterior {{amount}}",
+        "adjust": "Ajustar",
+        "adjustNamed": "Ajustar {{name}}",
+        "spentPercent": "{{percent}}% usado"
+      },
+      "transfers": {
+        "title": "Transferências",
+        "seeAll": "Ver todas",
+        "moved": "movimentados entre as suas contas em {{month}}. Nunca contam como rendimento ou despesa.",
+        "none": "Ainda não há transferências.",
+        "payingBack": "A repor {{title}}",
+        "paidOf": "{{paid}} de {{total}} repostos",
+        "from": "De",
+        "through": "Através de",
+        "to": "Para",
+        "soFar_one": "{{count}} transferência até agora, faltam {{amount}}",
+        "soFar_other": "{{count}} transferências até agora, faltam {{amount}}",
+        "mayPayBack": "{{amount}} podem repor {{title}}",
+        "arrived": "Chegou a {{account}} a {{date}}",
+        "link": "Associar",
+        "between": "{{from}} para {{to}}",
+        "otherAccount": "outra conta"
+      },
       "saveFailed": "Não foi possível guardar. A sua escolha anterior foi reposta.",
       "settingsUnavailable": "Não foi possível carregar as suas definições, por isso não podem ser alteradas neste momento.",
       "customize": {
@@ -859,7 +939,7 @@
         "countExpectedIncome": "Rendimento previsto",
         "section": {
           "spend": "Despesas",
-          "wealth": "Património total",
+          "wealth": "Património líquido",
           "needs": "Precisa de si",
           "budgets": "Orçamentos",
           "transfers": "Transferências",
@@ -888,6 +968,8 @@
       "unusual": "invulgarmente alto",
       "expected": "previsto",
       "anyDay": "Este mês",
+      "stillDue_one": "{{count}} ainda previsto este mês · {{amount}}",
+      "stillDue_other": "{{count}} ainda previstos este mês · {{amount}}",
       "nothingUpcoming": "Não há mais valores a contar este mês",
       "noAccounts": "Nenhuma conta está a ser considerada. Escolha quais contam.",
       "openCustomize": "Personalizar",
