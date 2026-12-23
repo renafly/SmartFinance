@@ -1,4 +1,4 @@
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useMutationState, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 
 import { useAuth } from "@/providers/AuthProvider";
@@ -17,9 +17,6 @@ export function useDashboardHomeConfig() {
   const { t } = useTranslation("common");
   const queryClient = useQueryClient();
   const queryKey = ["dashboard-home-config", profile?.id];
-  // The last choice the server is known to hold, shared by every user of
-  // this hook: the cache above may already show a choice still being saved.
-  const savedKey = ["dashboard-home-config-saved", profile?.id];
   const mutationKey = ["dashboard-home-config", profile?.id];
 
   const query = useQuery({
@@ -29,39 +26,34 @@ export function useDashboardHomeConfig() {
   });
   const canEdit = query.data !== undefined;
 
-  // True while a save other than the one now finishing is still waiting.
-  const newerSaveWaiting = () => queryClient.isMutating({ mutationKey }) > 1;
+  // A choice still being saved is shown from the mutation, not written to the
+  // cache, where a refetch (any successful mutation starts one) would undo it.
+  const pending = useMutationState({
+    filters: { mutationKey, status: "pending" },
+    select: (mutation) => mutation.state.variables as HomeConfig,
+  }).at(-1);
 
   const mutation = useMutation({
     mutationKey,
     // One at a time, in the order they were made: the last choice wins.
     scope: { id: "dashboard-home-config" },
     mutationFn: (next: HomeConfig) => dashboardHomeConfigService.save(profile!.id, next),
-    onMutate: async (next) => {
-      await queryClient.cancelQueries({ queryKey });
-      queryClient.setQueryData(queryKey, next);
-    },
+    // Runs before the mutation stops being pending, so no old value shows between.
     onSuccess: (saved) => {
-      queryClient.setQueryData(savedKey, saved);
-      if (!newerSaveWaiting()) queryClient.setQueryData(queryKey, saved);
+      queryClient.setQueryData(queryKey, saved);
     },
     onError: () => {
-      // A waiting save carries the whole config, so it settles what is shown.
-      if (!newerSaveWaiting()) queryClient.setQueryData(queryKey, queryClient.getQueryData(savedKey));
-      show(t("dashboard.home.saveFailed"));
+      // The failing save still counts; with a newer one waiting, nothing is put back.
+      if (queryClient.isMutating({ mutationKey }) === 1) show(t("dashboard.home.saveFailed"));
     },
   });
 
   return {
-    config: query.data ?? DEFAULT_HOME_CONFIG,
+    config: pending ?? query.data ?? DEFAULT_HOME_CONFIG,
     canEdit,
     isPending: query.isPending,
     save(next: HomeConfig) {
-      if (!canEdit) return;
-      if (!queryClient.isMutating({ mutationKey })) {
-        queryClient.setQueryData(savedKey, queryClient.getQueryData(queryKey));
-      }
-      mutation.mutate(next);
+      if (canEdit) mutation.mutate(next);
     },
   };
 }
