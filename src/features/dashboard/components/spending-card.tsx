@@ -1,9 +1,11 @@
+import { Ionicons } from '@expo/vector-icons';
 import { useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { CountUp } from '@/components/count-up';
 import { SkeletonRows } from '@/components/skeleton';
+import { fromCents, toCents } from '@/features/transactions/utils/transaction-allocations';
 import { parseLocalCalendarDate } from '@/features/transactions/utils/transaction-create-form';
 import { darkColors } from '@/theme/colors';
 import { useResponsiveMetrics } from '@/theme/responsive';
@@ -76,6 +78,7 @@ function Content({
   const [span, setSpan] = useState<'month' | 'week'>('month');
   const [chart, setChart] = useState<'spending' | 'balance'>('spending');
   const [chosenDate, setDate] = useState<string | null>(null);
+  const [showsItems, setShowsItems] = useState(false);
 
   // The facts are left out while hidden, so nothing remains to show.
   if (hideValues && !config.showMainNumber && !config.showTimeline) return null;
@@ -236,7 +239,22 @@ function Content({
             <Text style={styles.readDay}>{t('dashboard.home.nothingUpcoming')}</Text>
           ) : (
             <View style={styles.items}>
-              {free.items.map((item) => {
+              <Pressable
+                accessibilityRole="button"
+                aria-expanded={showsItems}
+                onPress={() => setShowsItems(!showsItems)}
+                hitSlop={TOUCH}
+                style={[styles.choice, { backgroundColor: 'rgba(255, 255, 255, 0.28)' }]}
+              >
+                <Text style={[styles.choiceText, styles.itemTitle]}>
+                  {t('dashboard.home.stillDue', {
+                    count: free.items.length,
+                    amount: money(fromCents(free.items.reduce((sum, item) => sum + toCents(item.amount), 0))),
+                  })}
+                </Text>
+                <Ionicons name={showsItems ? 'chevron-up' : 'chevron-down'} size={16} color={ink} />
+              </Pressable>
+              {(showsItems ? free.items : []).map((item) => {
                 const isShown = chart === 'balance' && points[selected].key === item.date;
                 const text = [styles.choiceText, { color: isShown ? ink : onInk }];
                 return (

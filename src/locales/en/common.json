@@ -968,6 +968,8 @@
       "unusual": "unusually high",
       "expected": "expected",
       "anyDay": "This month",
+      "stillDue_one": "{{count}} still due this month · {{amount}}",
+      "stillDue_other": "{{count}} still due this month · {{amount}}",
       "nothingUpcoming": "Nothing else counted this month",
       "noAccounts": "No accounts are counted. Choose which ones count.",
       "openCustomize": "Customize",

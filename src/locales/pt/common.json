@@ -968,6 +968,8 @@
       "unusual": "invulgarmente alto",
       "expected": "previsto",
       "anyDay": "Este mês",
+      "stillDue_one": "{{count}} ainda previsto este mês · {{amount}}",
+      "stillDue_other": "{{count}} ainda previstos este mês · {{amount}}",
       "nothingUpcoming": "Não há mais valores a contar este mês",
       "noAccounts": "Nenhuma conta está a ser considerada. Escolha quais contam.",
       "openCustomize": "Personalizar",
