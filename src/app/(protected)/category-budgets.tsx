@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react';
 import { View } from 'react-native';
 import { useTranslation } from 'react-i18next';
+import { router, useLocalSearchParams } from 'expo-router';
 
 import { Button, Page, Card } from '@/components/migrated-page';
 import { DialogBackdrop } from '@/components/dialog-backdrop';
@@ -14,6 +15,7 @@ import { RecurringExpensesCard } from '@/features/category-budgets/components/re
 import { CategoryBudgetsSection } from '@/features/category-budgets/components/category-budgets-section';
 import { AddCategoryBudgetForm } from '@/features/category-budgets/components/add-category-budget-form';
 import { useSetCategoryBudget } from '@/features/category-budgets/hooks/useCategoryBudgets';
+import { getLocalCalendarDate } from '@/features/transactions/utils/transaction-create-form';
 import type { BudgetAccountLike, BudgetMemberLike } from '@/features/monthly-budget/types';
 
 function monthKey(value: string) {
@@ -71,6 +73,28 @@ export default function CategoryBudgetsScreen() {
   // taking half the screen.
   const [limitDialogOpen, setLimitDialogOpen] = useState(false);
 
+  // `?adjust=<categoryId>&amount=<n>`: Home asks for a limit to be changed.
+  // Adjusted during render (not in an effect), once per request.
+  const { adjust, amount } = useLocalSearchParams<{ adjust?: string; amount?: string }>();
+  const request = adjust ? `${adjust}:${amount ?? ''}` : undefined;
+  const [handledRequest, setHandledRequest] = useState<string | undefined>(undefined);
+  if (handledRequest !== request) {
+    setHandledRequest(request);
+    if (adjust) {
+      // Home shows this month's limits, whichever month was left open here
+      setMonth(getLocalCalendarDate().slice(0, 7));
+      setLimitCategoryId(adjust);
+      setLimitAmount(amount && Number.isFinite(Number(amount)) ? amount : '');
+      setLimitDialogOpen(true);
+    }
+  }
+
+  function closeLimitDialog() {
+    setLimitDialogOpen(false);
+    // so that the same request can open it again
+    if (adjust) router.setParams({ adjust: undefined, amount: undefined });
+  }
+
   function openNewLimit() {
     setLimitCategoryId(null);
     setLimitAmount('');
@@ -96,7 +120,7 @@ export default function CategoryBudgetsScreen() {
       await setBudget.mutateAsync({ categoryId: limitCategoryId, amount: limitAmount, effectiveMonth: normalizedMonth });
       setLimitCategoryId(null);
       setLimitAmount('');
-      setLimitDialogOpen(false);
+      closeLimitDialog();
       showToast(t('budget.categoryBudgets.limitSavedToast'));
     } catch {
       showToast(t('budget.categoryBudgets.limitSaveErrorToast'));
@@ -136,7 +160,7 @@ export default function CategoryBudgetsScreen() {
           />
         </Card>
       </MonthSlide>
-      <DialogBackdrop visible={limitDialogOpen} onClose={() => setLimitDialogOpen(false)}>
+      <DialogBackdrop visible={limitDialogOpen} onClose={closeLimitDialog}>
         <View style={{ width: '100%', maxWidth: 560, alignSelf: 'center' } as any}>
           <Card>
             <AddCategoryBudgetForm
@@ -148,7 +172,7 @@ export default function CategoryBudgetsScreen() {
               onSave={handleSaveLimit}
               isSaving={setBudget.isPending}
             />
-            <Button label={t('cancel')} variant="ghost" onPress={() => setLimitDialogOpen(false)} />
+            <Button label={t('cancel')} variant="ghost" onPress={closeLimitDialog} />
           </Card>
         </View>
       </DialogBackdrop>

@@ -14,6 +14,8 @@ export const TOUCH = { top: 4, bottom: 4 };
 export const pressedState = (on: boolean) =>
   Platform.OS === 'web' ? { 'aria-pressed': on } : { accessibilityState: { selected: on } };
 
+export const BLOCK_PADDING = 20;
+
 /** Amounts for Home. While hidden, a minus would still say which way the money goes. */
 export function useHomeMoney() {
   const hideValues = usePrivacyStore((state) => state.hideValues);
@@ -87,8 +89,9 @@ export function BlockButton({
 const semibold = { fontFamily: typography.fontFamily.semibold } as const;
 
 const styles = StyleSheet.create({
-  block: { borderRadius: 24, padding: 20, gap: 14 },
-  header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12 },
+  // grows to the height of its neighbour when two share a row
+  block: { flexGrow: 1, borderRadius: 24, padding: BLOCK_PADDING, gap: 14 },
+  header: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: 12 },
   title: { ...semibold, flexShrink: 1, fontSize: 22, lineHeight: 28, letterSpacing: -0.66 },
   link: { minHeight: 36, justifyContent: 'center', flexShrink: 0 },
   linkText: { ...semibold, fontSize: 14, lineHeight: 20 },

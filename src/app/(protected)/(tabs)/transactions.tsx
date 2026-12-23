@@ -1112,8 +1112,9 @@ export default function TransactionsScreen() {
 
   // `/transactions?new=1` (the Dashboard quick action) opens the add sheet
   // once, then drops the param so going back doesn't reopen it.
-  const { new: openNew, view: requestedView, edit: requestedEditId } = useLocalSearchParams<{
+  const { new: openNew, view: requestedView, edit: requestedEditId, category: requestedCategory } = useLocalSearchParams<{
     new?: string;
+    category?: string;
     view?: string;
     edit?: string;
   }>();
@@ -1129,6 +1130,22 @@ export default function TransactionsScreen() {
     openAddSheet();
     router.setParams({ new: undefined });
   }, [openNew]);
+  // `?category=uncategorized` (Home, "Needs you"). The param is dropped once
+  // used, so the same request works again after the filter was cleared.
+  const [handledCategory, setHandledCategory] = useState<string | undefined>(undefined);
+  if (handledCategory !== requestedCategory) {
+    setHandledCategory(requestedCategory);
+    if (requestedCategory === "uncategorized") {
+      setActiveView("activity");
+      // transfers never have a category, so they would bury what needs sorting
+      setFiltersType("movements");
+      setCategoryFilter("uncategorized");
+    }
+  }
+  useEffect(() => {
+    if (requestedCategory !== "uncategorized") return;
+    router.setParams({ category: undefined });
+  }, [requestedCategory]);
 
   function closeEditTransaction() {
     setEditTransaction(null);
