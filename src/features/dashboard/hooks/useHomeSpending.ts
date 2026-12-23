@@ -1,5 +1,7 @@
-import { useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { AppState } from 'react-native';
 import type { UseQueryResult } from '@tanstack/react-query';
+import { useFocusEffect } from 'expo-router';
 
 import { useAccounts, useAccountsWithBalances } from '@/features/accounts/hooks';
 import { useCategories } from '@/features/categories/hooks';
@@ -24,9 +26,12 @@ import type { DashboardAccount } from '../types';
 import { buildUpcomingItems, type AccountLeg } from '../upcoming-items';
 
 const EVERYDAY_TYPES = ['bank', 'cash', 'credit_card'];
+/** The staleTime in src/config/queryClient.ts. */
+const STALE_MS = 60 * 1000;
 
 /** Everything the spending card shows. Read only. `data` is null until every
- * source has loaded and whenever one has failed: never a partial number. */
+ * source has loaded and whenever one has failed: never a partial number. For
+ * a screen: it follows the screen's focus. */
 export function useHomeSpending(config: HomeConfig): {
   data: HomeSpending | null;
   isError: boolean;
@@ -34,7 +39,7 @@ export function useHomeSpending(config: HomeConfig): {
   retry(): void;
 } {
   const { householdId } = useAuth();
-  const today = getLocalCalendarDate();
+  const [today, setToday] = useState(() => getLocalCalendarDate());
   const month = today.slice(0, 7);
   const now = parseLocalCalendarDate(today)!;
   const lastMonthStart = getLocalCalendarDate(new Date(now.getFullYear(), now.getMonth() - 1, 1));
@@ -73,7 +78,28 @@ export function useHomeSpending(config: HomeConfig): {
   ];
   const isError = queries.some((query) => query.isError);
   // allocations are not requested when nothing is split
-  const isReady = queries.every((query) => query.isSuccess || !query.isEnabled);
+  const isSettled = queries.every((query) => (query.isSuccess || !query.isEnabled) && query.fetchStatus === 'idle');
+  const updatedAt = Math.min(...queries.filter((query) => query.isSuccess).map((query) => query.dataUpdatedAt));
+  // all of them, not only the old or failed one: new balances with old transactions give a wrong number
+  const refetchAll = () =>
+    queries.filter((query) => query.isEnabled).forEach((query) => void query.refetch({ cancelRefetch: false }));
+
+  const onActive = useRef(() => {});
+  useEffect(() => {
+    onActive.current = () => {
+      setToday(getLocalCalendarDate());
+      if (Date.now() - updatedAt > STALE_MS) refetchAll();
+    };
+  });
+  useFocusEffect(
+    useCallback(() => {
+      onActive.current();
+      const subscription = AppState.addEventListener('change', (state) => {
+        if (state === 'active') onActive.current();
+      });
+      return () => subscription.remove();
+    }, []),
+  );
 
   const balances = balancesQuery.data;
   const activeAccounts = accountsQuery.data;
@@ -87,13 +113,34 @@ export function useHomeSpending(config: HomeConfig): {
   const budgets = budgetsQuery.data;
   const categories = categoriesQuery.data;
 
-  const loaded = useMemo((): HomeSpending | null => {
+  const complete = useMemo(() => {
     if (
-      !isReady || !balances || !activeAccounts || !assignments || !transactions || !effectiveAmounts ||
+      !isSettled || !balances || !activeAccounts || !assignments || !transactions || !effectiveAmounts ||
       !rules || !resolved || !plannedItems || !budgets || !categories
     ) {
       return null;
     }
+    return {
+      householdId, today, updatedAt, balances, activeAccounts, assignments, transactions, allocations, effectiveAmounts,
+      rules, resolved, plannedItems, budgets, categories, budgetTransactions, linkedTransferGroupIds,
+    };
+  }, [
+    isSettled, householdId, today, updatedAt, balances, activeAccounts, assignments, transactions, allocations, effectiveAmounts,
+    rules, resolved, plannedItems, budgets, categories, budgetTransactions, linkedTransferGroupIds,
+  ]);
+
+  // The sources land one by one after a change. Only a complete set is used, so
+  // the numbers never mix two moments, nor belong to another household or day.
+  const [held, setHeld] = useState(complete);
+  if (complete && complete !== held) setHeld(complete);
+  const sources = !isError && held?.householdId === householdId && held.today === today ? held : null;
+
+  const data = useMemo((): HomeSpending | null => {
+    if (!sources) return null;
+    const {
+      balances, activeAccounts, assignments, transactions, allocations, effectiveAmounts,
+      rules, resolved, plannedItems, budgets, categories, budgetTransactions, linkedTransferGroupIds,
+    } = sources;
 
     // the balances also list archived accounts, without saying so
     const activeIds = new Set(activeAccounts.map((account) => account.id));
@@ -163,22 +210,7 @@ export function useHomeSpending(config: HomeConfig): {
       everydayAccounts,
       hasCountedAccounts: accounts.length > 0,
     };
-  }, [
-    isReady, balances, activeAccounts, assignments, transactions, allocations, effectiveAmounts, rules, resolved,
-    plannedItems, budgets, categories, budgetTransactions, linkedTransferGroupIds, config, today, month, monthEnd,
-  ]);
+  }, [sources, config, today, month, monthEnd]);
 
-  // A new split transaction or a new month loads under a new query key, which
-  // starts empty: keep the last numbers of this household until it is there.
-  const [last, setLast] = useState<{ householdId: string | null; data: HomeSpending } | null>(null);
-  if (loaded && loaded !== last?.data) setLast({ householdId, data: loaded });
-  const data = isError ? null : (loaded ?? (last?.householdId === householdId ? last.data : null));
-
-  return {
-    data,
-    isError,
-    updatedAt: data ? Math.min(...queries.filter((query) => query.isSuccess).map((query) => query.dataUpdatedAt)) : null,
-    // all of them, not only the failed one: new balances with old transactions give a wrong number
-    retry: () => queries.filter((query) => query.isEnabled).forEach((query) => void query.refetch()),
-  };
+  return { data, isError, updatedAt: sources?.updatedAt ?? null, retry: refetchAll };
 }

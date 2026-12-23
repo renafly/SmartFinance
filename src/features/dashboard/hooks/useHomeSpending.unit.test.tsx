@@ -1,16 +1,26 @@
-import { QueryClientProvider } from '@tanstack/react-query';
+import { notifyManager, QueryClientProvider } from '@tanstack/react-query';
 import { act, renderHook, waitFor } from '@testing-library/react-native';
 import type { PropsWithChildren } from 'react';
+import { AppState, type AppStateStatus } from 'react-native';
 
 import { repositories } from '@/repositories';
 import { accountsRepository } from '@/repositories/accounts.repository';
 import { transactionsRepository } from '@/repositories/transactions.repository';
 
 import { createTestQueryClient } from '../../../../test/utils/query-client';
-import { DEFAULT_HOME_CONFIG } from '../home-config';
+import { DEFAULT_HOME_CONFIG, type HomeConfig } from '../home-config';
 import { useHomeSpending } from './useHomeSpending';
 
-jest.mock('@/providers/AuthProvider', () => ({ useAuth: () => ({ householdId: 'h1', isLoading: false }) }));
+let mockHouseholdId = 'h1';
+let mockFocus: () => () => void;
+
+jest.mock('@/providers/AuthProvider', () => ({ useAuth: () => ({ householdId: mockHouseholdId, isLoading: false }) }));
+jest.mock('expo-router', () => ({
+  useFocusEffect: (effect: () => () => void) => {
+    mockFocus = effect;
+    jest.requireActual('react').useEffect(effect, [effect]);
+  },
+}));
 jest.mock('react-i18next', () => {
   const t = (key: string) => key;
   return { useTranslation: () => ({ t }) };
@@ -42,6 +52,9 @@ jest.mock('@/repositories/replenishments.repository', () => ({
     listTransactions: async () => ({ data: [], error: null }),
   },
 }));
+
+// Notify inside the same act() that caused the change, not on a later timer.
+notifyManager.setScheduler(queueMicrotask);
 
 const answer = (mock: unknown, data: unknown) => (mock as jest.Mock).mockResolvedValue({ data, error: null });
 
@@ -78,11 +91,21 @@ function setAccounts(rows: ReturnType<typeof account>[], archived: ReturnType<ty
   }));
 }
 
-async function setup(config = DEFAULT_HOME_CONFIG) {
+/** Leaves `mock` waiting; the returned function answers it. */
+function hold(mock: unknown) {
+  let resolve!: (value: unknown) => void;
+  (mock as jest.Mock).mockReturnValue(new Promise((done) => (resolve = done)));
+  return (data: unknown) => act(async () => resolve({ data, error: null }));
+}
+
+const appStateListeners = new Set<(state: AppStateStatus) => void>();
+const focus = () => act(async () => mockFocus()());
+
+async function setup(initialConfig = DEFAULT_HOME_CONFIG) {
   const client = createTestQueryClient();
   const wrapper = ({ children }: PropsWithChildren) => <QueryClientProvider client={client}>{children}</QueryClientProvider>;
-  const { result } = await renderHook(() => useHomeSpending(config), { wrapper });
-  return { client, result };
+  const { result, rerender } = await renderHook((config: HomeConfig) => useHomeSpending(config), { wrapper, initialProps: initialConfig });
+  return { client, result, rerender };
 }
 
 async function setupLoaded(config = DEFAULT_HOME_CONFIG) {
@@ -102,6 +125,11 @@ describe('useHomeSpending', () => {
       doNotFake: ['setTimeout', 'clearTimeout', 'setInterval', 'clearInterval', 'setImmediate', 'clearImmediate', 'queueMicrotask', 'nextTick', 'performance'],
     });
     jest.clearAllMocks();
+    mockHouseholdId = 'h1';
+    jest.spyOn(AppState, 'addEventListener').mockImplementation((_type, listener) => {
+      appStateListeners.add(listener as (state: AppStateStatus) => void);
+      return { remove: () => appStateListeners.delete(listener as (state: AppStateStatus) => void) } as never;
+    });
     setAccounts([account('main', 'bank', 500)]);
     answer(transactionsRepository.listForHousehold, []);
     answer(repositories.savingPots.listAccountAssignments, []);
@@ -226,15 +254,107 @@ describe('useHomeSpending', () => {
     const { client, result } = await setupLoaded();
     const before = result.current.data;
 
-    let resolve!: (value: unknown) => void;
     answer(transactionsRepository.listForHousehold, [transaction({ is_split: true })]);
-    (repositories.transactionAllocations.listForTransactionIds as jest.Mock).mockReturnValue(new Promise((done) => (resolve = done)));
+    const answerSlices = hold(repositories.transactionAllocations.listForTransactionIds);
     await act(async () => void client.invalidateQueries());
     await waitFor(() => expect(repositories.transactionAllocations.listForTransactionIds).toHaveBeenCalled());
     expect(result.current.data).toEqual(before);
 
-    await act(async () => resolve({ data: [slice('a', 60, { account_id: 'main' }), slice('b', 40, { pot_id: 'pot' })], error: null }));
+    await answerSlices([slice('a', 60, { account_id: 'main' }), slice('b', 40, { pot_id: 'pot' })]);
     await waitFor(() => expect(result.current.data!.spending.monthTotal).toBe(100));
+  });
+
+  it('moves to the new day on focus', async () => {
+    answer(transactionsRepository.listForHousehold, [transaction({ transaction_date: '2026-12-24T00:00:00+00:00' })]);
+    const { result } = await setupLoaded();
+    expect(result.current.data!.free.items).toHaveLength(1);
+
+    jest.setSystemTime(new Date(2026, 11, 24, 9));
+    await focus();
+    await waitFor(() => expect(result.current.data?.free.items).toEqual([]));
+    expect(result.current.data!.free.balanceToday).toBe(500);
+    expect(result.current.data!.spending.days.at(-1)).toMatchObject({ date: '2026-12-24', amount: 100 });
+  });
+
+  it('moves to the new day when the app returns to the foreground', async () => {
+    const { result } = await setupLoaded();
+    jest.setSystemTime(new Date(2026, 11, 24, 9));
+    await act(async () => appStateListeners.forEach((listener) => listener('active')));
+    await waitFor(() => expect(result.current.data?.spending.days).toHaveLength(24));
+  });
+
+  it('shows no data of the old month as the new month', async () => {
+    const { result } = await setupLoaded();
+    const answerJanuary = hold(repositories.categoryBudgets.listEffectiveForMonth);
+    jest.setSystemTime(new Date(2027, 0, 1, 9));
+    await focus();
+    expect(result.current).toMatchObject({ data: null, isError: false, updatedAt: null });
+
+    await answerJanuary([]);
+    await waitFor(() => expect(result.current.data).not.toBeNull());
+    expect(result.current.data!.free.days[0].date).toBe('2027-01-01');
+    expect(transactionsRepository.listForHousehold).toHaveBeenCalledWith('h1', { from: '2026-12-01', limit: 500, offset: 0 });
+  });
+
+  it('changes the numbers only when every source has landed', async () => {
+    const { client, result } = await setupLoaded();
+    const { data, updatedAt } = result.current;
+
+    jest.setSystemTime(new Date(2026, 11, 23, 13));
+    setAccounts([account('main', 'bank', 300)]);
+    const answerTransactions = hold(transactionsRepository.listForHousehold);
+    await act(async () => void client.invalidateQueries());
+    await waitFor(() => expect(client.isFetching()).toBe(2)); // the two transaction lists
+    await act(async () => new Promise((done) => setTimeout(done, 20))); // render what has landed
+    expect(result.current).toMatchObject({ data, updatedAt });
+
+    await answerTransactions([transaction({ amount: 200 })]);
+    await waitFor(() => expect(result.current.data!.free.balanceToday).toBe(300));
+    expect(result.current.data!.spending.monthTotal).toBe(200);
+    expect(result.current.updatedAt).toBeGreaterThan(updatedAt!);
+  });
+
+  it('applies a setting at once while a refetch is running', async () => {
+    const { client, result, rerender } = await setupLoaded();
+    hold(transactionsRepository.listForHousehold);
+    await act(async () => void client.invalidateQueries());
+    await rerender({ ...DEFAULT_HOME_CONFIG, excludedAccountIds: ['main'] });
+    expect(client.isFetching()).toBeGreaterThan(0);
+    expect(result.current.data).toMatchObject({ hasCountedAccounts: false, free: { freeToSpend: 0 } });
+  });
+
+  it('accepts an inline config object', async () => {
+    const wrapper = ({ children }: PropsWithChildren) => <QueryClientProvider client={client}>{children}</QueryClientProvider>;
+    const client = createTestQueryClient();
+    const { result } = await renderHook(() => useHomeSpending({ ...DEFAULT_HOME_CONFIG }), { wrapper });
+    await waitFor(() => expect(result.current.data).not.toBeNull());
+  });
+
+  it('refetches every source on focus once one is over 60 seconds old', async () => {
+    const { client } = await setupLoaded();
+    const versions = () => client.getQueryCache().getAll().filter((query) => query.isActive()).map((query) => query.state.dataUpdateCount);
+
+    jest.setSystemTime(new Date(2026, 11, 23, 12, 0, 50));
+    await focus();
+    expect(new Set(versions())).toEqual(new Set([1]));
+
+    // another screen refreshes the balances alone
+    await act(async () => client.refetchQueries({ queryKey: ['accounts-with-balances'] }));
+    jest.setSystemTime(new Date(2026, 11, 23, 12, 1, 5));
+    await focus();
+    await waitFor(() => expect(client.isFetching()).toBe(0));
+    expect(versions().sort()).toEqual([...Array(versions().length - 1).fill(2), 3]);
+  });
+
+  it('shows nothing of another household', async () => {
+    const { result, rerender } = await setupLoaded();
+    const answerBalances = hold(accountsRepository.listWithBalances);
+    mockHouseholdId = 'h2';
+    await rerender({ ...DEFAULT_HOME_CONFIG });
+    expect(result.current).toMatchObject({ data: null, updatedAt: null });
+
+    await answerBalances([account('main', 'bank', 7)]);
+    await waitFor(() => expect(result.current.data?.free.balanceToday).toBe(7));
   });
 
   it('never writes', async () => {
