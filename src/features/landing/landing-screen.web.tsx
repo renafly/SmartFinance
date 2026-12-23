@@ -4,6 +4,7 @@ import { useTranslation } from "react-i18next";
 import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 
 import { useTheme } from "@/theme/ThemeProvider";
+import { Magnetic, SpotlightCard } from "./components/pointer-effects.web";
 import { PublicFooter } from "./components/public-footer.web";
 import { PublicHeader } from "./components/public-header.web";
 import { newsPosts } from "./data/news-posts";
@@ -27,35 +28,37 @@ function Cta({
 }) {
   const { colors } = useTheme();
   return (
-    <Link href={href} asChild>
-      <Pressable
-        style={({ pressed }) =>
-          StyleSheet.flatten([
-            styles.cta,
-            secondary
-              ? { borderColor: colors.border, backgroundColor: colors.surface }
-              : { backgroundColor: colors.primary },
-            pressed && styles.pressed,
-          ])
-        }
-      >
-        <Text
-          style={[
-            styles.ctaText,
-            { color: secondary ? colors.text : colors.primaryForeground },
-          ]}
+    <Magnetic>
+      <Link href={href} asChild>
+        <Pressable
+          style={({ pressed }) =>
+            StyleSheet.flatten([
+              styles.cta,
+              secondary
+                ? { borderColor: colors.border, backgroundColor: colors.surface }
+                : { backgroundColor: colors.primary },
+              pressed && styles.pressed,
+            ])
+          }
         >
-          {label}
-        </Text>
-        {!secondary ? (
-          <MaterialIcons
-            color={colors.primaryForeground}
-            name="arrow-forward"
-            size={18}
-          />
-        ) : null}
-      </Pressable>
-    </Link>
+          <Text
+            style={[
+              styles.ctaText,
+              { color: secondary ? colors.text : colors.primaryForeground },
+            ]}
+          >
+            {label}
+          </Text>
+          {!secondary ? (
+            <MaterialIcons
+              color={colors.primaryForeground}
+              name="arrow-forward"
+              size={18}
+            />
+          ) : null}
+        </Pressable>
+      </Link>
+    </Magnetic>
   );
 }
 
@@ -208,7 +211,7 @@ export default function LandingScreen() {
           </Text>
           <View style={styles.grid}>
             {featureIcons.map((icon, index) => (
-              <View
+              <SpotlightCard
                 key={icon}
                 style={[
                   styles.card,
@@ -234,7 +237,7 @@ export default function LandingScreen() {
                 >
                   {t(`landing.features.items.${index}.description`)}
                 </Text>
-              </View>
+              </SpotlightCard>
             ))}
           </View>
         </View>
