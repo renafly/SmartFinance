@@ -175,7 +175,7 @@ export default function DashboardScreen() {
             {t('dashboard.netWorthTotal')}
           </Text>
           <Amount
-            value={netWorthTotal}
+            value={accountsQuery.data ? netWorthTotal : undefined}
             size="hero"
             style={
               responsive.isPhone && {
@@ -237,15 +237,15 @@ export default function DashboardScreen() {
           <View style={styles.monthRow}>
             <View style={styles.monthCell}>
               <Text style={[styles.monthLabel, { color: colors.textSecondary }]}>{t('transactions.summary.income')}</Text>
-              <Amount value={monthSummary?.income_total ?? 0} tone="income" size="title" />
+              <Amount value={monthSummary?.income_total} tone="income" size="title" />
             </View>
             <View style={styles.monthCell}>
               <Text style={[styles.monthLabel, { color: colors.textSecondary }]}>{t('transactions.summary.expense')}</Text>
-              <Amount value={monthSummary?.expense_total ?? 0} tone="expense" size="title" />
+              <Amount value={monthSummary?.expense_total} tone="expense" size="title" />
             </View>
             <View style={styles.monthCell}>
               <Text style={[styles.monthLabel, { color: colors.textSecondary }]}>{t('transactions.summary.net')}</Text>
-              <Amount value={(monthSummary?.income_total ?? 0) - (monthSummary?.expense_total ?? 0)} size="title" />
+              <Amount value={monthSummary && (monthSummary.income_total ?? 0) - (monthSummary.expense_total ?? 0)} size="title" />
             </View>
           </View>
         </Section>

@@ -2,6 +2,7 @@ import { Link } from "expo-router";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 
 import { useTheme } from "@/theme/ThemeProvider";
+import { Magnetic } from "./pointer-effects.web";
 
 /**
  * Shared closing CTA band used on Features/How It Works/News/About.
@@ -24,13 +25,17 @@ export function PublicCtaBand({
     <View style={[styles.cta, { backgroundColor: colors.primary }]}>
       <Text style={styles.ctaTitle}>{title}</Text>
       <Text style={styles.ctaBody}>{description}</Text>
-      <Link href="/login" asChild>
-        <Pressable style={styles.ctaButton}>
-          <Text style={{ color: colors.primary, fontWeight: "800" }}>
-            {action}
-          </Text>
-        </Pressable>
-      </Link>
+      <View style={styles.ctaAction}>
+        <Magnetic>
+          <Link href="/login" asChild>
+            <Pressable style={styles.ctaButton}>
+              <Text style={{ color: colors.primary, fontWeight: "800" }}>
+                {action}
+              </Text>
+            </Pressable>
+          </Link>
+        </Magnetic>
+      </View>
     </View>
   );
 }
@@ -65,6 +70,6 @@ const styles = StyleSheet.create({
     borderRadius: 12,
     paddingHorizontal: 18,
     justifyContent: "center",
-    marginTop: 24,
   },
+  ctaAction: { marginTop: 24 },
 });

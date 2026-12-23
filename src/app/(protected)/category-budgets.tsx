@@ -1,10 +1,10 @@
 import { useMemo, useState } from 'react';
 import { View } from 'react-native';
 import { useTranslation } from 'react-i18next';
-import Animated, { FadeInDown } from 'react-native-reanimated';
 
 import { Button, Page, Card } from '@/components/migrated-page';
 import { DialogBackdrop } from '@/components/dialog-backdrop';
+import { MonthSlide } from '@/components/month-slide';
 import { MonthSwitcher } from '@/components/month-switcher';
 import { useToast } from '@/providers/ToastProvider';
 import { useAccounts, useAccountsWithBalances } from '@/features/accounts/hooks';
@@ -115,18 +115,16 @@ export default function CategoryBudgetsScreen() {
       }
     >
 
-      <Animated.View entering={FadeInDown.delay(80).duration(420)}>
-        <Card>
-          <RecurringExpensesCard
-            accounts={accounts}
-            accountsLoading={accountsQuery.isLoading}
-            members={members}
-            categories={categoriesQuery.data ?? []}
-          />
-        </Card>
-      </Animated.View>
+      <Card>
+        <RecurringExpensesCard
+          accounts={accounts}
+          accountsLoading={accountsQuery.isLoading}
+          members={members}
+          categories={categoriesQuery.data ?? []}
+        />
+      </Card>
 
-      <Animated.View entering={FadeInDown.delay(160).duration(420)}>
+      <MonthSlide month={normalizedMonth}>
         <Card>
           <CategoryBudgetsSection
             month={normalizedMonth}
@@ -137,7 +135,7 @@ export default function CategoryBudgetsScreen() {
             accountsLoading={accountsQuery.isLoading}
           />
         </Card>
-      </Animated.View>
+      </MonthSlide>
       <DialogBackdrop visible={limitDialogOpen} onClose={() => setLimitDialogOpen(false)}>
         <View style={{ width: '100%', maxWidth: 560, alignSelf: 'center' } as any}>
           <Card>

@@ -3,6 +3,8 @@ import { Pressable, Text, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import { Ionicons } from '@expo/vector-icons';
 
+import { Chevron } from '@/components/chevron';
+import { Collapse } from '@/components/collapse';
 import { Section, Field, Button, Pill, formatCurrency } from '@/components/migrated-page';
 import { SegmentedControl } from '@/components/segmented-control';
 import { GroupedAccountSelect } from '@/components/grouped-account-select';
@@ -199,7 +201,7 @@ function RecurringExpenseGroupHeader({
         opacity: pressed ? 0.85 : 1,
       }) as any}
     >
-      <Ionicons name={expanded ? 'chevron-down' : 'chevron-forward'} size={16} color={colors.textSecondary} />
+      <Chevron collapsed="forward" expanded={expanded} size={16} color={colors.textSecondary} />
       <Text
         style={{ flex: 1, color: colors.text, fontSize: typography.fontSize[14], fontWeight: String(typography.fontWeight.semibold) } as any}
         numberOfLines={2}
@@ -392,8 +394,7 @@ export function RecurringExpensesCard({ accounts, accountsLoading = false, membe
                   onToggle={() => toggleGroup(key)}
                   hideValues={hideValues}
                 />
-                {expanded ? (
-                  <View style={{ gap: spacing(2), paddingLeft: spacing(3) } as any}>
+                <Collapse expanded={expanded} gap={spacing(1)} style={{ gap: spacing(2), paddingLeft: spacing(3) }}>
                     {group.items.map((item) =>
                       editingId === item.id && editDraft ? (
                         <RecurringExpenseForm
@@ -448,8 +449,7 @@ export function RecurringExpensesCard({ accounts, accountsLoading = false, membe
                         </Pressable>
                       )
                     )}
-                  </View>
-                ) : null}
+                </Collapse>
               </View>
             );
           })}

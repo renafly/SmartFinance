@@ -7,9 +7,10 @@ import {
   useContext,
   type ReactNode,
 } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
 
 import { Button } from '@/components/migrated-page';
+import { PressableScale } from '@/components/pressable-scale';
 import { radius } from '@/theme/radius';
 import { useResponsiveMetrics } from '@/theme/responsive';
 import { spacing } from '@/theme/spacing';
@@ -156,7 +157,7 @@ export function TableRow({ children, onPress, backgroundColor, accentColor }: Ta
       })
     : children;
 
-  const RowComponent = onPress ? Pressable : View;
+  const RowComponent = onPress ? PressableScale : View;
 
   return (
     <RowComponent

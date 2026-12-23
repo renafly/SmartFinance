@@ -16,6 +16,8 @@ import { InvestmentsCard } from "@/features/accounts/components/investments-card
 import { DashboardNetworkCard } from "@/features/dashboard/components/dashboard-network-card";
 import { WageFlowCard } from "@/features/financial-insights/components/wage-flow-card";
 import { Page, Section, Field, Button, formatCurrency } from "@/components/migrated-page";
+import { Chevron } from "@/components/chevron";
+import { Collapse } from "@/components/collapse";
 import { DialogBackdrop } from "@/components/dialog-backdrop";
 import { Badge, EmptyState, Table, TableCell, TableRow } from "@/components/data-surface";
 import { HouseholdMemberSelect } from "@/components/household-member-select";
@@ -685,9 +687,9 @@ export default function AccountsScreen() {
                     <Ionicons name="person-outline" size={18} color={tone.accent} />
                     <Text style={[styles.accountGroupTitle, { color: tone.accent }]}>{group.title}</Text>
                     <Badge label={String(group.accounts.length)} tone="neutral" />
-                    <Ionicons name={isCollapsed ? "chevron-down" : "chevron-up"} size={18} color={tone.accent} />
+                    <Chevron expanded={!isCollapsed} size={18} color={tone.accent} />
                   </Pressable>
-                  {!isCollapsed ? <Table
+                  <Collapse expanded={!isCollapsed} gap={spacing(2.5)}><Table
                     columns={[
                       { label: t("accounts.name"), flex: 1.6 },
                       { label: t("accounts.typeLabel"), flex: 1 },
@@ -761,7 +763,7 @@ export default function AccountsScreen() {
                         </TableRow>
                       );
                     })}
-                  </Table> : null}
+                  </Table></Collapse>
                 </View>
               );
             })}

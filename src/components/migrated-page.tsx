@@ -11,10 +11,15 @@ import {
   type ScrollViewProps,
   type TextInputProps,
 } from 'react-native';
+import Animated, { useAnimatedStyle, withTiming } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { Chevron } from '@/components/chevron';
+import { Collapse } from '@/components/collapse';
+import { PressableScale } from '@/components/pressable-scale';
 import { usePreferencesStore } from '@/stores/preferencesStore';
 import { usePrivacyStore } from '@/stores/privacyStore';
+import { motion } from '@/theme/motion';
 import { useTheme } from '@/theme/ThemeProvider';
 import { textStyles, typography } from '@/theme/typography';
 import { radius } from '@/theme/radius';
@@ -77,6 +82,8 @@ export function PrivacyToggle({ topInset = true, inline = false }: PrivacyToggle
   const hideValues = usePrivacyStore((state) => state.hideValues);
   const toggleHideValues = usePrivacyStore((state) => state.toggleHideValues);
   const top = spacing(4) + (topInset ? insets.top : 0);
+  const eyeStyle = useAnimatedStyle(() => ({ opacity: withTiming(hideValues ? 0 : 1, motion.state) }));
+  const eyeOffStyle = useAnimatedStyle(() => ({ opacity: withTiming(hideValues ? 1 : 0, motion.state) }));
 
   // DS v2: a quiet utility button, not a primary action. Tinted only while
   // values are hidden, so the "masked" state is still obvious at a glance.
@@ -96,11 +103,12 @@ export function PrivacyToggle({ topInset = true, inline = false }: PrivacyToggle
         pressed && styles.pressed,
       ]}
     >
-      <Ionicons
-        name={hideValues ? 'eye-off-outline' : 'eye-outline'}
-        size={18}
-        color={hideValues ? colors.primary : colors.textSecondary}
-      />
+      <Animated.View style={eyeStyle}>
+        <Ionicons name="eye-outline" size={18} color={colors.textSecondary} />
+      </Animated.View>
+      <Animated.View style={[styles.privacyToggleHiddenIcon, eyeOffStyle]}>
+        <Ionicons name="eye-off-outline" size={18} color={colors.primary} />
+      </Animated.View>
     </Pressable>
   );
 }
@@ -282,12 +290,18 @@ export function Section({ title, subtitle, children, action, collapsible = false
             hitSlop={4}
             style={({ pressed }) => [styles.sectionToggle, { borderColor: colors.border }, pressed && styles.pressed]}
           >
-            <Ionicons name={isExpanded ? 'chevron-up' : 'chevron-down'} size={18} color={colors.textSecondary} />
+            <Chevron expanded={isExpanded} size={18} color={colors.textSecondary} />
           </Pressable>
         ) : null}
         {action ? <View>{action}</View> : null}
       </View>
-      {isExpanded ? children : null}
+      {collapsible ? (
+        <Collapse expanded={isExpanded} gap={responsive.cardGap} style={{ gap: responsive.cardGap }}>
+          {children}
+        </Collapse>
+      ) : (
+        children
+      )}
     </View>
   );
 }
@@ -314,16 +328,16 @@ export function Pill({ label, active, onPress }: PillProps) {
   }
 
   return (
-    <Pressable
+    <PressableScale
       onPress={onPress}
       accessibilityRole="button"
       accessibilityState={{ selected: !!active }}
       // Pills are ~28px tall on phones; extend the touch area to 44px.
       hitSlop={{ top: 8, bottom: 8, left: 4, right: 4 }}
-      style={({ pressed }) => [styles.pill, responsiveStyle, toneStyle, pressed && styles.pressed]}
+      style={[styles.pill, responsiveStyle, toneStyle]}
     >
       {content}
-    </Pressable>
+    </PressableScale>
   );
 }
 
@@ -347,12 +361,12 @@ export function Button({ label, onPress, variant = 'primary', icon, disabled }: 
   }[variant];
 
   return (
-    <Pressable
+    <PressableScale
       onPress={onPress}
       disabled={disabled}
       accessibilityRole="button"
       accessibilityState={{ disabled: !!disabled }}
-      style={({ pressed }) => [
+      style={[
         styles.button,
         {
           paddingHorizontal: responsive.buttonPaddingHorizontal,
@@ -360,15 +374,13 @@ export function Button({ label, onPress, variant = 'primary', icon, disabled }: 
           minHeight: responsive.isPhone ? 44 : 40,
         },
         { backgroundColor: tone.backgroundColor, borderColor: tone.borderColor },
-        pressed && !disabled && styles.pressed,
-        disabled && styles.disabled,
       ]}
     >
       {icon ? <Ionicons name={icon} size={16} color={tone.color} /> : null}
       <Text style={[styles.buttonText, { color: tone.color }]}>
         {label}
       </Text>
-    </Pressable>
+    </PressableScale>
   );
 }
 
@@ -534,6 +546,9 @@ const styles = StyleSheet.create({
   pressed: {
     opacity: 0.85,
   },
+  privacyToggleHiddenIcon: {
+    position: 'absolute',
+  },
   privacyToggle: {
     width: spacing(10),
     height: spacing(10),
@@ -560,9 +575,6 @@ const styles = StyleSheet.create({
   buttonText: {
     fontSize: typography.fontSize[14],
     fontWeight: typography.fontWeight.semibold,
-  },
-  disabled: {
-    opacity: 0.5,
   },
   field: {
     gap: spacing(1.5),
