@@ -1,0 +1,81 @@
+import type { CategoryBudgetEntry } from '@/features/category-budgets/services/category-budget-view-model';
+import { fromCents, toCents } from '@/features/transactions/utils/transaction-allocations';
+import { getLocalCalendarDate, parseLocalCalendarDate } from '@/features/transactions/utils/transaction-create-form';
+
+export type SpendingRow = { id: string; type: 'income' | 'expense'; amount: number; date: string; transferGroupId: string | null };
+export type SpendingDay = { date: string; amount: number; unusual: boolean };
+export type Spending = {
+  days: SpendingDay[] /* 1st to today */;
+  monthTotal: number;
+  monthAverage: number;
+  weekDays: SpendingDay[] /* last seven days, oldest first */;
+  weekTotal: number;
+  weekAverage: number;
+  lastMonthToDate: number;
+};
+export type BudgetPace = { left: number; ahead: number /* negative when behind */ };
+
+export function buildSpending(rows: SpendingRow[], effectiveAmountById: ReadonlyMap<string, number>, today: string): Spending {
+  const centsByDate = new Map<string, number>();
+  for (const row of rows) {
+    if (row.type !== 'expense' || row.transferGroupId) continue;
+    const cents = toCents(effectiveAmountById.get(row.id) ?? row.amount);
+    centsByDate.set(row.date, (centsByDate.get(row.date) ?? 0) + cents);
+  }
+
+  const now = parseLocalCalendarDate(today)!;
+  const [year, month, day] = [now.getFullYear(), now.getMonth(), now.getDate()];
+  // day numbers below 1 roll back into the month before
+  const dateOf = (dayNumber: number, monthIndex = month) => getLocalCalendarDate(new Date(year, monthIndex, dayNumber));
+  const cents = (date: string) => centsByDate.get(date) ?? 0;
+  const sumCents = (dates: string[]) => dates.reduce((sum, date) => sum + cents(date), 0);
+  const upTo = (length: number, monthIndex = month) => Array.from({ length }, (_, index) => dateOf(index + 1, monthIndex));
+
+  const monthDates = upTo(day);
+  const monthCents = sumCents(monthDates);
+  const toDay = (date: string): SpendingDay => ({
+    date,
+    amount: fromCents(cents(date)),
+    // more than twice the average per day, once the month has seven days
+    unusual: day >= 7 && date >= monthDates[0] && cents(date) * day > 2 * monthCents,
+  });
+  const weekDates = Array.from({ length: 7 }, (_, index) => dateOf(day - 6 + index));
+  const weekCents = sumCents(weekDates);
+  const lastMonthLength = new Date(year, month, 0).getDate();
+
+  return {
+    days: monthDates.map(toDay),
+    monthTotal: fromCents(monthCents),
+    monthAverage: fromCents(Math.round(monthCents / day)),
+    weekDays: weekDates.map(toDay),
+    weekTotal: fromCents(weekCents),
+    weekAverage: fromCents(Math.round(weekCents / 7)),
+    lastMonthToDate: fromCents(sumCents(upTo(Math.min(day, lastMonthLength), month - 1))),
+  };
+}
+
+export function buildBudgetPace(
+  entries: Pick<CategoryBudgetEntry, 'categoryId' | 'parentId' | 'budgetAmount' | 'actualSpent'>[],
+  today: string,
+): BudgetPace | null {
+  if (entries.length === 0) return null;
+
+  // a budgeted parent's figures already include its children
+  // shortcut: looks one level up, like the two levels the app shows; pass mainCategoryId if deeper categories get budgets
+  const budgeted = new Set(entries.map((entry) => entry.categoryId));
+  let limitCents = 0;
+  let spentCents = 0;
+  for (const entry of entries) {
+    if (entry.parentId && budgeted.has(entry.parentId)) continue;
+    limitCents += toCents(entry.budgetAmount);
+    spentCents += toCents(entry.actualSpent);
+  }
+
+  const now = parseLocalCalendarDate(today)!;
+  const monthLength = new Date(now.getFullYear(), now.getMonth() + 1, 0).getDate();
+
+  return {
+    left: fromCents(limitCents - spentCents),
+    ahead: fromCents(spentCents - Math.round((limitCents * now.getDate()) / monthLength)),
+  };
+}
