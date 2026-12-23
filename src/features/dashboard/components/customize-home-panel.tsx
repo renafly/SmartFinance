@@ -40,9 +40,15 @@ function SwitchRow({
       aria-checked={checked}
       disabled={disabled}
       onPress={onToggle}
-      // react-native-web handles Space only for buttons, not for switches
+      // react-native-web ignores Space on switches and lets it scroll the panel
       {...(Platform.OS === "web"
-        ? { onKeyUp: (event: { key: string }) => event.key === " " && !disabled && onToggle() }
+        ? {
+            onKeyDown: (event: { key: string; repeat: boolean; preventDefault(): void }) => {
+              if (event.key !== " ") return;
+              event.preventDefault();
+              if (!event.repeat && !disabled) onToggle();
+            },
+          }
         : null)}
       style={{
         flexDirection: "row",

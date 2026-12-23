@@ -17,8 +17,8 @@ jest.setTimeout(60000);
 
 const onChange = jest.fn();
 
-function Harness({ canEdit }: { canEdit: boolean }) {
-  const [config, setConfig] = useState<HomeConfig>(DEFAULT_HOME_CONFIG);
+function Harness({ canEdit, initial }: { canEdit: boolean; initial: HomeConfig }) {
+  const [config, setConfig] = useState(initial);
   return (
     <ThemeProvider>
       <CustomizeHomePanel
@@ -37,7 +37,8 @@ function Harness({ canEdit }: { canEdit: boolean }) {
   );
 }
 
-const renderPanel = (canEdit = true) => render(<Harness canEdit={canEdit} />);
+const renderPanel = (canEdit = true, initial: HomeConfig = DEFAULT_HOME_CONFIG) =>
+  render(<Harness canEdit={canEdit} initial={initial} />);
 const toggle = (name: string) => screen.getByRole('switch', { name });
 const button = (name: string) => screen.getByRole('button', { name });
 
@@ -75,6 +76,14 @@ describe('CustomizeHomePanel', () => {
     await fireEvent.press(toggle('Main account'));
     expect(onChange).toHaveBeenLastCalledWith({ ...DEFAULT_HOME_CONFIG, excludedAccountIds: [] });
     expect(onChange).toHaveBeenCalledTimes(2);
+  });
+
+  it('keeps the excluded accounts that are no longer listed', async () => {
+    await renderPanel(true, { ...DEFAULT_HOME_CONFIG, excludedAccountIds: ['gone'] });
+
+    await fireEvent.press(toggle('Main account'));
+
+    expect(onChange).toHaveBeenCalledWith({ ...DEFAULT_HOME_CONFIG, excludedAccountIds: ['gone', 'main'] });
   });
 
   it('moves a section and names what the buttons do', async () => {
