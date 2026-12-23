@@ -58,4 +58,16 @@ describe('Amount', () => {
     const hidden = await renderAmount({ value: 42.9, tone: 'expense' });
     expect(hidden.text).toBe('−€••.••');
   });
+
+  it('does not count a big total to its new value while hidden', async () => {
+    usePrivacyStore.setState({ hideValues: true });
+    const total = (value: number) => (
+      <ThemeProvider>
+        <Amount value={value} size="hero" />
+      </ThemeProvider>
+    );
+    await render(total(1));
+    await screen.rerender(total(1000));
+    expect(screen.getByText('€•,•••.••')).toBeTruthy();
+  });
 });
