@@ -1,13 +1,10 @@
 import { useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Platform, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { CountUp } from '@/components/count-up';
-import { formatCurrency } from '@/components/migrated-page';
 import { SkeletonRows } from '@/components/skeleton';
 import { parseLocalCalendarDate } from '@/features/transactions/utils/transaction-create-form';
-import { displayCurrency } from '@/shared/lib/mask-currency';
-import { usePrivacyStore } from '@/stores/privacyStore';
 import { darkColors } from '@/theme/colors';
 import { useResponsiveMetrics } from '@/theme/responsive';
 import { typography } from '@/theme/typography';
@@ -15,14 +12,13 @@ import { typography } from '@/theme/typography';
 import type { HomeConfig } from '../home-config';
 import type { HomeSpending } from '../spending';
 import { DailyBars, type Bar } from './daily-bars';
+import { pressedState, TOUCH, useHomeMoney } from './home-block';
 
 // The card looks the same in both themes, so it reads the dark palette directly.
 const { financialNeutral: block, background: ink, foreground: onInk, financialAttention: attention } = darkColors;
 
 const PADDING = 20;
 const CENTS_SCALE = 0.42;
-/** Buttons are 36 high; a finger gets 44. */
-const TOUCH = { top: 4, bottom: 4 };
 
 type SpendingCardProps = {
   data: HomeSpending | null;
@@ -75,7 +71,7 @@ function Content({
   onOpenTransactions: () => void;
 }) {
   const { t, i18n } = useTranslation('common');
-  const hideValues = usePrivacyStore((s) => s.hideValues);
+  const { hideValues, money } = useHomeMoney();
   const [chosenMetric, setMetric] = useState<'free' | 'left' | 'spent' | 'average'>('free');
   const [span, setSpan] = useState<'month' | 'week'>('month');
   const [chart, setChart] = useState<'spending' | 'balance'>('spending');
@@ -95,8 +91,6 @@ function Content({
     average,
   }[metric];
 
-  // While hidden, a minus would still say which way the money goes.
-  const money = (value: number) => displayCurrency(formatCurrency(hideValues ? Math.abs(value) : value), hideValues);
   const formatDay = (date: Date, month: 'long' | 'short') =>
     date.toLocaleDateString(i18n.language?.startsWith('pt') ? 'pt-PT' : 'en-GB', { day: 'numeric', month });
   const dayOf = (date: string, month: 'long' | 'short') => formatDay(parseLocalCalendarDate(date)!, month);
@@ -319,9 +313,6 @@ function Choice({ selected, onPress, children }: { selected: boolean; onPress: (
     </Pressable>
   );
 }
-
-/** A web button says it is on with aria-pressed, which native doesn't know. */
-const pressedState = (on: boolean) => (Platform.OS === 'web' ? { 'aria-pressed': on } : { accessibilityState: { selected: on } });
 
 const semibold = { fontFamily: typography.fontFamily.semibold, color: ink } as const;
 
