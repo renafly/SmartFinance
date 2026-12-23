@@ -59,22 +59,31 @@ export class TransactionReimbursementsRepository extends BaseRepository<"transac
   /**
    * Bulk effective-amounts lookup for a household, so a transactions list
    * can decorate every row (original amount struck through, effective
-   * amount, over-reimbursed badge) with a single query instead of one
-   * request per row. Only rows that actually have a reimbursement are
-   * useful to the caller, so amount-unaffected rows (reimbursed_total = 0)
-   * are filtered out server-side.
+   * amount, over-reimbursed badge) without one request per row. Only rows
+   * that actually have a reimbursement are useful to the caller, so
+   * amount-unaffected rows (reimbursed_total = 0) are filtered out
+   * server-side.
    */
   async listEffectiveAmountsForHousehold(
     householdId: string,
   ): Promise<RepoResult<TransactionEffectiveAmount[]>> {
-    const { data, error } = await this.client
-      .from("transaction_effective_amounts")
-      .select("*")
-      .eq("household_id", householdId)
-      .neq("reimbursed_total", 0);
+    // the API returns at most 1,000 rows per request (max_rows)
+    const pageSize = 1000;
+    const rows: TransactionEffectiveAmount[] = [];
 
-    if (error) return { data: null, error };
-    return { data: data ?? [], error: null };
+    for (let from = 0; ; from += pageSize) {
+      const { data, error } = await this.client
+        .from("transaction_effective_amounts")
+        .select("*")
+        .eq("household_id", householdId)
+        .neq("reimbursed_total", 0)
+        .order("transaction_id")
+        .range(from, from + pageSize - 1);
+
+      if (error) return { data: null, error };
+      rows.push(...(data ?? []));
+      if ((data ?? []).length < pageSize) return { data: rows, error: null };
+    }
   }
 
   /**
