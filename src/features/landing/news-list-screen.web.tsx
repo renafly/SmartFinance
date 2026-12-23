@@ -74,13 +74,11 @@ export default function NewsListScreen() {
             {newsPosts.map((post) => (
               <Link key={post.slug} href={`/news/${post.slug}`} asChild>
                 <Pressable
-                  style={({ pressed }) =>
-                    StyleSheet.flatten([
-                      styles.card,
-                      { backgroundColor: colors.surface, borderColor: colors.border },
-                      pressed && styles.cardPressed,
-                    ])
-                  }
+                  // Not a function: Link asChild drops function styles.
+                  style={StyleSheet.flatten([
+                    styles.card,
+                    { backgroundColor: colors.surface, borderColor: colors.border },
+                  ])}
                 >
                   <View style={styles.cardTop}>
                     <View
@@ -181,7 +179,6 @@ const styles = StyleSheet.create({
     borderRadius: 18,
     padding: 25,
   },
-  cardPressed: { opacity: 0.85 },
   cardTop: {
     flexDirection: "row",
     alignItems: "center",

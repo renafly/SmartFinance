@@ -56,15 +56,13 @@ function HeaderCta({
   return (
     <Link href={href} asChild>
       <Pressable
-        style={({ pressed }) =>
-          StyleSheet.flatten([
-            styles.cta,
-            secondary
-              ? { borderColor: colors.border, backgroundColor: colors.surface }
-              : { borderColor: "transparent", backgroundColor: colors.primary },
-            pressed && styles.pressed,
-          ])
-        }
+        // Not a function: Link asChild drops function styles.
+        style={StyleSheet.flatten([
+          styles.cta,
+          secondary
+            ? { borderColor: colors.border, backgroundColor: colors.surface }
+            : { borderColor: "transparent", backgroundColor: colors.primary },
+        ])}
       >
         <Text
           style={[
@@ -273,7 +271,6 @@ const styles = StyleSheet.create({
     justifyContent: "center",
   },
   ctaText: { fontSize: 14, fontWeight: "700" },
-  pressed: { opacity: 0.76 },
   menuButton: {
     width: 42,
     height: 42,

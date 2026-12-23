@@ -262,7 +262,14 @@ export default function LandingScreen() {
                     { backgroundColor: colors.primary },
                   ]}
                 >
-                  <Text style={styles.stepNumberText}>{index + 1}</Text>
+                  <Text
+                    style={[
+                      styles.stepNumberText,
+                      { color: colors.primaryForeground },
+                    ]}
+                  >
+                    {index + 1}
+                  </Text>
                 </View>
                 <View style={styles.stepCopy}>
                   <Text style={[styles.cardTitle, { color: colors.text }]}>
@@ -290,16 +297,14 @@ export default function LandingScreen() {
             {featuredPosts.map((post) => (
               <Link key={post.slug} href={`/news/${post.slug}`} asChild>
                 <Pressable
-                  style={({ pressed }) =>
-                    StyleSheet.flatten([
-                      styles.card,
-                      {
-                        backgroundColor: colors.surface,
-                        borderColor: colors.border,
-                      },
-                      pressed && styles.pressed,
-                    ])
-                  }
+                  // Not a function: Link asChild drops function styles.
+                  style={StyleSheet.flatten([
+                    styles.card,
+                    {
+                      backgroundColor: colors.surface,
+                      borderColor: colors.border,
+                    },
+                  ])}
                 >
                   <MaterialIcons color={colors.primary} name={post.icon} size={27} />
                   <Text style={[styles.newsMeta, { color: colors.primary }]}>
@@ -504,7 +509,7 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
   },
-  stepNumberText: { color: "#FFFFFF", fontWeight: "800" },
+  stepNumberText: { fontWeight: "800" },
   stepCopy: { flex: 1 },
   newsMeta: {
     fontSize: 11,
@@ -538,5 +543,4 @@ const styles = StyleSheet.create({
     marginTop: 10,
     marginBottom: 24,
   },
-  pressed: { opacity: 0.76 },
 });
