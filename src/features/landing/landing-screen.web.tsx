@@ -31,15 +31,13 @@ function Cta({
     <Magnetic>
       <Link href={href} asChild>
         <Pressable
-          style={({ pressed }) =>
-            StyleSheet.flatten([
-              styles.cta,
-              secondary
-                ? { borderColor: colors.border, backgroundColor: colors.surface }
-                : { backgroundColor: colors.primary },
-              pressed && styles.pressed,
-            ])
-          }
+          // Not a function: Link asChild drops function styles.
+          style={StyleSheet.flatten([
+            styles.cta,
+            secondary
+              ? { borderColor: colors.border, backgroundColor: colors.surface }
+              : { backgroundColor: colors.primary },
+          ])}
         >
           <Text
             style={[
@@ -264,7 +262,14 @@ export default function LandingScreen() {
                     { backgroundColor: colors.primary },
                   ]}
                 >
-                  <Text style={styles.stepNumberText}>{index + 1}</Text>
+                  <Text
+                    style={[
+                      styles.stepNumberText,
+                      { color: colors.primaryForeground },
+                    ]}
+                  >
+                    {index + 1}
+                  </Text>
                 </View>
                 <View style={styles.stepCopy}>
                   <Text style={[styles.cardTitle, { color: colors.text }]}>
@@ -292,16 +297,14 @@ export default function LandingScreen() {
             {featuredPosts.map((post) => (
               <Link key={post.slug} href={`/news/${post.slug}`} asChild>
                 <Pressable
-                  style={({ pressed }) =>
-                    StyleSheet.flatten([
-                      styles.card,
-                      {
-                        backgroundColor: colors.surface,
-                        borderColor: colors.border,
-                      },
-                      pressed && styles.pressed,
-                    ])
-                  }
+                  // Not a function: Link asChild drops function styles.
+                  style={StyleSheet.flatten([
+                    styles.card,
+                    {
+                      backgroundColor: colors.surface,
+                      borderColor: colors.border,
+                    },
+                  ])}
                 >
                   <MaterialIcons color={colors.primary} name={post.icon} size={27} />
                   <Text style={[styles.newsMeta, { color: colors.primary }]}>
@@ -322,8 +325,12 @@ export default function LandingScreen() {
         </View>
 
         <View style={[styles.finalCta, { backgroundColor: colors.primary }]}>
-          <Text style={styles.finalTitle}>{t("landing.final.title")}</Text>
-          <Text style={styles.finalBody}>{t("landing.final.description")}</Text>
+          <Text style={[styles.finalTitle, { color: colors.primaryForeground }]}>
+            {t("landing.final.title")}
+          </Text>
+          <Text style={[styles.finalBody, { color: colors.primaryForeground }]}>
+            {t("landing.final.description")}
+          </Text>
           <Cta href="/login" label={t("landing.final.action")} secondary />
         </View>
         <PublicFooter />
@@ -502,7 +509,7 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
   },
-  stepNumberText: { color: "#FFFFFF", fontWeight: "800" },
+  stepNumberText: { fontWeight: "800" },
   stepCopy: { flex: 1 },
   newsMeta: {
     fontSize: 11,
@@ -522,14 +529,13 @@ const styles = StyleSheet.create({
     alignItems: "center",
   },
   finalTitle: {
-    color: "#FFFFFF",
     textAlign: "center",
     fontSize: 34,
     lineHeight: 42,
     fontWeight: "800",
   },
   finalBody: {
-    color: "rgba(255,255,255,0.82)",
+    opacity: 0.82,
     textAlign: "center",
     fontSize: 16,
     lineHeight: 25,
@@ -537,5 +543,4 @@ const styles = StyleSheet.create({
     marginTop: 10,
     marginBottom: 24,
   },
-  pressed: { opacity: 0.76 },
 });

@@ -23,7 +23,9 @@ export function PublicBrand() {
     <Link href="/" asChild>
       <Pressable accessibilityRole="link" style={styles.brand}>
         <View style={[styles.logo, { backgroundColor: colors.primary }]}>
-          <Text style={styles.logoText}>S</Text>
+          <Text style={[styles.logoText, { color: colors.primaryForeground }]}>
+            S
+          </Text>
         </View>
         <Text style={[styles.brandText, { color: colors.text }]}>
           Kintally
@@ -54,15 +56,13 @@ function HeaderCta({
   return (
     <Link href={href} asChild>
       <Pressable
-        style={({ pressed }) =>
-          StyleSheet.flatten([
-            styles.cta,
-            secondary
-              ? { borderColor: colors.border, backgroundColor: colors.surface }
-              : { borderColor: "transparent", backgroundColor: colors.primary },
-            pressed && styles.pressed,
-          ])
-        }
+        // Not a function: Link asChild drops function styles.
+        style={StyleSheet.flatten([
+          styles.cta,
+          secondary
+            ? { borderColor: colors.border, backgroundColor: colors.surface }
+            : { borderColor: "transparent", backgroundColor: colors.primary },
+        ])}
       >
         <Text
           style={[
@@ -255,7 +255,7 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
   },
-  logoText: { color: "#fff", fontWeight: "800", fontSize: 20 },
+  logoText: { fontWeight: "800", fontSize: 20 },
   brandText: { fontWeight: "800", fontSize: 18 },
   nav: { flexDirection: "row", gap: 26, alignItems: "center" },
   navLink: { fontSize: 14, fontWeight: "600", textDecorationLine: "none" },
@@ -271,7 +271,6 @@ const styles = StyleSheet.create({
     justifyContent: "center",
   },
   ctaText: { fontSize: 14, fontWeight: "700" },
-  pressed: { opacity: 0.76 },
   menuButton: {
     width: 42,
     height: 42,
