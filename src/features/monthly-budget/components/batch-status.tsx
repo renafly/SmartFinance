@@ -83,6 +83,12 @@ export function BatchStatus({ monthLabel, batchId, transferCount, transferTotal,
       {showList ? (
         <View style={{ gap: spacing(1.5), padding: spacing(2.5), borderRadius: radius.md, backgroundColor: colors.surface } as any}>
           {transactionsQuery.isLoading ? <ActivityIndicator color={colors.primary} /> : null}
+          {transactionsQuery.isLoadingError ? (
+            <>
+              <Text style={{ color: colors.textSecondary } as any}>{t('budget.plan.transfersLoadFailed')}</Text>
+              <Button label={t('dashboard.home.retry')} variant="secondary" onPress={() => void transactionsQuery.refetch()} />
+            </>
+          ) : null}
           {rows.map((row) => (
             <View key={row.key} style={{ flexDirection: 'row', alignItems: 'center', gap: spacing(2) } as any}>
               <View style={{ flex: 1, minWidth: 0 } as any}>
