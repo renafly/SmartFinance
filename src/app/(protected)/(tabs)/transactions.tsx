@@ -2069,9 +2069,9 @@ export default function TransactionsScreen() {
                         </TableCell>,
                         <TableCell key="balance" align="right">
                           {item.is_split && allocationEntries.length > 0 ? (
-                            <View style={{ gap: spacing(0.75), alignItems: "flex-end" }}>
+                            <View style={{ gap: spacing(0.75), alignItems: "flex-end", maxWidth: "100%" }}>
                               {visibleAllocationEntries.map((entry) => (
-                                <View key={entry.id} style={{ alignItems: "flex-end" }}>
+                                <View key={entry.id} style={{ alignItems: "flex-end", maxWidth: "100%" }}>
                                   <Text style={styles.transactionContext} numberOfLines={1}>
                                     {allocationEntryName(entry)}
                                     {!isSingleMemberHousehold
@@ -2098,8 +2098,8 @@ export default function TransactionsScreen() {
                             item.destination_balance_after_transaction == null ? (
                               <Text style={styles.transactionBalance}>—</Text>
                             ) : (
-                              <View style={{ gap: spacing(0.75), alignItems: "flex-end" }}>
-                                <View style={{ alignItems: "flex-end" }}>
+                              <View style={{ gap: spacing(0.75), alignItems: "flex-end", maxWidth: "100%" }}>
+                                <View style={{ alignItems: "flex-end", maxWidth: "100%" }}>
                                   <Text style={styles.transactionContext} numberOfLines={1}>
                                     {item.source_account?.name ?? t("transactions.sourceAccount")}
                                   </Text>
@@ -2109,7 +2109,7 @@ export default function TransactionsScreen() {
                                       : displayCurrency(formatCurrency(item.balance_after_transaction), hideValues)}
                                   </Text>
                                 </View>
-                                <View style={{ alignItems: "flex-end" }}>
+                                <View style={{ alignItems: "flex-end", maxWidth: "100%" }}>
                                   <Text style={styles.transactionContext} numberOfLines={1}>
                                     {item.destination_account?.name ?? t("transactions.destinationAccount")}
                                   </Text>
@@ -2124,17 +2124,9 @@ export default function TransactionsScreen() {
                           ) : item.balance_after_transaction == null ? (
                             <Text style={styles.transactionBalance}>—</Text>
                           ) : (
-                            <View style={{ alignItems: "flex-end" }}>
-                              <Text style={styles.transactionContext} numberOfLines={1}>
-                                {getTransactionAccountLabel(item)}
-                                {!isSingleMemberHousehold
-                                  ? ` · ${getTransactionAccountOwnerLabel(item)}`
-                                  : ""}
-                              </Text>
-                              <Text style={styles.transactionBalance}>
-                                {displayCurrency(formatCurrency(item.balance_after_transaction), hideValues)}
-                              </Text>
-                            </View>
+                            <Text style={styles.transactionBalance}>
+                              {displayCurrency(formatCurrency(item.balance_after_transaction), hideValues)}
+                            </Text>
                           )}
                         </TableCell>,
                         <TableCell key="actions" flex={1.1} align="right" mobilePinned>
