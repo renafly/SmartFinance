@@ -91,7 +91,7 @@ describe('MainSidebar', () => {
 });
 
 describe('shouldShowBugReportFab', () => {
-  it.each(['/', '/transactions', '/accounts', '/budget', '/feedback'])('hides it on %s', (path) => {
+  it.each(['/', '/transactions', '/accounts', '/budget', '/feedback', '/add'])('hides it on %s', (path) => {
     expect(shouldShowBugReportFab(path)).toBe(false);
   });
 

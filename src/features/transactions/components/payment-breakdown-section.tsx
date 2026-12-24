@@ -30,12 +30,15 @@ import { computeEffectiveAmount } from "@/features/transactions/utils/reimbursem
  */
 export function PaymentBreakdownSection({
   bare = false,
+  maskAmounts = true,
   originalAmount,
   reimbursements,
   reimbursedBy,
   children,
 }: {
   bare?: boolean;
+  /** False in the add form, where every amount here is one the user is typing. */
+  maskAmounts?: boolean;
   originalAmount: number;
   /** Rows counted in the summary; reimbursed/effective tiles show only when some exist. */
   reimbursements: readonly { amount: number }[];
@@ -45,7 +48,7 @@ export function PaymentBreakdownSection({
   children: ReactNode;
 }) {
   const { t } = useTranslation("common");
-  const hideValues = usePrivacyStore((state) => state.hideValues);
+  const hideValues = usePrivacyStore((state) => state.hideValues) && maskAmounts;
   const { colors } = useTheme();
   const [collapsed, setCollapsed] = useState(false);
 

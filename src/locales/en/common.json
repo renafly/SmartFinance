@@ -1132,6 +1132,8 @@
       "same_account": "different source and destination accounts"
     },
     "createSuccess": "Transaction created",
+    "createError": "Couldn't save the movement: {{detail}}. Everything you entered is still here.",
+    "attachmentRejected": "This file can't be attached. Use a JPG, PNG, WebP or PDF up to 10 MB.",
     "updateSuccess": "Transaction updated",
     "originalBankText": "Original bank text",
     "monthMoneyFlow": "View this income's money flow",

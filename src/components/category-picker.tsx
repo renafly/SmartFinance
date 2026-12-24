@@ -1,5 +1,6 @@
 import { useMemo, useState } from "react";
 import { Pressable, Text, View } from "react-native";
+import { useTranslation } from "react-i18next";
 import { Ionicons } from "@expo/vector-icons";
 
 import { groupCategoriesByParent } from "@/features/categories/group-categories";
@@ -48,6 +49,7 @@ export function CategoryPicker({
   clearLabel,
   disabled,
 }: CategoryPickerProps) {
+  const { t } = useTranslation("common");
   const [open, setOpen] = useState(false);
   const [expandedIds, setExpandedIds] = useState<Set<string>>(() => new Set());
 
@@ -111,7 +113,7 @@ export function CategoryPicker({
         visible={open}
         title={label}
         subtitle={hint ?? placeholder}
-        closeLabel={placeholder}
+        closeLabel={t("close")}
         onClose={() => setOpen(false)}
       >
         <View style={{ gap: spacing(2) }}>

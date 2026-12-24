@@ -21,7 +21,7 @@ import {
   formatDate,
 } from "@/components/migrated-page";
 import { SegmentedControl } from "@/components/segmented-control";
-import { useAccountsWithBalances } from "@/features/accounts/hooks";
+import { useAccountsWithBalances, useActiveAccountsWithBalances } from "@/features/accounts/hooks";
 import { useCategories } from "@/features/categories/hooks";
 import { displayCurrency } from "@/shared/lib/mask-currency";
 import { usePrivacyStore } from "@/stores/privacyStore";
@@ -59,7 +59,7 @@ export function RecurringTransferCreateForm({
   const { t } = useTranslation("common");
   const { colors } = useTheme();
   const { householdId, profile } = useAuth();
-  const accountsQuery = useAccountsWithBalances();
+  const accounts = useActiveAccountsWithBalances();
   const membersQuery = useHouseholdMemberDetails();
   const savingPotsQuery = useSavingPots();
   const savingPotAssignmentsQuery = useSavingPotAccountAssignments();
@@ -69,7 +69,6 @@ export function RecurringTransferCreateForm({
   );
   const [error, setError] = useState<string | null>(null);
 
-  const accounts = accountsQuery.data ?? [];
   const members = (membersQuery.data ?? []).filter(
     (member) => member.status === "accepted",
   );
@@ -120,35 +119,37 @@ export function RecurringTransferCreateForm({
     }
 
     setError(null);
-    await createRecurring.mutateAsync({
-      household_id: householdId,
-      account_id: draft.sourceAccountId,
-      destination_account_id: draft.destination.id,
-      destination_pot_id: null,
-      rule_kind: "transfer",
-      category_id: null,
-      title: draft.title.trim(),
-      notes: draft.notes.trim() || null,
-      amount: movementAmount(draft),
-      type: "expense",
-      frequency: draft.frequency,
-      excluded_months:
-        draft.frequency === "custom"
-          ? normalizeMonths(draft.excludedMonths)
-          : [],
-      next_run: draft.nextRun,
-      created_by: draft.createdById || profile.id,
-      endCondition: endConditionPayload(draft),
-    } as any);
+    try {
+      await createRecurring.mutateAsync({
+        household_id: householdId,
+        account_id: draft.sourceAccountId,
+        destination_account_id: draft.destination.id,
+        destination_pot_id: null,
+        rule_kind: "transfer",
+        category_id: null,
+        title: draft.title.trim(),
+        notes: draft.notes.trim() || null,
+        amount: movementAmount(draft),
+        type: "expense",
+        frequency: draft.frequency,
+        excluded_months:
+          draft.frequency === "custom"
+            ? normalizeMonths(draft.excludedMonths)
+            : [],
+        next_run: draft.nextRun,
+        created_by: draft.createdById || profile.id,
+        endCondition: endConditionPayload(draft),
+      } as any);
+    } catch (cause) {
+      setError(t("transactions.createError", { detail: (cause as Error)?.message ?? t("unknownError") }));
+      return;
+    }
     setDraft(emptyDraft("recurring-transfer", profile.id));
     onCreated?.();
   }
 
   return (
     <View style={styles.formFields}>
-      {error ? (
-        <Text style={{ color: colors.destructive }}>{error}</Text>
-      ) : null}
       <MovementFields
         value={draft}
         onChange={(patch) => setDraft((current) => ({ ...current, ...patch }))}
@@ -160,6 +161,19 @@ export function RecurringTransferCreateForm({
         t={t}
         lockKind
       />
+      {/* Next to the button that caused it. */}
+      {error ? (
+        <Text accessibilityRole="alert" style={{ color: colors.destructive }}>{error}</Text>
+      ) : movementIssues(draft).length > 0 ? (
+        <Text
+          accessibilityLiveRegion="polite"
+          style={{ color: colors.textSecondary, fontSize: typography.fontSize[13] }}
+        >
+          {t("transfers.missingFields", {
+            fields: movementIssues(draft).map((issue) => t(`transfers.issues.${issue}`)).join(", "),
+          })}
+        </Text>
+      ) : null}
       <Button
         label={
           createRecurring.isPending

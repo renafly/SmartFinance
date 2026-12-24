@@ -169,6 +169,8 @@ type SplitAllocationsEditorProps<T extends AllocationDraft = AllocationDraft> = 
   /** Table layout: what each account received back (reimbursements),
    * shown read-only next to its cost. The column appears only when set. */
   receivedByAccountId?: ReadonlyMap<string, number>;
+  /** False in the add form, where every amount here is one the user is typing. */
+  maskAmounts?: boolean;
 };
 
 function usedTargetKeys<T extends AllocationDraft>(allocations: T[], excludeId: string): Set<string> {
@@ -261,10 +263,11 @@ export function SplitAllocationsEditor<T extends AllocationDraft = AllocationDra
   zeroAllowedTargetKeys,
   layout = "cards",
   receivedByAccountId,
+  maskAmounts = true,
 }: SplitAllocationsEditorProps<T>) {
   const { t } = useTranslation("common");
   const { colors } = useTheme();
-  const hideValues = usePrivacyStore((state) => state.hideValues);
+  const hideValues = usePrivacyStore((state) => state.hideValues) && maskAmounts;
   const money = (value: number) => displayCurrency(formatCurrency(value), hideValues);
 
   const totalCents = toCents(totalAmount);

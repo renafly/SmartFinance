@@ -1,6 +1,6 @@
 import * as DocumentPicker from "expo-document-picker";
 import * as Haptics from "expo-haptics";
-import { useMemo, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Platform } from "react-native";
 
@@ -31,7 +31,11 @@ import {
   getLocalCalendarDate,
   type TransactionCreateReset,
 } from "@/features/transactions/utils/transaction-create-form";
-import { parseAmountInput } from "@/features/transactions/utils/transaction-draft";
+import {
+  parseAmountInput,
+  validateTransactionEssentials,
+  validateTransferEdit,
+} from "@/features/transactions/utils/transaction-draft";
 import { useAuth } from "@/providers/AuthProvider";
 import { useToast } from "@/providers/ToastProvider";
 
@@ -43,6 +47,13 @@ export type AttachmentDraft = {
   fileSize: number;
   mimeType: string;
   previewUri: string;
+};
+
+/** Split errors whose text lives outside transactions.split.errors. */
+const SPLIT_ERROR_TEXT: Record<string, string> = {
+  pots_with_reimbursements: "transactions.paymentBreakdown.potsWithReimbursements",
+  reimbursed_exceeds_amount: "transactions.paymentBreakdown.splitUnavailable",
+  receiving_outside_split: "transactions.split.errors.missing_target",
 };
 
 /**
@@ -94,6 +105,12 @@ export function useTransactionCreateForm({ firstAccountId }: { firstAccountId: s
   const [reimbursementInputMode, setReimbursementInputMode] = useState<SplitInputMode>("value");
   const [splitInputMode, setSplitInputMode] = useState<SplitInputMode>("value");
   const [createModalOpen, setCreateModalOpen] = useState(false);
+  // Covers the whole save, not one mutation: tags and splits are written after
+  // the row exists, and a second press then would create it again. The ref
+  // stops a press that lands before the re-render.
+  const savingRef = useRef(false);
+  const [saving, setSaving] = useState(false);
+  const [saveError, setSaveError] = useState<string | null>(null);
   // Bumped by "Create and add another" so the essentials remount and the
   // amount field gets focus again (web), as the old wizard's reset did.
   const [createFormKey, setCreateFormKey] = useState(0);
@@ -188,24 +205,33 @@ export function useTransactionCreateForm({ firstAccountId }: { firstAccountId: s
         : [],
     [reimbursementEnabled, type, parsedReimbursementTarget, reimbursementRowsForAccount],
   );
-  const canCreateTransaction =
-    !createTransaction.isPending &&
-    !saveTransactionAllocations.isPending &&
-    !saveTransactionFunding.isPending &&
-    Boolean(householdId) &&
-    Boolean(profile?.id) &&
-    Boolean(effectiveAccountId) &&
-    title.trim().length > 0 &&
-    Number.isFinite(parsedAmount) &&
-    parsedAmount > 0 &&
-    /^\d{4}-\d{2}-\d{2}$/.test(date) &&
-    (!splitEnabled || splitValidationErrors.length === 0) &&
-    (!reimbursementEnabled || reimbursementValidationErrors.length === 0);
-  const canCreateMovement =
-    canCreateTransaction &&
-    (createMovementKind === "transaction" ||
-      (Boolean(transferDestination?.id) &&
-        transferDestination?.id !== effectiveAccountId));
+  const missingFields =
+    createMovementKind === "transaction"
+      ? validateTransactionEssentials({ title, amount, date, accountId: effectiveAccountId })
+      : validateTransferEdit({
+          title,
+          amount,
+          date,
+          sourceAccountId: effectiveAccountId,
+          destinationAccountId: transferDestination?.id,
+        });
+  // A transfer has no split or reimbursements, even if one was started before switching to it.
+  const splitError = createMovementKind === "transaction" ? splitValidationErrors[0] : undefined;
+  const reimbursementError = createMovementKind === "transaction" ? reimbursementValidationErrors[0] : undefined;
+  /** Why the save buttons are disabled, or null when the form is complete. */
+  const incompleteReason =
+    missingFields.length > 0
+      ? t("transfers.missingFields", {
+          fields: missingFields.map((field) => t(`transactions.transferEditErrors.${field}`)).join(", "),
+        })
+      : reimbursementError === "invalid_total"
+        ? `${t("transactions.reimbursements.expectedAmount")}: ${t("transactions.reimbursements.errorInvalidAmount")}`
+        : reimbursementError
+          ? t(`transactions.reimbursementSplit.errors.${reimbursementError}`)
+          : splitError
+            ? t(SPLIT_ERROR_TEXT[splitError] ?? `transactions.split.errors.${splitError}`)
+            : null;
+  const canCreateMovement = !saving && Boolean(householdId) && Boolean(profile?.id) && incompleteReason === null;
 
   async function handlePickAttachment() {
     const result = await DocumentPicker.getDocumentAsync({
@@ -218,19 +244,23 @@ export function useTransactionCreateForm({ firstAccountId }: { firstAccountId: s
     if (result.canceled || !result.assets?.[0]) return;
 
     const asset = result.assets[0];
-    const file = asset.file ?? (await (await fetch(asset.uri)).blob());
-    const draft = {
-      file,
-      fileName: asset.name ?? `invoice-${Date.now()}`,
-      fileSize: asset.size ?? ("size" in file ? file.size : 0),
-      mimeType:
-        asset.mimeType ??
-        ("type" in file ? file.type : "application/octet-stream"),
-      previewUri: asset.uri,
-    };
+    try {
+      const file = asset.file ?? (await (await fetch(asset.uri)).blob());
+      const draft = {
+        file,
+        fileName: asset.name ?? `invoice-${Date.now()}`,
+        fileSize: asset.size ?? ("size" in file ? file.size : 0),
+        mimeType:
+          asset.mimeType ??
+          ("type" in file ? file.type : "application/octet-stream"),
+        previewUri: asset.uri,
+      };
 
-    validateTransactionAttachment(draft);
-    setAttachment(draft);
+      validateTransactionAttachment(draft);
+      setAttachment(draft);
+    } catch {
+      show(t("transactions.attachmentRejected"));
+    }
   }
 
   function applyCreateFormReset(reset: TransactionCreateReset) {
@@ -255,6 +285,7 @@ export function useTransactionCreateForm({ firstAccountId }: { firstAccountId: s
   }
 
   function openCreateTransaction() {
+    setSaveError(null);
     applyCreateFormReset(getFreshTransactionCreateReset());
     setCreateMovementKind("transaction");
     setTransferDestination(null);
@@ -266,6 +297,21 @@ export function useTransactionCreateForm({ firstAccountId }: { firstAccountId: s
   }
 
   async function handleCreate(keepOpen = false) {
+    if (savingRef.current) return;
+    savingRef.current = true;
+    setSaving(true);
+    setSaveError(null);
+    try {
+      await saveMovement(keepOpen);
+    } catch (error) {
+      setSaveError(t("transactions.createError", { detail: (error as Error)?.message ?? t("unknownError") }));
+    } finally {
+      savingRef.current = false;
+      setSaving(false);
+    }
+  }
+
+  async function saveMovement(keepOpen: boolean) {
     if (
       !householdId ||
       !profile?.id ||
@@ -490,8 +536,9 @@ export function useTransactionCreateForm({ firstAccountId }: { firstAccountId: s
     setReimbursementInputMode,
     createModalOpen,
     createFormKey,
-    createTransaction,
-    createTransfer,
+    saving,
+    saveError,
+    incompleteReason,
     parsedAmountForDisplay,
     effectiveAccountId,
     createSplitAccountIds,

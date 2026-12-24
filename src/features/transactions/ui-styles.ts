@@ -360,15 +360,6 @@ export function createStyles(colors: any, insets: SafeAreaInsets = NO_INSETS) {
       gap: spacing(3.5),
       padding: spacing(5),
     },
-    typeSelector: {
-      flexDirection: "row",
-      alignItems: "center",
-      alignSelf: "flex-start",
-      gap: spacing(2),
-      padding: spacing(2),
-      borderWidth: 1,
-      borderRadius: radius.full,
-    },
     createModalFooter: {
       flexDirection: "row",
       flexWrap: "wrap",

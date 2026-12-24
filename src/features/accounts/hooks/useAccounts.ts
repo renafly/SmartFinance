@@ -1,3 +1,4 @@
+import { useMemo } from 'react'
 import { useQuery } from '@tanstack/react-query'
 
 import { accountsService } from '../services/accounts.service'
@@ -11,6 +12,17 @@ export function useAccounts() {
     queryFn: () => accountsService.getAccounts(householdId!),
     enabled: !!householdId && !isLoading,
   })
+}
+
+/** Accounts new money can go into: useAccountsWithBalances() also returns the archived ones. */
+export function useActiveAccountsWithBalances() {
+  const { data: active } = useAccounts()
+  const { data: withBalances } = useAccountsWithBalances()
+
+  return useMemo(() => {
+    const activeIds = new Set((active ?? []).map((account) => account.id))
+    return (withBalances ?? []).filter((account) => account.id && activeIds.has(account.id))
+  }, [active, withBalances])
 }
 
 export function useAccountsWithBalances() {

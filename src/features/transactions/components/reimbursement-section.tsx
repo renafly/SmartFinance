@@ -214,6 +214,7 @@ function DraftReimbursementSection(
         allocations={rows}
         onChangeAllocations={props.onChange}
         hideTargetPicker
+        maskAmounts={false}
         toggleIcon="return-down-back-outline"
         inputMode={props.inputMode}
         onChangeInputMode={props.onChangeInputMode}
