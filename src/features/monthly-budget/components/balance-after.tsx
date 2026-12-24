@@ -1,21 +1,21 @@
-import { useState } from 'react';
-import { Pressable, Text, View } from 'react-native';
+import { useState, type ReactNode } from 'react';
+import { StyleSheet, Text, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
-import { Ionicons } from '@expo/vector-icons';
 
-import { formatCurrency } from '@/components/migrated-page';
-import { useTheme } from '@/theme/ThemeProvider';
+import { BlockButton, HomeBlock, useHomeMoney } from '@/features/dashboard/components/home-block';
+import { darkColors } from '@/theme/colors';
 import { typography } from '@/theme/typography';
-import { radius } from '@/theme/radius';
-import { spacing } from '@/theme/spacing';
-import { displayCurrency } from '@/shared/lib/mask-currency';
-import { usePrivacyStore } from '@/stores/privacyStore';
-import type { MonthlyPlanSummary, PlanAccountImpact } from '../monthly-plan';
 import type { BudgetAccountLike } from '../types';
+import type { MonthlyPlanSummary } from '../monthly-plan';
 import { groupImpactsByOwner } from '../ui-utils';
+import { planStyles } from './plan-fields';
+
+// The same in both themes, as Home's spending card.
+const { financialNeutral: BLOCK, background: INK } = darkColors;
+const TILE = 'rgba(255, 255, 255, 0.28)';
 
 /**
- * "Balance after" for 2 · Expected movements -- per ACCOUNT, never one
+ * "Balance after" -- per ACCOUNT, never one
  * global number: each account's real current balance, plus this month's
  * not-yet-created income into it, minus/plus the transfers out of/into it.
  * Accounts money leaves from (and income accounts) are always shown;
@@ -28,95 +28,78 @@ export function BalanceAfter({
   summary,
   accountsById,
   ownerLabel,
+  children,
 }: {
   summary: MonthlyPlanSummary;
   accountsById: Map<string, BudgetAccountLike>;
   /** Owner's display name for an owner_profile_id ("Shared" for null). */
   ownerLabel: (ownerProfileId: string | null) => string;
+  /** What to do with the plan, under the balances. */
+  children: ReactNode;
 }) {
   const { t } = useTranslation('common');
-  const { colors } = useTheme();
-  const hideValues = usePrivacyStore((state) => state.hideValues);
+  const { hideValues, money } = useHomeMoney();
   const [showReceiving, setShowReceiving] = useState(false);
 
-  if (summary.impacts.length === 0) return null;
-
-  const money = (amount: number) => displayCurrency(formatCurrency(amount), hideValues);
   const primary = summary.impacts.filter((impact) => impact.isIncomeAccount || impact.outgoing > 0.004);
   const receiving = summary.impacts.filter((impact) => !impact.isIncomeAccount && impact.outgoing <= 0.004);
-  const over = new Set(summary.overAllocatedAccountIds);
-  const primaryIds = new Set(primary.map((impact) => impact.accountId));
+  // While values are hidden, colours and warnings would still say which accounts are short.
+  const over = new Set(hideValues ? [] : summary.overAllocatedAccountIds);
   // Paying/income accounts first, receiving-only ones after, within each owner.
   const visible = showReceiving ? [...primary, ...receiving] : primary;
   const groups = groupImpactsByOwner(visible, accountsById, ownerLabel);
-
-  const line = (impact: PlanAccountImpact, emphasis: boolean) => {
-    const negative = impact.after < -0.004;
-    return (
-      <View key={impact.accountId} style={{ flexDirection: 'row', alignItems: 'center', gap: spacing(3), paddingVertical: spacing(1.5) } as any}>
-        <Text style={{ flex: 1, color: colors.text, fontWeight: String(emphasis ? typography.fontWeight.semibold : typography.fontWeight.regular) } as any} numberOfLines={1}>
-          {accountsById.get(impact.accountId)?.name ?? ''}
-        </Text>
-        <Text style={{ color: colors.textSecondary, fontSize: typography.fontSize[13] } as any}>{money(impact.before)}</Text>
-        <Ionicons name="arrow-forward" size={12} color={colors.textSecondary} />
-        <Text
-          style={{
-            minWidth: 90,
-            textAlign: 'right',
-            color: negative || over.has(impact.accountId) ? colors.destructive : colors.text,
-            fontWeight: String(typography.fontWeight.bold),
-            fontSize: emphasis ? typography.fontSize[16] : typography.fontSize[14],
-          } as any}
-        >
-          {money(impact.after)}
-        </Text>
-      </View>
-    );
-  };
-
   const overAllocated = summary.incomeAccounts.filter((entry) => over.has(entry.accountId));
 
   return (
-    <View style={{ gap: spacing(1), padding: spacing(3), borderRadius: radius.lg, backgroundColor: colors.surfaceMuted } as any}>
-      <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' } as any}>
-        <Text style={{ color: colors.text, fontWeight: String(typography.fontWeight.bold) } as any}>{t('budget.plan.balanceAfter')}</Text>
-        <Text style={{ color: colors.textSecondary, fontSize: typography.fontSize[12] } as any}>{t('budget.plan.balanceNowToAfter')}</Text>
+    <HomeBlock title={t('budget.plan.balanceAfter')} background={BLOCK} ink={INK} muted={INK}>
+      {summary.impacts.length === 0 ? <Text style={[planStyles.muted, planStyles.darkInk]}>{t('budget.plan.balanceEmpty')}</Text> : null}
+      <View style={planStyles.tiles}>
+        {groups.flatMap((group) =>
+          group.impacts.map((impact) => (
+            <View
+              key={impact.accountId}
+              style={[
+                planStyles.tile,
+                styles.account,
+                !hideValues && impact.after < -0.004 ? styles.negative : over.has(impact.accountId) && styles.over,
+              ]}
+            >
+              <View>
+                <Text style={[planStyles.strong, planStyles.darkInk]} numberOfLines={1}>{accountsById.get(impact.accountId)?.name ?? ''}</Text>
+                <Text style={[planStyles.small, planStyles.darkInk]} numberOfLines={1}>{group.label}</Text>
+              </View>
+              <View>
+                <Text style={styles.after} numberOfLines={1} adjustsFontSizeToFit>{money(impact.after)}</Text>
+                <Text style={[planStyles.small, planStyles.darkInk]}>{t('budget.plan.balanceNow', { amount: money(impact.before) })}</Text>
+              </View>
+            </View>
+          )),
+        )}
       </View>
-      {groups.map((group, index) => (
-        <View
-          key={group.key}
-          style={{
-            gap: spacing(0.5),
-            paddingTop: spacing(2),
-            marginTop: index === 0 ? 0 : spacing(1),
-            borderTopWidth: index === 0 ? 0 : 1,
-            borderTopColor: colors.border,
-          } as any}
-        >
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing(1.5) } as any}>
-            <Ionicons name={group.isShared ? 'people-outline' : 'person-circle-outline'} size={16} color={colors.textSecondary} />
-            <Text style={{ flex: 1, color: colors.textSecondary, fontSize: typography.fontSize[13], fontWeight: String(typography.fontWeight.bold) } as any} numberOfLines={1}>
-              {group.label}
-            </Text>
-          </View>
-          <View style={{ paddingLeft: spacing(5.5) } as any}>
-            {group.impacts.map((impact) => line(impact, primaryIds.has(impact.accountId)))}
-          </View>
-        </View>
-      ))}
-      {receiving.length > 0 ? (
-          <Pressable onPress={() => setShowReceiving((current) => !current)} accessibilityRole="button" accessibilityState={{ expanded: showReceiving }} style={{ flexDirection: 'row', alignItems: 'center', gap: spacing(1), paddingVertical: spacing(1) } as any}>
-            <Ionicons name={showReceiving ? 'chevron-up' : 'chevron-down'} size={14} color={colors.primary} />
-            <Text style={{ color: colors.primary, fontSize: typography.fontSize[13], fontWeight: String(typography.fontWeight.semibold) } as any}>
-              {showReceiving ? t('budget.plan.hideReceiving') : t('budget.plan.showReceiving', { count: receiving.length })}
-            </Text>
-          </Pressable>
-      ) : null}
       {overAllocated.map((entry) => (
-        <Text key={entry.accountId} style={{ color: colors.destructive, fontSize: typography.fontSize[13] } as any}>
+        <Text key={entry.accountId} style={[planStyles.strong, planStyles.darkInk, styles.warning]}>
           {t('budget.plan.overAllocated', { account: accountsById.get(entry.accountId)?.name ?? '', amount: money(-entry.remaining) })}
         </Text>
       ))}
-    </View>
+      {receiving.length > 0 ? (
+        <View style={planStyles.actions}>
+          <BlockButton
+            label={showReceiving ? t('budget.plan.hideReceiving') : t('budget.plan.showReceiving', { count: receiving.length })}
+            background={TILE}
+            color={INK}
+            onPress={() => setShowReceiving((current) => !current)}
+          />
+        </View>
+      ) : null}
+      {children}
+    </HomeBlock>
   );
 }
+
+const styles = StyleSheet.create({
+  account: { flexGrow: 1, flexBasis: 260, minWidth: 0, backgroundColor: TILE },
+  over: { backgroundColor: darkColors.financialAttention },
+  negative: { backgroundColor: darkColors.financialNegative },
+  after: { fontFamily: typography.fontFamily.semibold, fontSize: 28, lineHeight: 32, letterSpacing: -0.84, fontVariant: ['tabular-nums'], color: INK },
+  warning: { alignSelf: 'flex-start', paddingVertical: 6, paddingHorizontal: 14, borderRadius: 16, overflow: 'hidden', backgroundColor: darkColors.financialAttention },
+});

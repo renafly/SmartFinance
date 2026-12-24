@@ -287,7 +287,17 @@ function Content({
   );
 }
 
-function BigNumber({ value, format, counts }: { value: number; format: (value: number) => string; counts: boolean }) {
+export function BigNumber({
+  value,
+  format,
+  counts,
+  color = ink,
+}: {
+  value: number;
+  format: (value: number) => string;
+  counts: boolean;
+  color?: string;
+}) {
   const responsive = useResponsiveMetrics();
   const [measured, setMeasured] = useState<number | null>(null);
   const width = measured ?? responsive.width - 2 * (responsive.pagePadding + PADDING);
@@ -309,7 +319,7 @@ function BigNumber({ value, format, counts }: { value: number; format: (value: n
       <Text
         numberOfLines={1}
         adjustsFontSizeToFit
-        style={[styles.number, { fontSize: size, lineHeight: size, letterSpacing: size * -0.07 }]}
+        style={[styles.number, { color, fontSize: size, lineHeight: size, letterSpacing: size * -0.07 }]}
       >
         {part(0)}
         <Text style={{ fontSize: size * CENTS_SCALE, letterSpacing: size * CENTS_SCALE * -0.05 }}>{part(1)}</Text>

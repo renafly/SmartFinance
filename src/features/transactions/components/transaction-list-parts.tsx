@@ -106,7 +106,7 @@ const styles = StyleSheet.create({
   },
   dateHeadingLabel: {
     ...textStyles.caption,
-    fontWeight: typography.fontWeight.semibold,
+    fontFamily: typography.fontFamily.semibold,
   },
   identity: {
     flexDirection: 'row',

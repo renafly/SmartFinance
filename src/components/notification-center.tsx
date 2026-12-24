@@ -9,7 +9,7 @@ import { notificationsService } from "@/features/notifications/services/notifica
 import { useTheme } from "@/theme/ThemeProvider";
 import { radius } from "@/theme/radius";
 import { spacing } from "@/theme/spacing";
-import { typography } from "@/theme/typography";
+import { textStyles, typography } from "@/theme/typography";
 
 export function NotificationCenter() {
   const { t } = useTranslation("common");
@@ -59,7 +59,7 @@ export function NotificationCenter() {
                       onPress={() => void markRead.mutateAsync(item.id)}
                       style={[styles.approve, { borderColor: colors.primary }]}
                     >
-                      <Text style={{ color: colors.primary, fontWeight: typography.fontWeight.bold as any }}>
+                      <Text style={{ color: colors.primary, fontFamily: typography.fontFamily.semibold }}>
                         {t("approve")}
                       </Text>
                     </Pressable>
@@ -78,20 +78,20 @@ export function NotificationCenter() {
 
 const styles: any = StyleSheet.create({
   trigger: { flexDirection: "row", alignItems: "center", gap: spacing(2), borderWidth: 1, borderRadius: radius.lg, paddingHorizontal: spacing(3), paddingVertical: spacing(2.5) },
-  triggerLabel: { fontSize: typography.fontSize[14], fontWeight: typography.fontWeight.semibold as any },
+  triggerLabel: { fontSize: typography.fontSize[14], fontFamily: typography.fontFamily.semibold },
   count: { minWidth: spacing(5), alignItems: "center", borderRadius: radius.full, paddingHorizontal: spacing(1) },
-  countText: { fontSize: typography.fontSize[12], fontWeight: typography.fontWeight.bold as any },
+  countText: { fontSize: typography.fontSize[12], fontFamily: typography.fontFamily.semibold },
   backdrop: { flex: 1, justifyContent: "center", padding: spacing(4) },
   card: { alignSelf: "center", width: "100%", maxWidth: spacing(120), maxHeight: "80%", gap: spacing(3), padding: spacing(4), borderWidth: 1, borderRadius: radius.xl },
-  title: { fontSize: typography.fontSize[20], fontWeight: typography.fontWeight.bold as any },
+  title: { ...textStyles.heading },
   list: { gap: spacing(2) },
   item: { gap: spacing(1), borderWidth: 1, borderRadius: radius.lg, padding: spacing(3) },
   itemHeader: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: spacing(2) },
-  itemTitle: { flex: 1, fontWeight: typography.fontWeight.bold as any },
-  itemBody: { fontSize: typography.fontSize[13], lineHeight: typography.lineHeight[18] },
-  pendingLabel: { fontSize: typography.fontSize[12], fontWeight: typography.fontWeight.semibold as any, letterSpacing: 0.4 },
+  itemTitle: { flex: 1, fontFamily: typography.fontFamily.semibold },
+  itemBody: { fontFamily: typography.fontFamily.medium, fontSize: typography.fontSize[13], lineHeight: typography.lineHeight[18] },
+  pendingLabel: { fontSize: typography.fontSize[12], fontFamily: typography.fontFamily.semibold, letterSpacing: 0.4 },
   iconButton: { minWidth: spacing(8), alignItems: "center", justifyContent: "center", borderWidth: 1, borderRadius: radius.full, paddingHorizontal: spacing(2), paddingVertical: spacing(0.75) },
-  softDeleteText: { fontSize: typography.fontSize[12], fontWeight: typography.fontWeight.bold as any },
+  softDeleteText: { fontSize: typography.fontSize[12], fontFamily: typography.fontFamily.semibold },
   approve: { alignSelf: "flex-start", marginTop: spacing(1), borderWidth: 1, borderRadius: radius.md, paddingHorizontal: spacing(2.5), paddingVertical: spacing(1.5) },
   close: { alignSelf: "flex-end", borderWidth: 1, borderRadius: radius.lg, paddingHorizontal: spacing(3), paddingVertical: spacing(2) },
 });

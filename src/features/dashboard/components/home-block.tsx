@@ -64,6 +64,7 @@ type BlockButtonProps = {
   accessibilityLabel?: string;
   background?: string;
   color?: string;
+  disabled?: boolean;
 };
 
 export function BlockButton({
@@ -72,14 +73,17 @@ export function BlockButton({
   accessibilityLabel,
   background = darkColors.background,
   color = darkColors.foreground,
+  disabled,
 }: BlockButtonProps) {
   return (
     <Pressable
       accessibilityRole="button"
       accessibilityLabel={accessibilityLabel}
+      accessibilityState={{ disabled: !!disabled }}
+      disabled={disabled}
       onPress={onPress}
       hitSlop={TOUCH}
-      style={[styles.button, { backgroundColor: background }]}
+      style={[styles.button, { backgroundColor: background }, disabled && { opacity: 0.5 }]}
     >
       <Text style={[styles.linkText, { color }]}>{label}</Text>
     </Pressable>
@@ -95,5 +99,5 @@ const styles = StyleSheet.create({
   title: { ...semibold, flexShrink: 1, fontSize: 22, lineHeight: 28, letterSpacing: -0.66 },
   link: { minHeight: 36, justifyContent: 'center', flexShrink: 0 },
   linkText: { ...semibold, fontSize: 14, lineHeight: 20 },
-  button: { minHeight: 36, paddingHorizontal: 14, borderRadius: 18, justifyContent: 'center', flexShrink: 0 },
+  button: { minHeight: 36, paddingHorizontal: 14, borderRadius: 18, alignItems: 'center', justifyContent: 'center', flexShrink: 0 },
 });

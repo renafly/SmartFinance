@@ -68,20 +68,23 @@ export const typography = {
 // Design system v2 (2026-12): named text roles so screens stop picking
 // size/weight pairs ad hoc. Sentence case everywhere; `overline` is the only
 // uppercase role. `tabular` keeps columns of amounts aligned.
+// Each role names its Geist file, as Home does: a weight on top would fake a bolder one.
+const { medium, semibold } = typography.fontFamily;
+
 export const textStyles: Record<
   | 'display' | 'displayCompact' | 'title' | 'titleCompact' | 'heading' | 'subheading'
   | 'body' | 'label' | 'caption' | 'overline' | 'tabular',
   TextStyle
 > = {
-  display: { fontSize: 40, lineHeight: 48, fontWeight: 700 },
-  displayCompact: { fontSize: 32, lineHeight: 38, fontWeight: 700 },
-  title: { fontSize: 28, lineHeight: 34, fontWeight: 700 },
-  titleCompact: { fontSize: 24, lineHeight: 30, fontWeight: 700 },
-  heading: { fontSize: 18, lineHeight: 24, fontWeight: 600 },
-  subheading: { fontSize: 15, lineHeight: 20, fontWeight: 600 },
-  body: { fontSize: 14, lineHeight: 20, fontWeight: 400 },
-  label: { fontSize: 13, lineHeight: 18, fontWeight: 500 },
-  caption: { fontSize: 12, lineHeight: 16, fontWeight: 500 },
-  overline: { fontSize: 11, lineHeight: 16, fontWeight: 600, letterSpacing: 0.6, textTransform: 'uppercase' },
+  display: { fontSize: 40, lineHeight: 48, fontFamily: semibold },
+  displayCompact: { fontSize: 32, lineHeight: 38, fontFamily: semibold },
+  title: { fontSize: 28, lineHeight: 34, fontFamily: semibold, letterSpacing: -0.84 },
+  titleCompact: { fontSize: 24, lineHeight: 30, fontFamily: semibold, letterSpacing: -0.72 },
+  heading: { fontSize: 22, lineHeight: 28, fontFamily: semibold, letterSpacing: -0.66 },
+  subheading: { fontSize: 15, lineHeight: 20, fontFamily: semibold },
+  body: { fontSize: 14, lineHeight: 20, fontFamily: medium },
+  label: { fontSize: 13, lineHeight: 18, fontFamily: medium },
+  caption: { fontSize: 12, lineHeight: 16, fontFamily: medium },
+  overline: { fontSize: 11, lineHeight: 16, fontFamily: semibold, letterSpacing: 0.6, textTransform: 'uppercase' },
   tabular: { fontVariant: ['tabular-nums'] },
 };

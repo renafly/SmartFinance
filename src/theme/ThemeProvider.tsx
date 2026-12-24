@@ -54,6 +54,13 @@ export function ThemeProvider({ children }: PropsWithChildren) {
   );
 }
 
+const darkTheme: ThemeContextValue = { colors: darkColors, typography, radius, shadows, spacing, isDark: true, mode: "dark" };
+
+/** For blocks that are dark in both themes: shared controls inside, and the pickers they open, use the dark colours. */
+export function DarkTheme({ children }: PropsWithChildren) {
+  return <ThemeContext.Provider value={darkTheme}>{children}</ThemeContext.Provider>;
+}
+
 export function useTheme(): ThemeContextValue {
   const ctx = useContext(ThemeContext);
   if (!ctx) throw new Error("useTheme must be used within a ThemeProvider.");

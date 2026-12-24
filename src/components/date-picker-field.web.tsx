@@ -3,6 +3,8 @@ import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 
 import { useTheme } from "@/theme/ThemeProvider";
+import { radius } from "@/theme/radius";
+import { typography } from "@/theme/typography";
 
 type DateGranularity = "date" | "month";
 
@@ -170,19 +172,19 @@ export function DatePickerField({
     display: "flex",
     alignItems: "center",
     justifyContent: "center",
-    border: `1px solid ${colors.border}`,
-    borderRadius: 8,
-    background: colors.surface,
+    border: "none",
+    borderRadius: radius.full,
+    background: colors.surfaceSelected,
     color: colors.text,
     fontSize: 16,
     lineHeight: 1,
     cursor: "pointer",
-    fontFamily: "inherit",
+    fontFamily: typography.fontFamily.semibold,
   };
 
   return (
     <div style={{ display: "grid", gap: 8, position: "relative" }}>
-      <span style={{ color: colors.textSecondary, fontSize: 14, fontWeight: 600 }}>
+      <span style={{ color: colors.textSecondary, fontSize: 14, fontFamily: typography.fontFamily.semibold }}>
         {label}
       </span>
       <button
@@ -199,14 +201,13 @@ export function DatePickerField({
           minHeight: 46,
           padding: "10px 14px",
           border: `1px solid ${open ? colors.primary : colors.border}`,
-          borderRadius: 10,
+          borderRadius: granularity === "month" ? radius.full : radius.md,
           background: colors.surfaceMuted,
           color: displayValue ? colors.text : colors.textSecondary,
           cursor: "pointer",
           fontSize: 14,
-          fontWeight: 600,
           textAlign: "left",
-          fontFamily: "inherit",
+          fontFamily: typography.fontFamily.semibold,
           boxSizing: "border-box",
         }}
       >
@@ -249,7 +250,7 @@ export function DatePickerField({
                   minWidth: granularity === "month" ? 260 : 300,
                   background: colors.surface,
                   border: `1px solid ${colors.border}`,
-                  borderRadius: 14,
+                  borderRadius: radius.lg,
                   boxShadow: `0 16px 32px ${colors.overlay}`,
                   padding: 16,
                   display: "grid",
@@ -266,7 +267,7 @@ export function DatePickerField({
                   >
                     ‹
                   </button>
-                  <span style={{ color: colors.text, fontSize: 14, fontWeight: 800 }}>
+                  <span style={{ color: colors.text, fontSize: 14, fontFamily: typography.fontFamily.semibold }}>
                     {granularity === "month" ? calendarMonth.getFullYear() : monthLabel}
                   </span>
                   <button
@@ -294,14 +295,13 @@ export function DatePickerField({
                           onClick={() => selectDate(monthDate)}
                           style={{
                             padding: "10px 0",
-                            borderRadius: 8,
+                            borderRadius: radius.full,
                             border: "none",
                             background: selected ? colors.primary : "transparent",
                             color: selected ? colors.primaryForeground : colors.text,
-                            fontWeight: 700,
                             fontSize: 13,
                             cursor: "pointer",
-                            fontFamily: "inherit",
+                            fontFamily: typography.fontFamily.semibold,
                           }}
                         >
                           {monthDate.toLocaleDateString(undefined, { month: "short" })}
@@ -319,7 +319,7 @@ export function DatePickerField({
                             textAlign: "center",
                             color: colors.textSecondary,
                             fontSize: 12,
-                            fontWeight: 700,
+                            fontFamily: typography.fontFamily.semibold,
                           }}
                         >
                           {day}
@@ -342,14 +342,13 @@ export function DatePickerField({
                               width: 36,
                               height: 36,
                               justifySelf: "center",
-                              borderRadius: 8,
+                              borderRadius: radius.full,
                               border: today && !selected ? `1px solid ${colors.primary}` : "none",
                               background: selected ? colors.primary : "transparent",
                               color: selected ? colors.primaryForeground : colors.text,
-                              fontWeight: selected ? 800 : 600,
                               fontSize: 13,
                               cursor: "pointer",
-                              fontFamily: "inherit",
+                              fontFamily: typography.fontFamily.semibold,
                             }}
                           >
                             {day}

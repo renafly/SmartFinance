@@ -3,12 +3,13 @@ import { Pressable, Text, TextInput, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import { Ionicons } from '@expo/vector-icons';
 
-import { Button, formatCurrency } from '@/components/migrated-page';
+import { formatCurrency } from '@/components/migrated-page';
+import { BlockButton } from '@/features/dashboard/components/home-block';
+import { MUTED, TILE } from '@/features/dashboard/components/transfers-card';
 import { CategoryPicker, type CategoryPickerCategory } from '@/components/category-picker';
 import { useTheme } from '@/theme/ThemeProvider';
 import { useResponsiveMetrics } from '@/theme/responsive';
 import { typography } from '@/theme/typography';
-import { radius } from '@/theme/radius';
 import { spacing } from '@/theme/spacing';
 import { displayCurrency } from '@/shared/lib/mask-currency';
 import { usePrivacyStore } from '@/stores/privacyStore';
@@ -18,7 +19,7 @@ import type { PlannedItemDraft } from '@/features/planned-items/types';
 import type { BudgetAccountLike, BudgetMemberLike } from '../types';
 import { destinationAmount, newDestinationDraft, rowAmount, validateRow, type PlanRow } from '../monthly-plan';
 import { planRowStatus } from '../ui-utils';
-import { FieldLabel, PLAN_CONTROL_HEIGHT, PlanAccountSelect, PlanAmountInput, ScheduleFields, usePlanInputStyle } from './plan-fields';
+import { FieldLabel, PLAN_CONTROL_HEIGHT, PlanAccountSelect, PlanAmountInput, ScheduleFields, planStyles, usePlanInputStyle } from './plan-fields';
 
 const AMOUNT_WIDTH = 140;
 
@@ -43,7 +44,6 @@ export type MovementCardProps = Shared & {
 
 export function MovementCard({ row, month, accountNameMap, accountOwnerMap, onEdit }: MovementCardProps) {
   const { t, i18n } = useTranslation('common');
-  const { colors } = useTheme();
   const hideValues = usePrivacyStore((state) => state.hideValues);
   const [expanded, setExpanded] = useState(false);
 
@@ -61,48 +61,38 @@ export function MovementCard({ row, month, accountNameMap, accountOwnerMap, onEd
   const { note: statusNote, excluded: dimmed } = planRowStatus(row, month, t, i18n.language);
 
   return (
-    <View style={{ borderRadius: radius.lg, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.surfaceMuted, overflow: 'hidden' } as any}>
+    <View style={[planStyles.tile, { backgroundColor: TILE }]}>
       <Pressable
         onPress={() => setExpanded((current) => !current)}
         accessibilityRole="button"
         accessibilityState={{ expanded }}
-        style={({ pressed }) => [{ flexDirection: 'row', alignItems: 'center', gap: spacing(3), paddingHorizontal: spacing(3), paddingVertical: spacing(2.5), opacity: pressed ? 0.8 : dimmed ? 0.6 : 1 }]}
+        style={({ pressed }) => [planStyles.line, { opacity: pressed ? 0.8 : dimmed ? 0.6 : 1 }]}
       >
-        <View style={{ flex: 1, minWidth: 0, gap: spacing(0.5) } as any}>
-          <Text style={{ color: colors.text, fontWeight: String(typography.fontWeight.bold), fontSize: typography.fontSize[15] } as any} numberOfLines={1}>
-            {draft.name || t('budget.plan.unnamedMovement')}
-          </Text>
-          <Text style={{ color: colors.textSecondary, fontSize: typography.fontSize[13] } as any} numberOfLines={1}>
-            {`${fromName} → ${toSummary}`}
-          </Text>
+        <View style={planStyles.copy}>
+          <Text style={planStyles.strong} numberOfLines={1}>{draft.name || t('budget.plan.unnamedMovement')}</Text>
+          <Text style={planStyles.small} numberOfLines={1}>{`${fromName} → ${toSummary}`}</Text>
         </View>
-        <Text style={{ color: colors.text, fontWeight: String(typography.fontWeight.bold), fontSize: typography.fontSize[16] } as any}>{money(rowAmount(row))}</Text>
-        <Ionicons name={expanded ? 'chevron-up' : 'chevron-down'} size={18} color={colors.textSecondary} />
+        <Text style={[planStyles.strong, planStyles.amount]}>{money(rowAmount(row))}</Text>
+        <Ionicons name={expanded ? 'chevron-up' : 'chevron-down'} size={18} color={MUTED} />
       </Pressable>
 
       {expanded ? (
-        <View style={{ gap: spacing(1.5), paddingHorizontal: spacing(3), paddingBottom: spacing(3) } as any}>
+        <>
           {destinations.map((destination) => (
-            <View key={destination.id} style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: spacing(2), paddingLeft: spacing(3) } as any}>
-              <Text style={{ flex: 1, color: colors.text, fontSize: typography.fontSize[14] } as any} numberOfLines={1}>
-                {accountNameMap.get(destination.destinationAccountId) ?? ''}
-                {accountOwnerMap.get(destination.destinationAccountId) ? (
-                  <Text style={{ color: colors.textSecondary, fontSize: typography.fontSize[12] } as any}>{`  ·  ${accountOwnerMap.get(destination.destinationAccountId)}`}</Text>
-                ) : null}
-              </Text>
-              <Text style={{ color: colors.text, fontSize: typography.fontSize[14], fontWeight: String(typography.fontWeight.semibold) } as any}>
-                {money(destinationAmount(destination))}
-              </Text>
+            <View key={destination.id} style={planStyles.line}>
+              <View style={planStyles.copy}>
+                <Text style={planStyles.muted} numberOfLines={1}>{withOwner(destination.destinationAccountId)}</Text>
+              </View>
+              <Text style={[planStyles.strong, planStyles.amount]}>{money(destinationAmount(destination))}</Text>
             </View>
           ))}
-          {statusNote ? <Text style={{ color: colors.textSecondary, fontSize: typography.fontSize[12], paddingLeft: spacing(3) } as any}>{statusNote}</Text> : null}
+          {statusNote ? <Text style={planStyles.small}>{statusNote}</Text> : null}
           {onEdit ? (
-            <Pressable onPress={onEdit} accessibilityRole="button" style={{ alignSelf: 'flex-start', flexDirection: 'row', alignItems: 'center', gap: spacing(1), paddingLeft: spacing(3), paddingTop: spacing(1) } as any}>
-              <Ionicons name="create-outline" size={16} color={colors.primary} />
-              <Text style={{ color: colors.primary, fontWeight: String(typography.fontWeight.semibold) } as any}>{t('budget.plan.editMovement')}</Text>
-            </Pressable>
+            <View style={planStyles.actions}>
+              <BlockButton label={t('budget.plan.editMovement')} onPress={onEdit} />
+            </View>
           ) : null}
-        </View>
+        </>
       ) : null}
     </View>
   );
@@ -177,8 +167,8 @@ export function MovementEditor({ row, isNew, month, accounts, members, accountNa
   const usedAccountIds = new Set(draft.destinations.map((destination) => destination.destinationAccountId).filter(Boolean));
 
   return (
-    <View style={{ gap: spacing(3), padding: spacing(3), borderRadius: radius.lg, borderWidth: 1, borderColor: colors.primary, backgroundColor: colors.surfaceMuted } as any}>
-      <Text style={{ color: colors.text, fontWeight: String(typography.fontWeight.bold), fontSize: typography.fontSize[15] } as any}>
+    <View style={[planStyles.tile, { gap: spacing(3), borderWidth: 1, borderColor: colors.primary, backgroundColor: TILE }]}>
+      <Text accessibilityRole="header" style={planStyles.strong}>
         {isNew ? t('budget.plan.newMovementTitle') : t('budget.plan.editMovementTitle')}
       </Text>
 
@@ -267,25 +257,25 @@ export function MovementEditor({ row, isNew, month, accounts, members, accountNa
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: spacing(3), alignItems: 'center' } as any}>
           <Pressable onPress={() => addDestination()} accessibilityRole="button" style={{ flexDirection: 'row', alignItems: 'center', gap: spacing(1), paddingVertical: spacing(1.5) } as any}>
             <Ionicons name="add" size={18} color={colors.primary} />
-            <Text style={{ color: colors.primary, fontWeight: String(typography.fontWeight.bold) } as any}>{t('budget.plan.addDestination')}</Text>
+            <Text style={planStyles.strong}>{t('budget.plan.addDestination')}</Text>
           </Pressable>
           {hasPots ? (
             <Pressable onPress={() => setShowPots((current) => !current)} accessibilityRole="button" accessibilityState={{ expanded: showPots }} style={{ paddingVertical: spacing(1.5) } as any}>
-              <Text style={{ color: colors.primary, fontWeight: String(typography.fontWeight.semibold) } as any}>{showPots ? t('budget.plan.hidePots') : t('budget.plan.pickPot')}</Text>
+              <Text style={planStyles.strong}>{showPots ? t('budget.plan.hidePots') : t('budget.plan.pickPot')}</Text>
             </Pressable>
           ) : null}
         </View>
         {showPots ? <PotDestinationBrowser accountNameMap={accountNameMap} onSelectAccount={(accountId) => addDestination(accountId)} /> : null}
       </View>
 
-      <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingVertical: spacing(2), borderTopWidth: 1, borderTopColor: colors.border } as any}>
-        <Text style={{ color: colors.text, fontWeight: String(typography.fontWeight.bold) } as any}>{t('budget.plan.movementTotal')}</Text>
-        <Text style={{ color: colors.text, fontWeight: String(typography.fontWeight.bold), fontSize: typography.fontSize[18] } as any}>{money(total)}</Text>
+      <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingVertical: spacing(2), borderTopWidth: 1, borderTopColor: colors.borderStrong } as any}>
+        <Text style={planStyles.strong}>{t('budget.plan.movementTotal')}</Text>
+        <Text style={[planStyles.strong, planStyles.amount, { fontSize: 18, lineHeight: 26 }]}>{money(total)}</Text>
       </View>
 
       <Pressable onPress={() => setShowMore((current) => !current)} accessibilityRole="button" accessibilityState={{ expanded: showMore }} style={{ flexDirection: 'row', alignItems: 'center', gap: spacing(1) } as any}>
-        <Ionicons name={showMore ? 'chevron-up' : 'chevron-down'} size={16} color={colors.textSecondary} />
-        <Text style={{ color: colors.textSecondary, fontWeight: String(typography.fontWeight.semibold) } as any}>{t('budget.plan.moreOptions')}</Text>
+        <Ionicons name={showMore ? 'chevron-up' : 'chevron-down'} size={16} color={MUTED} />
+        <Text style={planStyles.muted}>{t('budget.plan.moreOptions')}</Text>
       </Pressable>
       {showMore ? (
         <View style={{ gap: spacing(2.5) } as any}>
@@ -304,18 +294,24 @@ export function MovementEditor({ row, isNew, month, accounts, members, accountNa
         <Text style={{ color: colors.destructive, fontSize: typography.fontSize[13] } as any}>{issues.map((issue) => t(`budget.plan.issues.${issue}`)).join(' · ')}</Text>
       ) : null}
 
-      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: spacing(2) } as any}>
+      <View style={planStyles.actions}>
+        <BlockButton
+          label={isSaving ? t('budget.plan.saving') : t('budget.plan.saveMovement')}
+          background={colors.primary}
+          color={colors.primaryForeground}
+          onPress={handleSave}
+          disabled={isSaving}
+        />
+        <BlockButton label={t('cancel')} onPress={onCancel} disabled={isSaving} />
         {onDelete ? (
-          <View style={{ flexGrow: 1, minWidth: 110 } as any}>
-            <Button label={t('budget.plan.deleteMovement')} variant="danger" onPress={onDelete} disabled={isSaving} />
-          </View>
+          <BlockButton
+            label={t('budget.plan.deleteMovement')}
+            background={colors.destructive}
+            color={colors.destructiveForeground}
+            onPress={onDelete}
+            disabled={isSaving}
+          />
         ) : null}
-        <View style={{ flexGrow: 1, minWidth: 110 } as any}>
-          <Button label={t('cancel')} variant="secondary" onPress={onCancel} disabled={isSaving} />
-        </View>
-        <View style={{ flexGrow: 2, minWidth: 140 } as any}>
-          <Button label={isSaving ? t('budget.plan.saving') : t('budget.plan.saveMovement')} onPress={handleSave} disabled={isSaving} />
-        </View>
       </View>
     </View>
   );

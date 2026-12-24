@@ -11,9 +11,9 @@ import type { HomeTransfersData } from '../hooks/useHomeTransfers';
 import { BlockButton, HomeBlock, useHomeMoney } from './home-block';
 
 // Same colours in both themes, like the spending card.
-const BLOCK = '#1A2340';
-const TILE = '#26325A';
-const MUTED = '#C6CBD4';
+export const BLOCK = '#1A2340';
+export const TILE = '#26325A';
+export const MUTED = '#C6CBD4';
 const ROW_WIDTH = 700;
 
 export function TransfersCard({ data }: { data: HomeTransfersData }) {

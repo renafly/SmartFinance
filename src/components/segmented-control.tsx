@@ -38,7 +38,7 @@ export function SegmentedControl<T extends string>({
       <View
         accessibilityRole="radiogroup"
         accessibilityLabel={accessibilityLabel}
-        style={[styles.track, { backgroundColor: colors.surfaceMuted, borderColor: colors.border }]}
+        style={[styles.track, { backgroundColor: colors.surfaceMuted, borderColor: colors.surfaceMuted }]}
       >
         {selectedSegment ? <Thumb {...selectedSegment} /> : null}
         {options.map((option) => {
@@ -68,7 +68,7 @@ export function SegmentedControl<T extends string>({
                 style={[
                   styles.label,
                   selected
-                    ? { color: colors.text, fontWeight: typography.fontWeight.semibold }
+                    ? { color: colors.text, fontFamily: typography.fontFamily.semibold }
                     : { color: colors.textSecondary },
                 ]}
               >
@@ -110,7 +110,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     padding: 3,
     gap: 2,
-    borderRadius: radius.md,
+    borderRadius: radius.full,
     borderWidth: 1,
   },
   thumb: {
@@ -119,13 +119,13 @@ const styles = StyleSheet.create({
     bottom: 3,
     // Measured positions include the track's border, absolute ones start inside it.
     left: -1,
-    borderRadius: radius.sm + 1,
+    borderRadius: radius.full,
     borderWidth: 1,
   },
   segment: {
     minHeight: 32,
     paddingHorizontal: spacing(3),
-    borderRadius: radius.sm + 1,
+    borderRadius: radius.full,
     borderWidth: 1,
     borderColor: 'transparent',
     alignItems: 'center',

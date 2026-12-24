@@ -23,7 +23,6 @@ export type ResponsiveMetrics = {
   buttonPaddingVertical: number;
   titleFontSize: number;
   titleLineHeight: number;
-  sectionTitleFontSize: number;
   bodyFontSize: number;
   bodyLineHeight: number;
   tableCellGap: number;
@@ -51,7 +50,6 @@ export function getResponsiveMetrics(width: number): ResponsiveMetrics {
       buttonPaddingVertical: 9,
       titleFontSize: 24,
       titleLineHeight: 30,
-      sectionTitleFontSize: 16,
       bodyFontSize: 13,
       bodyLineHeight: 18,
       tableCellGap: 8,
@@ -79,7 +77,6 @@ export function getResponsiveMetrics(width: number): ResponsiveMetrics {
       buttonPaddingVertical: 10,
       titleFontSize: 24,
       titleLineHeight: 30,
-      sectionTitleFontSize: 17,
       bodyFontSize: 13,
       bodyLineHeight: 19,
       tableCellGap: 10,
@@ -107,7 +104,6 @@ export function getResponsiveMetrics(width: number): ResponsiveMetrics {
       buttonPaddingVertical: 11,
       titleFontSize: 28,
       titleLineHeight: 34,
-      sectionTitleFontSize: 18,
       bodyFontSize: 14,
       bodyLineHeight: 20,
       tableCellGap: 12,
@@ -135,7 +131,6 @@ export function getResponsiveMetrics(width: number): ResponsiveMetrics {
       buttonPaddingVertical: 10,
       titleFontSize: 28,
       titleLineHeight: 34,
-      sectionTitleFontSize: 18,
       bodyFontSize: 14,
       bodyLineHeight: 20,
       tableCellGap: 10,
@@ -162,7 +157,6 @@ export function getResponsiveMetrics(width: number): ResponsiveMetrics {
     buttonPaddingVertical: 11,
     titleFontSize: 28,
     titleLineHeight: 34,
-    sectionTitleFontSize: 19,
     bodyFontSize: 14,
     bodyLineHeight: 20,
     tableCellGap: 10,

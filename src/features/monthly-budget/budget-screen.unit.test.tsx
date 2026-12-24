@@ -157,7 +157,8 @@ it('counts an estimate income once it is edited', async () => {
   await show();
   expect(screen.getAllByText('€0.00').length).toBeGreaterThan(0);
   await type(screen.getByLabelText(`${plan.amount} · Bonus`), '350');
-  expect(screen.getAllByText('€350.00').length).toBeGreaterThan(0);
+  // the total counts up to it
+  expect(await screen.findByText('€350.00')).toBeTruthy();
 });
 
 it('writes the repeat schedule in Portuguese', async () => {

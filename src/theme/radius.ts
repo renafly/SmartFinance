@@ -1,15 +1,13 @@
-// Redesign 2026-08: tighter, flatter scale — controls converge around 10-12,
-// cards around 12-14, pills stay fully round. Kept the same key set so
-// existing usages don't need to change, just the values they resolve to.
+// Same corners as Home on every page: inputs 12, tiles and picker rows 18
+// (lg), blocks, sheets and dialogs 24 (xl/xxl); buttons are fully round.
 export const radius = {
   none: 0,
   sm: 6,
-  md: 10,
+  md: 12,
   base: 12,
   mdPlus: 12,
-  lg: 14,
-  // DS v2: cards, sheets and dialogs (the xl/xxl users) round to 16.
-  xxl: 16,
-  xl: 16,
+  lg: 18,
+  xxl: 24,
+  xl: 24,
   full: 9999,
 };

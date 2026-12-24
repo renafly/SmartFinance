@@ -14,7 +14,7 @@ import { radius } from "@/theme/radius";
 import { useResponsiveMetrics } from "@/theme/responsive";
 import { spacing } from "@/theme/spacing";
 import { useTheme } from "@/theme/ThemeProvider";
-import { textStyles } from "@/theme/typography";
+import { textStyles, typography } from "@/theme/typography";
 
 type IconName = keyof typeof Ionicons.glyphMap;
 
@@ -105,7 +105,7 @@ function useHeaderOptions() {
     headerStyle: { backgroundColor: colors.background },
     headerShadowVisible: false,
     headerTintColor: colors.text,
-    headerTitleStyle: { color: colors.text, fontSize: 17, fontWeight: "700" as const },
+    headerTitleStyle: { color: colors.text, fontSize: 17, fontFamily: typography.fontFamily.semibold },
   };
 }
 
@@ -393,7 +393,7 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
   },
-  avatarText: { ...textStyles.caption, fontWeight: "600" },
+  avatarText: { ...textStyles.caption, fontFamily: typography.fontFamily.semibold },
   menuContent: { padding: spacing(4), gap: spacing(5), paddingBottom: spacing(10) },
   groupBlock: { gap: spacing(2) },
   groupHeading: { ...textStyles.overline, paddingHorizontal: spacing(1) },
@@ -415,8 +415,8 @@ const styles = StyleSheet.create({
     borderWidth: StyleSheet.hairlineWidth,
   },
   profileCopy: { flex: 1, minWidth: 0 },
-  profileName: { ...textStyles.label, fontWeight: "600" },
-  profileEmail: { ...textStyles.caption, fontWeight: "400" },
+  profileName: { ...textStyles.label, fontFamily: typography.fontFamily.semibold },
+  profileEmail: { ...textStyles.caption },
   logoutButton: { width: 44, height: 44, borderRadius: radius.md, alignItems: "center", justifyContent: "center" },
   pressed: { opacity: 0.85 },
 });

@@ -234,7 +234,7 @@ export function GroupedAccountSelect({
           {groupedAccounts.map((group, groupIndex) => {
             const tone = groupTones[groupIndex % groupTones.length];
             return (
-              <View key={group.key} style={[styles.group, { backgroundColor: tone.surface, borderColor: tone.accent }]}>
+              <View key={group.key} style={[styles.group, { backgroundColor: tone.surface }]}>
                 <Text style={[styles.groupTitle, { color: tone.accent }]}>{group.title}</Text>
                 <View style={{ gap: spacing(2) }}>
                   {group.accounts.map((account) => {
@@ -372,7 +372,7 @@ export function GroupedAccountMultiSelect({
             groups.map((group, groupIndex) => {
               const tone = groupTones[groupIndex % groupTones.length];
               return (
-                <View key={group.key} style={[styles.group, { backgroundColor: tone.surface, borderColor: tone.accent }]}>
+                <View key={group.key} style={[styles.group, { backgroundColor: tone.surface }]}>
                   <Text style={[styles.groupTitle, { color: tone.accent }]}>{group.title}</Text>
                   <View style={{ gap: spacing(2) }}>
                     {group.accounts.map((account) => {
@@ -514,7 +514,7 @@ export function GroupedAccountFilterSelect({
           {groups.map((group, groupIndex) => {
             const tone = groupTones[groupIndex % groupTones.length];
             return (
-              <View key={group.key} style={[styles.group, { backgroundColor: tone.surface, borderColor: tone.accent }]}>
+              <View key={group.key} style={[styles.group, { backgroundColor: tone.surface }]}>
                 <Text style={[styles.groupTitle, { color: tone.accent }]}>{group.title}</Text>
                 <View style={{ gap: spacing(2) }}>
                   {group.accounts.map((account) => {
@@ -547,16 +547,15 @@ const styles = StyleSheet.create({
   },
   groupTitle: {
     fontSize: typography.fontSize[12],
-    fontWeight: typography.fontWeight.bold,
+    fontFamily: typography.fontFamily.semibold,
   },
   group: {
     gap: spacing(2),
     padding: spacing(3),
-    borderWidth: 1,
-    borderLeftWidth: spacing(1),
-    borderRadius: spacing(2.5),
+    borderRadius: radius.xl,
   },
   emptyText: {
+    fontFamily: typography.fontFamily.medium,
     fontSize: typography.fontSize[13],
   },
 });

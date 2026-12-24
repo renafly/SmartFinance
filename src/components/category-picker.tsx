@@ -233,7 +233,7 @@ function CategoryPickerRow({
             // names ever hit the numberOfLines cap.
             minHeight: spacing(9) + spacing(3) * 2,
             backgroundColor: active ? colors.primary : colors.surfaceMuted,
-            borderColor: active ? colors.primary : colors.border,
+            borderColor: active ? colors.primary : colors.surfaceMuted,
             opacity: pressed ? 0.85 : 1,
           },
         ]}
@@ -249,7 +249,7 @@ function CategoryPickerRow({
           style={{
             flex: 1,
             fontSize: typography.fontSize[depth > 0 ? 13 : 14],
-            fontWeight: typography.fontWeight.bold,
+            fontFamily: typography.fontFamily.semibold,
             color: active ? colors.primaryForeground : colors.text,
           }}
         >
@@ -278,7 +278,7 @@ function CategoryPickerRow({
               borderWidth: 1,
               alignItems: "center",
               justifyContent: "center",
-              borderColor: colors.border,
+              borderColor: colors.surfaceMuted,
               backgroundColor: colors.surfaceMuted,
               opacity: pressed ? 0.85 : 1,
             },

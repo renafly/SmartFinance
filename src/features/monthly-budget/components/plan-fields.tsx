@@ -1,11 +1,13 @@
 import { useState } from 'react';
-import { Pressable, Text, TextInput, View } from 'react-native';
+import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 
 import { GroupedAccountSelect } from '@/components/grouped-account-select';
 import { Pill } from '@/components/migrated-page';
+import { MUTED } from '@/features/dashboard/components/transfers-card';
 import { SegmentedControl } from '@/components/segmented-control';
 import { useTheme } from '@/theme/ThemeProvider';
+import { darkColors } from '@/theme/colors';
 import { typography } from '@/theme/typography';
 import { radius } from '@/theme/radius';
 import { spacing } from '@/theme/spacing';
@@ -15,8 +17,22 @@ import type { PlannedItemDraft } from '@/features/planned-items/types';
 import type { BudgetAccountLike, BudgetMemberLike } from '../types';
 import { MONTH_OPTIONS, formatMonthLabel, shortMonthName } from '../ui-utils';
 
-/** Every inline control on the Monthly Budget is exactly this tall, so lines line up and have the same height. */
-export const PLAN_CONTROL_HEIGHT = 44;
+/** Every inline control on the Monthly Budget is this tall, so lines line up; an account whose owner line wraps grows. */
+export const PLAN_CONTROL_HEIGHT = 48;
+
+/** Text and tiles inside the page's Home-style blocks, which are dark in both themes. */
+export const planStyles = StyleSheet.create({
+  strong: { fontFamily: typography.fontFamily.semibold, fontSize: 14, lineHeight: 20, color: darkColors.foreground },
+  muted: { fontFamily: typography.fontFamily.medium, fontSize: 14, lineHeight: 20, color: MUTED },
+  small: { fontFamily: typography.fontFamily.medium, fontSize: 12, lineHeight: 16, color: MUTED },
+  amount: { flexShrink: 0, fontVariant: ['tabular-nums'] },
+  darkInk: { color: darkColors.background },
+  tile: { borderRadius: 18, padding: 14, gap: 10 },
+  tiles: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+  line: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12 },
+  copy: { flex: 1, minWidth: 0 },
+  actions: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+});
 
 export function usePlanInputStyle() {
   const { colors } = useTheme();
@@ -28,6 +44,7 @@ export function usePlanInputStyle() {
     borderColor: colors.border,
     backgroundColor: colors.surface,
     color: colors.text,
+    fontFamily: typography.fontFamily.medium,
     fontSize: typography.fontSize[14],
   } as any;
 }
@@ -52,7 +69,7 @@ export function PlanAccountSelect({
   return (
     <GroupedAccountSelect
       hideLabel
-      triggerStyle={{ height: PLAN_CONTROL_HEIGHT, paddingVertical: 0, borderRadius: radius.md, backgroundColor: colors.surface } as any}
+      triggerStyle={{ minHeight: PLAN_CONTROL_HEIGHT, paddingVertical: spacing(1), paddingLeft: spacing(1), gap: spacing(1), borderRadius: radius.md, backgroundColor: colors.surface } as any}
       label={label}
       accounts={accounts}
       members={members}

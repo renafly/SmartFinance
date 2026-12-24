@@ -7,13 +7,12 @@ import { CategoryPicker, type CategoryPickerCategory } from '@/components/catego
 import { useTheme } from '@/theme/ThemeProvider';
 import { useResponsiveMetrics } from '@/theme/responsive';
 import { typography } from '@/theme/typography';
-import { radius } from '@/theme/radius';
 import { spacing } from '@/theme/spacing';
 import type { PlannedItemDraft } from '@/features/planned-items/types';
 import type { BudgetAccountLike, BudgetMemberLike } from '../types';
 import { rowToAccountId, type PlanRow, type PlanRowIssue } from '../monthly-plan';
 import { planRowStatus } from '../ui-utils';
-import { PLAN_CONTROL_HEIGHT, PlanAccountSelect, PlanAmountInput, ScheduleFields, usePlanInputStyle } from './plan-fields';
+import { PLAN_CONTROL_HEIGHT, PlanAccountSelect, PlanAmountInput, ScheduleFields, planStyles, usePlanInputStyle } from './plan-fields';
 
 const INCOME_ACCOUNT_TYPES = ['cash', 'bank'];
 const AMOUNT_WIDTH_WIDE = 130;
@@ -92,7 +91,7 @@ export function IncomeLineRow({ row, month, accounts, members, categories, issue
   );
 
   return (
-    <View style={{ gap: spacing(2), padding: spacing(2), borderRadius: radius.lg, borderWidth: 1, borderColor: hasIssues ? colors.destructive : colors.border, backgroundColor: colors.surfaceMuted } as any}>
+    <View style={[planStyles.tile, responsive.isPhone && { padding: 10 }, { borderWidth: 1, borderColor: hasIssues ? colors.destructive : colors.surfaceSelected, backgroundColor: colors.surfaceSelected }]}>
       <View style={{ gap: spacing(2), opacity: dimmed ? 0.6 : 1 } as any}>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing(2) } as any}>
           <View style={{ flex: 1, minWidth: 0 } as any}>{nameInput}</View>
@@ -113,7 +112,7 @@ export function IncomeLineRow({ row, month, accounts, members, categories, issue
       ) : null}
 
       {expanded ? (
-        <View style={{ gap: spacing(2.5), padding: spacing(1), paddingTop: spacing(2.5), borderTopWidth: 1, borderTopColor: colors.border } as any}>
+        <View style={{ gap: spacing(2.5), paddingTop: spacing(2.5), borderTopWidth: 1, borderTopColor: colors.borderStrong } as any}>
           {statusNote ? <Text style={{ color: colors.textSecondary, fontSize: typography.fontSize[13] } as any}>{statusNote}</Text> : null}
           <CategoryPicker
             label={t('budget.plan.category')}

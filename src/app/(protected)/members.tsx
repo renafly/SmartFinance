@@ -251,7 +251,7 @@ const styles = StyleSheet.create({
   },
   avatarText: {
     ...textStyles.caption,
-    fontWeight: typography.fontWeight.semibold,
+    fontFamily: typography.fontFamily.semibold,
   },
   memberCopy: {
     flex: 1,
@@ -262,7 +262,6 @@ const styles = StyleSheet.create({
   },
   memberMeta: {
     ...textStyles.caption,
-    fontWeight: typography.fontWeight.regular,
   },
   memberActions: {
     flexDirection: 'row',

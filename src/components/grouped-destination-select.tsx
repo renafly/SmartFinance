@@ -191,6 +191,6 @@ const styles = StyleSheet.create({
   },
   groupTitle: {
     fontSize: typography.fontSize[12],
-    fontWeight: typography.fontWeight.bold,
+    fontFamily: typography.fontFamily.semibold,
   },
 });
