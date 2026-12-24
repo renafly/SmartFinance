@@ -1,6 +1,7 @@
 import {
   buildSavePlan,
   isRowDirty,
+  markRowSaved,
   newDestinationDraft,
   newIncomeRow,
   newMovementRow,
@@ -128,6 +129,26 @@ describe('monthly plan', () => {
     expect(parseAmount('1000,50')).toBe(1000.5);
     expect(parseAmount('1 000.25')).toBe(1000.25);
     expect(Number.isNaN(parseAmount('abc'))).toBe(true);
+  });
+
+  it('reads thousands separators when the decimal mark is there too', () => {
+    expect(parseAmount('1.234,50')).toBe(1234.5);
+    expect(parseAmount('1,234.50')).toBe(1234.5);
+    expect(parseAmount('1.234.567,89')).toBe(1234567.89);
+    expect(Number.isNaN(parseAmount('1,2,3'))).toBe(true);
+  });
+
+  it('updates a line instead of creating it again once it has been saved', () => {
+    const typed = newIncomeRow('acct-main', 'cat-1');
+    typed.draft.amount = '500';
+    const saved = markRowSaved(typed, 'item-9', typed.draft);
+    expect(isRowDirty(saved)).toBe(false);
+    expect(buildSavePlan([saved], [], () => 'Income')).toEqual({ creates: [], updates: [], deletes: [] });
+
+    const changedMeanwhile = markRowSaved({ ...typed, draft: { ...typed.draft, amount: '600' } }, 'item-9', typed.draft);
+    const plan = buildSavePlan([changedMeanwhile], [], () => 'Income');
+    expect(plan.creates).toEqual([]);
+    expect(plan.updates[0].draft).toMatchObject({ id: 'item-9', amount: '600' });
   });
 
   it('validates rows', () => {

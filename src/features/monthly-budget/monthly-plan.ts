@@ -52,9 +52,12 @@ function nextKey(prefix: string) {
   return `${prefix}-${Date.now().toString(36)}-${keyCounter}`;
 }
 
-/** Accepts "1000", "1000.5", "1000,50", "1 000,50" -- returns NaN for anything else. */
+/** Accepts "1000", "1000.5", "1000,50", "1 000,50", "1.234,50", "1,234.50" -- returns NaN for anything else. */
 export function parseAmount(value: string): number {
-  const cleaned = (value ?? '').replace(/\s/g, '').replace(',', '.');
+  const compact = (value ?? '').replace(/\s/g, '');
+  // With both marks present the last one is the decimal mark, the other groups thousands.
+  const [decimal, thousands] = compact.lastIndexOf(',') > compact.lastIndexOf('.') ? [',', '.'] : ['.', ','];
+  const cleaned = (compact.includes(decimal) ? compact.replaceAll(thousands, '') : compact).replace(decimal, '.');
   if (!cleaned) return Number.NaN;
   const parsed = Number(cleaned);
   return Number.isFinite(parsed) ? parsed : Number.NaN;
@@ -68,10 +71,6 @@ function positiveAmount(value: string): number {
 /** Income: the account it lands in. Movement: its first destination. */
 export function rowToAccountId(row: PlanRow): string {
   return row.draft.destinations[0]?.destinationAccountId ?? '';
-}
-
-export function rowFromAccountId(row: PlanRow): string {
-  return row.kind === 'movement' ? row.draft.sourceAccountId : '';
 }
 
 /** One destination's amount inside a movement. */
@@ -108,6 +107,11 @@ function fingerprint(kind: PlanRowKind, draft: PlannedItemDraft): string {
 
 export function isRowDirty(row: PlanRow): boolean {
   return row.sourceItemId === null || fingerprint(row.kind, row.draft) !== row.snapshot;
+}
+
+/** `row` once `savedDraft` is stored as `itemId`: saving again updates that item, and only if the row changed since. */
+export function markRowSaved(row: PlanRow, itemId: string, savedDraft: PlannedItemDraft): PlanRow {
+  return { ...row, sourceItemId: itemId, snapshot: fingerprint(row.kind, savedDraft) };
 }
 
 function makeRow(kind: PlanRowKind, draft: PlannedItemDraft, sourceItemId: string | null): PlanRow {

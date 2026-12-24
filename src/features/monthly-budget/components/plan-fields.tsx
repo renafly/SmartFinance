@@ -1,14 +1,19 @@
+import { useState } from 'react';
 import { Pressable, Text, TextInput, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 
+import { GroupedAccountSelect } from '@/components/grouped-account-select';
 import { Pill } from '@/components/migrated-page';
 import { SegmentedControl } from '@/components/segmented-control';
 import { useTheme } from '@/theme/ThemeProvider';
 import { typography } from '@/theme/typography';
 import { radius } from '@/theme/radius';
 import { spacing } from '@/theme/spacing';
+import { maskCurrencyText } from '@/shared/lib/mask-currency';
+import { usePrivacyStore } from '@/stores/privacyStore';
 import type { PlannedItemDraft } from '@/features/planned-items/types';
-import { MONTH_OPTIONS } from '../ui-utils';
+import type { BudgetAccountLike, BudgetMemberLike } from '../types';
+import { MONTH_OPTIONS, formatMonthLabel, shortMonthName } from '../ui-utils';
 
 /** Every inline control on the Monthly Budget is exactly this tall, so lines line up and have the same height. */
 export const PLAN_CONTROL_HEIGHT = 44;
@@ -27,9 +32,39 @@ export function usePlanInputStyle() {
   } as any;
 }
 
-export function usePlanTriggerStyle() {
+export function PlanAccountSelect({
+  label,
+  placeholder,
+  accounts,
+  members,
+  value,
+  onChange,
+}: {
+  label: string;
+  placeholder: string;
+  accounts: BudgetAccountLike[];
+  members: BudgetMemberLike[];
+  value: string;
+  onChange: (accountId: string) => void;
+}) {
+  const { t } = useTranslation('common');
   const { colors } = useTheme();
-  return { height: PLAN_CONTROL_HEIGHT, paddingVertical: 0, borderRadius: radius.md, backgroundColor: colors.surface } as any;
+  return (
+    <GroupedAccountSelect
+      hideLabel
+      triggerStyle={{ height: PLAN_CONTROL_HEIGHT, paddingVertical: 0, borderRadius: radius.md, backgroundColor: colors.surface } as any}
+      label={label}
+      accounts={accounts}
+      members={members}
+      value={value}
+      placeholder={placeholder}
+      sharedLabel={t('budget.shared')}
+      unassignedLabel={t('settings.unnamedUser')}
+      typeLabels={t('accounts.types', { returnObjects: true }) as Record<string, string>}
+      closeLabel={t('cancel')}
+      onChange={onChange}
+    />
+  );
 }
 
 export function FieldLabel({ children }: { children: string }) {
@@ -40,25 +75,46 @@ export function FieldLabel({ children }: { children: string }) {
 }
 
 /** Keeps only digits, separators and spaces -- parseAmount handles "1 000,50". */
-export function cleanAmountInput(value: string) {
+function cleanAmountInput(value: string) {
   return value.replace(/[^0-9.,\s]/g, '');
+}
+
+/** Amount box; with "hide values" on it stays masked until it is being edited. */
+export function PlanAmountInput({ value, name, onChange }: { value: string; /** Whose amount this is, for screen readers. */ name: string; onChange: (value: string) => void }) {
+  const { t } = useTranslation('common');
+  const { colors } = useTheme();
+  const inputStyle = usePlanInputStyle();
+  const hideValues = usePrivacyStore((state) => state.hideValues);
+  const [focused, setFocused] = useState(false);
+  return (
+    <TextInput
+      value={hideValues && !focused ? maskCurrencyText(value) : value}
+      onFocus={() => setFocused(true)}
+      onBlur={() => setFocused(false)}
+      onChangeText={(next) => onChange(cleanAmountInput(next))}
+      keyboardType="decimal-pad"
+      placeholder="0.00"
+      placeholderTextColor={colors.textSecondary}
+      accessibilityLabel={[t('budget.plan.amount'), name.trim()].filter(Boolean).join(' · ')}
+      style={[inputStyle, { textAlign: 'right', fontWeight: String(typography.fontWeight.bold) }]}
+    />
+  );
 }
 
 /** Repeat schedule + pause toggle, shared by income lines and movements. */
 export function ScheduleFields({
   draft,
   month,
-  monthLabel,
   onChange,
 }: {
   draft: PlannedItemDraft;
   month: string;
-  monthLabel: string;
   onChange: (patch: Partial<PlannedItemDraft>) => void;
 }) {
-  const { t } = useTranslation('common');
+  const { t, i18n } = useTranslation('common');
   const { colors } = useTheme();
   const inputStyle = usePlanInputStyle();
+  const onceMonth = draft.recurrenceType === 'one_time' && draft.oneTimeMonth ? draft.oneTimeMonth : month;
 
   function setRecurrence(type: PlannedItemDraft['recurrenceType']) {
     const patch: Partial<PlannedItemDraft> = { recurrenceType: type, isEstimate: false };
@@ -88,13 +144,13 @@ export function ScheduleFields({
             { value: 'monthly', label: t('budget.plan.scheduleMonthly') },
             { value: 'specific_months', label: t('budget.plan.scheduleSpecificMonths') },
             { value: 'interval', label: t('budget.plan.scheduleInterval') },
-            { value: 'one_time', label: t('budget.plan.scheduleOnce', { month: monthLabel }) },
+            { value: 'one_time', label: t('budget.plan.scheduleOnce', { month: formatMonthLabel(onceMonth, i18n.language) }) },
           ]}
         />
         {draft.recurrenceType === 'specific_months' ? (
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: spacing(1) } as any}>
             {MONTH_OPTIONS.map((option) => (
-              <Pill key={option.value} label={option.label} active={draft.recurrenceMonths.includes(option.value)} onPress={() => toggleMonth(option.value)} />
+              <Pill key={option.value} label={shortMonthName(option.value, i18n.language)} active={draft.recurrenceMonths.includes(option.value)} onPress={() => toggleMonth(option.value)} />
             ))}
           </View>
         ) : null}
@@ -107,10 +163,11 @@ export function ScheduleFields({
               keyboardType="number-pad"
               placeholder="3"
               placeholderTextColor={colors.textSecondary}
+              accessibilityLabel={t('budget.plan.everyNMonths')}
               style={inputStyle}
             />
             <Text style={{ color: colors.textSecondary, fontSize: typography.fontSize[12] } as any}>
-              {t('budget.plan.intervalStartsIn', { month: draft.startMonth || month })}
+              {t('budget.plan.intervalStartsIn', { month: formatMonthLabel(draft.startMonth || month, i18n.language) })}
             </Text>
           </View>
         ) : null}

@@ -64,7 +64,7 @@ export function BalanceAfter({
             minWidth: 90,
             textAlign: 'right',
             color: negative || over.has(impact.accountId) ? colors.destructive : colors.text,
-            fontWeight: String(emphasis ? typography.fontWeight.bold : typography.fontWeight.bold),
+            fontWeight: String(typography.fontWeight.bold),
             fontSize: emphasis ? typography.fontSize[16] : typography.fontSize[14],
           } as any}
         >
@@ -73,6 +73,8 @@ export function BalanceAfter({
       </View>
     );
   };
+
+  const overAllocated = summary.incomeAccounts.filter((entry) => over.has(entry.accountId));
 
   return (
     <View style={{ gap: spacing(1), padding: spacing(3), borderRadius: radius.lg, backgroundColor: colors.surfaceMuted } as any}>
@@ -103,15 +105,18 @@ export function BalanceAfter({
         </View>
       ))}
       {receiving.length > 0 ? (
-        <>
-          <Pressable onPress={() => setShowReceiving((current) => !current)} accessibilityRole="button" style={{ flexDirection: 'row', alignItems: 'center', gap: spacing(1), paddingVertical: spacing(1) } as any}>
+          <Pressable onPress={() => setShowReceiving((current) => !current)} accessibilityRole="button" accessibilityState={{ expanded: showReceiving }} style={{ flexDirection: 'row', alignItems: 'center', gap: spacing(1), paddingVertical: spacing(1) } as any}>
             <Ionicons name={showReceiving ? 'chevron-up' : 'chevron-down'} size={14} color={colors.primary} />
             <Text style={{ color: colors.primary, fontSize: typography.fontSize[13], fontWeight: String(typography.fontWeight.semibold) } as any}>
               {showReceiving ? t('budget.plan.hideReceiving') : t('budget.plan.showReceiving', { count: receiving.length })}
             </Text>
           </Pressable>
-        </>
       ) : null}
+      {overAllocated.map((entry) => (
+        <Text key={entry.accountId} style={{ color: colors.destructive, fontSize: typography.fontSize[13] } as any}>
+          {t('budget.plan.overAllocated', { account: accountsById.get(entry.accountId)?.name ?? '', amount: money(-entry.remaining) })}
+        </Text>
+      ))}
     </View>
   );
 }

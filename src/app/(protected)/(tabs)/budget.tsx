@@ -10,6 +10,8 @@ import { getLocalCalendarDate } from '@/features/transactions/utils/transaction-
 import { Page, Card, Section, Button, formatCurrency } from '@/components/migrated-page';
 import { MonthSlide } from '@/components/month-slide';
 import { MonthSwitcher } from '@/components/month-switcher';
+import { EmptyState } from '@/components/data-surface';
+import { SkeletonRows } from '@/components/skeleton';
 import { useTheme } from '@/theme/ThemeProvider';
 import { useResponsiveMetrics } from '@/theme/responsive';
 import { typography } from '@/theme/typography';
@@ -36,10 +38,11 @@ import {
 } from '../../../features/planned-items/hooks';
 import type { PlannedItemDraft } from '../../../features/planned-items/types';
 import type { BudgetAccountLike, BudgetMemberLike } from '../../../features/monthly-budget/types';
-import { getMemberLabel } from '../../../features/monthly-budget/ui-utils';
+import { formatMonthLabel, getMemberLabel } from '../../../features/monthly-budget/ui-utils';
 import {
   buildSavePlan,
   isRowDirty,
+  markRowSaved,
   newIncomeRow,
   newMovementRow,
   rowAmount,
@@ -51,7 +54,7 @@ import {
   validateRow,
   type PlanRow,
 } from '../../../features/monthly-budget/monthly-plan';
-import { IncomeColumnsHeader, IncomeLineRow } from '../../../features/monthly-budget/components/plan-line-row';
+import { IncomeLineRow } from '../../../features/monthly-budget/components/plan-line-row';
 import { MovementCard, MovementEditor } from '../../../features/monthly-budget/components/movement-card';
 import { BalanceAfter } from '../../../features/monthly-budget/components/balance-after';
 import { MovedBreakdown } from '../../../features/monthly-budget/components/moved-breakdown';
@@ -61,10 +64,10 @@ function monthKey(value: string) {
   return value.slice(0, 7);
 }
 
-function errorMessage(err: unknown): string | null {
-  return err && typeof err === 'object' && 'message' in err && typeof (err as { message?: unknown }).message === 'string'
-    ? (err as { message: string }).message
-    : null;
+/** `summary` in the app's language, then what the server said, if anything. */
+function errorText(summary: string, err: unknown) {
+  const detail = (err as { message?: unknown } | null)?.message;
+  return typeof detail === 'string' && detail ? `${summary} (${detail})` : summary;
 }
 
 type CategoryLike = { id: string; name: string; parent_id?: string | null };
@@ -78,12 +81,14 @@ function pickCategory(categories: CategoryLike[], patterns: RegExp[]): string {
 }
 
 const NEW_MOVEMENT = '__new__';
+/** Window width from which both sections fit side by side next to the 360 px sidebar. */
+const TWO_COLUMNS_FROM = 1400;
 
 /**
  * Monthly Budget -- a simple monthly allocation tool:
  *
- *   1. Income (left)              -- which account the money lands in, and how much.
- *   2. Expected movements (right) -- compact cards. A movement goes from ONE
+ *   1. Income                     -- which account the money lands in, and how much.
+ *   2. Expected movements         -- compact cards. A movement goes from ONE
  *      source account to one or more destinations, each with its own amount
  *      ("Investing: Account A -> XTB 300, Trading212 200, TR 100 = 600").
  *   3. Monthly preview            -- what happens to each account.
@@ -168,11 +173,7 @@ export default function BudgetScreen() {
   // Local month: toISOString() is UTC, which is still last month just after local midnight east of UTC.
   const [month, setMonth] = useState(() => getLocalCalendarDate().slice(0, 7));
   const normalizedMonth = monthKey(month);
-  const monthLabel = useMemo(() => {
-    const [year, monthNumber] = normalizedMonth.split('-').map(Number);
-    if (!year || !monthNumber) return normalizedMonth;
-    return new Date(year, monthNumber - 1, 1).toLocaleDateString(i18n.language, { month: 'long', year: 'numeric' });
-  }, [normalizedMonth, i18n.language]);
+  const monthLabel = formatMonthLabel(normalizedMonth, i18n.language);
 
   const periodQuery = useMonthlyBudgetPeriod(normalizedMonth);
   const batchQuery = useMonthlyBudgetBatch(normalizedMonth);
@@ -180,12 +181,18 @@ export default function BudgetScreen() {
   // "Created" = this month's income + transfers exist: a live batch, or a
   // month committed before batches existed (legacy -- undone via revert).
   const isMonthSaved = !!activeBatch || periodQuery.data?.status === 'committed' || periodQuery.data?.status === 'closed';
+  const isMonthStatusKnown = batchQuery.data !== undefined && periodQuery.data !== undefined;
   const previewQuery = usePlannedItemsPreview(normalizedMonth);
 
   // ---- Plan state ----
   // Incomes: edited locally until Save. Movements: always mirror the saved
   // planned items (each movement is saved from its own editor).
   const itemsQuery = usePlannedItems();
+  // Without any one of these the page would show zeros, blank names or an
+  // already created month as still open, so it offers a retry instead.
+  const pageQueries = [itemsQuery, accountsQuery, accountBalancesQuery, membersQuery, incomeCategoriesQuery, expenseCategoriesQuery, accountCategoriesQuery, periodQuery, batchQuery];
+  const failedQueries = pageQueries.filter((query) => query.isLoadingError);
+  const isFirstLoad = itemsQuery.isLoading || accountsQuery.isLoading || accountBalancesQuery.isLoading;
   const [rows, setRows] = useState<PlanRow[]>([]);
   const [removedRows, setRemovedRows] = useState<PlanRow[]>([]);
   const [showIssues, setShowIssues] = useState(false);
@@ -217,8 +224,9 @@ export default function BudgetScreen() {
   const incomeRows = rows.filter((row) => row.kind === 'income');
   const movementRows = rows.filter((row) => row.kind === 'movement');
 
+  // Editing an "estimate" income turns it into a normal one that gets created, same as movements.
   function updateIncome(key: string, patch: Partial<PlannedItemDraft>) {
-    setRows((current) => current.map((row) => (row.key === key ? { ...row, draft: { ...row.draft, ...patch } } : row)));
+    setRows((current) => current.map((row) => (row.key === key ? { ...row, draft: { ...row.draft, ...patch, isEstimate: false } } : row)));
   }
 
   function removeIncome(key: string) {
@@ -275,7 +283,7 @@ export default function BudgetScreen() {
   // In-app dialog on every platform (react-native-web's Alert.alert is a
   // no-op, and window.confirm looked like a browser error).
   const dialog = useDialog();
-  function confirmAction(title: string, message: string, confirmLabel: string, _cancelLabel: string, onConfirm: () => void, destructive = false) {
+  function confirmAction(title: string, message: string, confirmLabel: string, onConfirm: () => void, destructive = false) {
     void dialog.confirm({ title, message, confirmLabel, destructive }).then((ok) => {
       if (ok) onConfirm();
     });
@@ -312,7 +320,7 @@ export default function BudgetScreen() {
       closeEditor();
       showToast(t('budget.plan.movementSavedToast'));
     } catch (err) {
-      showToast(errorMessage(err) ?? t('budget.plan.saveErrorToast'));
+      showToast(errorText(t('budget.plan.saveErrorToast'), err));
     } finally {
       setMovementSaving(false);
     }
@@ -325,7 +333,6 @@ export default function BudgetScreen() {
       t('budget.plan.deleteMovementTitle', { name: row.draft.name || t('budget.plan.unnamedMovement') }),
       t('budget.plan.deleteMovementMessage'),
       t('budget.plan.deleteMovement'),
-      t('cancel'),
       () => {
         setMovementSaving(true);
         void deleteItem
@@ -334,7 +341,7 @@ export default function BudgetScreen() {
             await syncMovementsFromServer();
             closeEditor();
           })
-          .catch((err: unknown) => showToast(errorMessage(err) ?? t('budget.plan.saveErrorToast')))
+          .catch((err: unknown) => showToast(errorText(t('budget.plan.saveErrorToast'), err)))
           .finally(() => setMovementSaving(false));
       },
       true,
@@ -353,21 +360,30 @@ export default function BudgetScreen() {
       return false;
     }
     const plan = buildSavePlan(incomeRows, removedRows, defaultNameFor);
-    // Creates and updates before deletes: if something fails part-way,
-    // the worst case is a duplicate line you can remove -- never a lost one.
-    for (const entry of plan.creates) await createItem.mutateAsync(entry.draft);
-    for (const entry of plan.updates) await updateItem.mutateAsync(entry.draft);
-    for (const id of plan.deletes) await deleteItem.mutateAsync(id);
+    // Each line is marked saved as soon as it is: if a later step fails,
+    // trying again must not create the same income twice.
+    const markSaved = (rowKey: string, itemId: string) => {
+      const saved = incomeRows.find((row) => row.key === rowKey);
+      if (saved) setRows((current) => current.map((row) => (row.key === rowKey ? markRowSaved(row, itemId, saved.draft) : row)));
+    };
+    for (const entry of plan.creates) markSaved(entry.rowKey, (await createItem.mutateAsync(entry.draft)).id);
+    for (const entry of plan.updates) markSaved(entry.rowKey, (await updateItem.mutateAsync(entry.draft)).id);
+    for (const id of plan.deletes) {
+      await deleteItem.mutateAsync(id);
+      setRemovedRows((current) => current.filter((row) => row.sourceItemId !== id));
+    }
     return true;
   }
 
   async function runSave(postTransactions: boolean) {
     if (isSaving) return;
     setIsSaving(true);
+    let failure = t('budget.plan.saveErrorToast');
     try {
       const ok = await persistIncomes();
       if (!ok) return;
       if (postTransactions) {
+        failure = t('budget.plan.createErrorToast');
         await confirmMonth.mutateAsync(normalizedMonth);
         showToast(t('budget.plan.createdToast', { month: monthLabel }));
       } else {
@@ -376,7 +392,7 @@ export default function BudgetScreen() {
       const fresh = await itemsQuery.refetch();
       if (fresh.data) hydrate(fresh.data);
     } catch (err) {
-      showToast(errorMessage(err) ?? t('budget.plan.saveErrorToast'));
+      showToast(errorText(failure, err));
     } finally {
       setIsSaving(false);
     }
@@ -384,7 +400,7 @@ export default function BudgetScreen() {
 
   const isEditingMovement = editingKey !== null;
   const nothingToCreate = summary.incomes.length === 0 && summary.movements.length === 0;
-  const canCreate = Boolean(householdId && profile?.id && !isMonthSaved && !nothingToCreate && !isSaving && !isEditingMovement);
+  const canCreate = Boolean(householdId && profile?.id && isMonthStatusKnown && !isMonthSaved && !nothingToCreate && !isSaving && !isEditingMovement);
 
   /** "Create all transfers": saves pending income edits, then ONE atomic call creates income first, then every transfer, as one batch. */
   function handleCreateAll() {
@@ -401,7 +417,6 @@ export default function BudgetScreen() {
       t('budget.plan.createConfirmTitle'),
       `${incomeText}${t('budget.plan.createConfirmMessage', { count: summary.movements.length, month: monthLabel })}\n\n${t('budget.plan.totalMovedValue', { amount: money(summary.totalMoved) })}`,
       t('budget.plan.createTransfers'),
-      t('cancel'),
       () => void runSave(true),
     );
   }
@@ -419,12 +434,11 @@ export default function BudgetScreen() {
         ? t('budget.plan.undoConfirmMessage', { count: activeBatch?.transfer_count ?? 0 })
         : t('budget.plan.resetMessage'),
       batchId ? t('budget.plan.undoBatch') : t('budget.revertMonthConfirm'),
-      t('cancel'),
       () => {
         const action = batchId ? undoBatch.mutateAsync(batchId) : revertMonth.mutateAsync(normalizedMonth);
         void Promise.resolve(action)
           .then(() => showToast(t('budget.plan.undoneToast', { month: monthLabel })))
-          .catch((err: unknown) => showToast(errorMessage(err) ?? t('budget.revertMonthError', { month: monthLabel })));
+          .catch((err: unknown) => showToast(errorText(t('budget.revertMonthError', { month: monthLabel }), err)));
       },
       true,
     );
@@ -456,8 +470,8 @@ export default function BudgetScreen() {
     </View>
   );
 
-
-  const shared = { month: normalizedMonth, monthLabel, accounts, members, accountNameMap, accountOwnerMap };
+  const shared = { month: normalizedMonth, accounts, members, accountNameMap, accountOwnerMap };
+  const twoColumns = responsive.width >= TWO_COLUMNS_FROM;
 
   return (
     <Page
@@ -513,7 +527,7 @@ export default function BudgetScreen() {
             <Button variant="secondary" icon="document-text-outline" label={t('drawer.notes')} onPress={() => router.push('/(protected)/notes')} />
           </View>
             {isMonthSaved ? (
-              <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing(1.5), paddingHorizontal: spacing(3), paddingVertical: spacing(2), borderRadius: radius.full, backgroundColor: colors.successSoft } as any}>
+              <View style={{ alignSelf: 'flex-end', flexDirection: 'row', alignItems: 'center', gap: spacing(1.5), paddingHorizontal: spacing(3), paddingVertical: spacing(2), borderRadius: radius.full, backgroundColor: colors.successSoft } as any}>
                 <Ionicons name="checkmark-circle" size={16} color={colors.success} />
                 <Text style={{ color: colors.success, fontWeight: String(typography.fontWeight.bold) } as any}>{t('budget.plan.savedBadge')}</Text>
               </View>
@@ -521,14 +535,33 @@ export default function BudgetScreen() {
         </View>
       }
     >
-      <View style={!responsive.isPhone ? { flexDirection: 'row', gap: spacing(3), alignItems: 'flex-start' } : { gap: spacing(3) }}>
-        {/* ---- 1. Income (left) ---- */}
-        <View style={!responsive.isPhone ? { flex: 1, minWidth: 0 } : undefined}>
+      {failedQueries.length > 0 ? (
+        <EmptyState
+          icon="cloud-offline-outline"
+          title={t('budget.plan.loadFailed')}
+          actionLabel={t('dashboard.home.retry')}
+          onAction={() => failedQueries.forEach((query) => void query.refetch())}
+        />
+      ) : isFirstLoad ? (
+        <Card>
+          <SkeletonRows count={5} />
+        </Card>
+      ) : (
+      <View style={twoColumns ? { flexDirection: 'row', gap: spacing(3), alignItems: 'flex-start' } : { gap: spacing(3) }}>
+        {/* ---- 1. Income ---- */}
+        <View style={twoColumns ? { flex: 1, minWidth: 0 } : undefined}>
           <MonthSlide month={normalizedMonth}>
             <Card>
               <Section title={t('budget.plan.incomeTitle')} subtitle={isMonthSaved ? t('budget.plan.savedSubtitle') : t('budget.plan.incomeSubtitle')}>
                 <View style={{ gap: spacing(2) } as any}>
-                  {isMonthSaved ? (
+                  {isMonthSaved ? previewQuery.isLoading ? (
+                    <SkeletonRows />
+                  ) : previewQuery.isLoadingError ? (
+                    <>
+                      <Text style={{ color: colors.textSecondary } as any}>{t('budget.plan.createdLoadFailed')}</Text>
+                      <Button variant="secondary" label={t('dashboard.home.retry')} onPress={() => void previewQuery.refetch()} />
+                    </>
+                  ) : (
                     <>
                       {postedRows
                         .filter((row) => row.kind === 'income')
@@ -537,13 +570,11 @@ export default function BudgetScreen() {
                     </>
                   ) : (
                     <>
-                      {incomeRows.length > 0 ? <IncomeColumnsHeader /> : null}
                       {incomeRows.map((row) => (
                         <IncomeLineRow
                           key={row.key}
                           row={row}
                           month={normalizedMonth}
-                          monthLabel={monthLabel}
                           accounts={accounts}
                           members={members}
                           categories={incomeCategories}
@@ -556,20 +587,20 @@ export default function BudgetScreen() {
                       {addButton(incomeRows.length === 0 ? t('budget.plan.addIncome') : t('budget.plan.addAnotherIncome'), addIncome)}
                     </>
                   )}
-                  {totalLine(t('budget.plan.totalIncome'), money(summary.totalIncome), true)}
+                  {isMonthSaved && !previewQuery.data ? null : totalLine(t('budget.plan.totalIncome'), money(summary.totalIncome), true)}
                 </View>
               </Section>
             </Card>
           </MonthSlide>
         </View>
 
-        {/* ---- 2. Expected movements (right) ---- */}
-        <View style={!responsive.isPhone ? { flex: 1.2, minWidth: 0 } : undefined}>
+        {/* ---- 2. Expected movements ---- */}
+        <View style={twoColumns ? { flex: 1.2, minWidth: 0 } : undefined}>
           <MonthSlide month={normalizedMonth}>
             <Card>
               <Section title={t('budget.plan.movementsTitle')} subtitle={t('budget.plan.movementsSubtitle')}>
                 <View style={{ gap: spacing(2) } as any}>
-                  {isMonthSaved ? (
+                  {isMonthSaved && !activeBatch && !previewQuery.data ? null : isMonthSaved ? (
                     <BatchStatus
                       monthLabel={monthLabel}
                       batchId={activeBatch?.id ?? null}
@@ -601,10 +632,7 @@ export default function BudgetScreen() {
                             key={row.key}
                             {...shared}
                             row={row}
-                            onEdit={() => {
-                              setNewMovement(null);
-                              setEditingKey(row.key);
-                            }}
+                            onEdit={isEditingMovement ? undefined : () => setEditingKey(row.key)}
                           />
                         ),
                       )}
@@ -621,7 +649,7 @@ export default function BudgetScreen() {
                         />
                       ) : null}
 
-                      {editingKey !== NEW_MOVEMENT ? addButton(t('budget.plan.addMovement'), startNewMovement) : null}
+                      {!isEditingMovement ? addButton(t('budget.plan.addMovement'), startNewMovement) : null}
 
                       <View style={{ gap: spacing(2), paddingTop: spacing(2), marginTop: spacing(1), borderTopWidth: 1, borderTopColor: colors.border } as any}>
                         <MovedBreakdown movements={summary.movements} total={summary.totalMoved} accountsById={accountsById} ownerLabel={ownerLabel} />
@@ -645,6 +673,7 @@ export default function BudgetScreen() {
           </MonthSlide>
         </View>
       </View>
+      )}
 
       {/* Leaves room under the last card for the save bar when it shows. */}
       <View style={{ height: (hasUnsavedChanges ? spacing(20) : spacing(6)) + insets.bottom } as any} />
