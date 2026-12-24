@@ -6,6 +6,7 @@ import { Amount } from '@/components/amount';
 import { DialogBackdrop } from '@/components/dialog-backdrop';
 import { Button, Card, Field, Section, formatDate } from '@/components/migrated-page';
 import { useToast } from '@/providers/ToastProvider';
+import { accountErrorMessage } from '@/features/accounts/account-errors';
 import { useAccountValuations, useSaveAccountValuation } from '@/features/accounts/hooks/useAccountValuations';
 import { INVESTMENT_ACCOUNT_TYPES, investmentPerformance } from '@/features/accounts/investment-performance';
 import { getLocalCalendarDate } from '@/features/transactions/utils/transaction-create-form';
@@ -40,7 +41,7 @@ export function InvestmentsCard({ accounts }: { accounts: readonly InvestmentAcc
       show(t('investments.saved'));
       setEditing(null);
     } catch (error) {
-      show(error instanceof Error ? error.message : t('unknownError'));
+      show(accountErrorMessage(error, t));
     }
   }
 
