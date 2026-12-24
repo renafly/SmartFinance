@@ -20,10 +20,10 @@ import { useAuth } from '@/providers/AuthProvider';
 
 import { buildFreeToSpend } from '../free-to-spend';
 import type { HomeConfig } from '../home-config';
-import { excludePotAssignedAccounts } from '../network-config';
 import { buildBudgetPace, buildSpending, type HomeSpending } from '../spending';
 import type { DashboardAccount } from '../types';
 import { buildUpcomingItems, type AccountLeg } from '../upcoming-items';
+import { excludePotAssignedAccounts } from '../utils';
 
 const EVERYDAY_TYPES = ['bank', 'cash', 'credit_card'];
 /** The staleTime in src/config/queryClient.ts. */

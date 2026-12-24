@@ -5,6 +5,7 @@ import AccountsScreen from '@/app/(protected)/(tabs)/accounts';
 import en from '@/locales/en/common.json';
 import pt from '@/locales/pt/common.json';
 import '@/config/i18n';
+import { usePrivacyStore } from '@/stores/privacyStore';
 import { ThemeProvider } from '@/theme/ThemeProvider';
 
 jest.setTimeout(60000);
@@ -23,9 +24,15 @@ const mockUnarchive = jest.fn();
 const mockDelete = jest.fn();
 const mockConfirm = jest.fn();
 const mockToast = jest.fn();
-const mockLedger = jest.fn((..._args: unknown[]) => ({ data: { pages: [[]] } }));
+const mockLedger = jest.fn((..._args: unknown[]): Record<string, unknown> => ({ data: { pages: [[]] } }));
+let mockForecasts = new Map();
+let mockWidth = 750;
 
 jest.mock('react-native-safe-area-context', () => jest.requireActual('react-native-safe-area-context/jest/mock').default);
+jest.mock('@/theme/responsive', () => {
+  const actual = jest.requireActual('@/theme/responsive');
+  return { ...actual, useResponsiveMetrics: () => actual.getResponsiveMetrics(mockWidth) };
+});
 jest.mock('@expo/vector-icons', () => ({ Ionicons: () => null }));
 jest.mock('expo-router', () => ({ router: { setParams: jest.fn() }, useLocalSearchParams: () => mockParams, usePathname: () => '/accounts' }));
 jest.mock('@/providers/AuthProvider', () => ({ useAuth: () => ({ householdId: 'h1', profile: { id: 'u1', full_name: 'Ana' } }) }));
@@ -44,27 +51,27 @@ jest.mock('@/features/households/hooks', () => ({
   useHouseholdMemberDetails: () => ({ data: [{ userId: 'u1', status: 'accepted', fullName: 'Ana', email: null }] }),
 }));
 jest.mock('@/features/categories/hooks', () => ({ useCategories: () => ({ data: [] }) }));
-jest.mock('@/features/saving-pots/hooks', () => ({ useSavingPotBalances: () => ({}), useSavingPotAccountAssignments: () => ({}) }));
-jest.mock('@/features/forecast/hooks', () => ({
-  useAccountBalanceForecasts: () => ({ forecasts: new Map() }),
-  usePotBalanceForecasts: () => ({ forecasts: new Map() }),
+jest.mock('@/features/accounts/hooks/useAccountValuations', () => ({
+  useAccountValuations: () => ({ data: [{ account_id: 'd', as_of: '2026-12-01', value: 25 }] }),
+  useSaveAccountValuation: () => ({ mutateAsync: jest.fn() }),
 }));
+jest.mock('@/features/forecast/hooks', () => ({ useAccountBalanceForecasts: () => ({ forecasts: mockForecasts, isLoading: false }) }));
 jest.mock('@/features/transactions/hooks/useTransactions', () => ({ useAccountLedgerInfinite: (...args: unknown[]) => mockLedger(...args) }));
 jest.mock('@/features/tags/hooks/useTags', () => ({ useTags: () => ({}), useTransactionTagMap: () => ({}) }));
-jest.mock('@/features/accounts/components/investments-card', () => ({ InvestmentsCard: () => null }));
-jest.mock('@/features/dashboard/components/dashboard-network-card', () => ({ DashboardNetworkCard: () => null }));
 jest.mock('@/features/financial-insights/components/wage-flow-card', () => ({ WageFlowCard: () => null }));
 
 const show = () => render(<ThemeProvider><AccountsScreen /></ThemeProvider>);
 const press = (target: any) => act(async () => { await fireEvent.press(target); });
-async function openMenu(owner: string, name: string) {
-  await press(screen.getByLabelText(`${owner}: Expand`));
+async function openMenu(name: string) {
   await press(screen.getByLabelText(`Actions for ${name}`));
 }
 
 beforeEach(() => {
+  usePrivacyStore.setState({ hideValues: false });
   mockAccountsQuery = { data: ACCOUNTS, isLoading: false, isLoadingError: false, refetch: jest.fn() };
   mockParams = {};
+  mockForecasts = new Map();
+  mockWidth = 750;
   mockCreate.mockResolvedValue({});
   mockDelete.mockResolvedValue(null);
   mockUnarchive.mockResolvedValue({});
@@ -73,7 +80,7 @@ beforeEach(() => {
 it('asks before deleting, and does nothing when the answer is no', async () => {
   await show();
   mockConfirm.mockResolvedValue(false);
-  await openMenu('Ana', 'Checking');
+  await openMenu('Checking');
   await press(screen.getByText('Delete'));
   expect(mockConfirm).toHaveBeenCalledWith(expect.objectContaining({ title: 'Delete Checking?', destructive: true }));
   expect(mockDelete).not.toHaveBeenCalled();
@@ -86,11 +93,12 @@ it('asks before deleting, and does nothing when the answer is no', async () => {
   expect(mockToast).toHaveBeenCalledWith(en.accounts.inUseError);
 });
 
-it('marks an archived account and offers to unarchive it', async () => {
+it('folds archived accounts away, counts them in the total and offers to unarchive them', async () => {
   await show();
-  expect(screen.getAllByText('3 accounts loaded, 1 archived.')).toHaveLength(2);
-  await openMenu('Ana', 'Old one');
-  expect(screen.getByText('Archived')).toBeTruthy();
+  expect(screen.getAllByText('€30.00').length).toBeGreaterThan(0);
+  expect(screen.queryByText('Old one')).toBeNull();
+  await press(screen.getByText('1 archived account, counted in the total'));
+  await openMenu('Old one');
   await press(screen.getByText('Unarchive'));
   expect(mockUnarchive).toHaveBeenCalledWith({ id: 'b' });
   expect(mockArchive).not.toHaveBeenCalled();
@@ -125,8 +133,39 @@ it('opens the linked account and clears the link on close', async () => {
   mockParams = { account: 'c' };
   await show();
   expect(mockLedger).toHaveBeenLastCalledWith('c', 20);
-  await press(screen.getByText('Close'));
+  await press(screen.getByLabelText('Close'));
   expect(router.setParams).toHaveBeenCalledWith({ account: undefined });
+});
+
+it('filters the list by type and by owner, and clears both', async () => {
+  mockAccountsQuery = { ...mockAccountsQuery, data: [...ACCOUNTS, account('d', 'Broker', { type: 'investment', current_balance: 20 })] };
+  await show();
+  expect(screen.getByText('€25.00')).toBeTruthy();
+  await press(screen.getAllByText('Investment')[0]);
+  expect(screen.queryByText('Checking')).toBeNull();
+  await press(screen.getAllByText('Shared')[0]);
+  expect(screen.getByText(en.accounts.noMatchTitle)).toBeTruthy();
+  await press(screen.getByText(en.accounts.clearFilters));
+  expect(screen.getByText('Checking')).toBeTruthy();
+  expect(screen.getByText('Broker')).toBeTruthy();
+});
+
+it.each([750, 1440])('warns before an account goes below zero and shows its details at %i px', async (width) => {
+  mockWidth = width;
+  mockForecasts = new Map([['a', { currentBalance: 10, monthlyMovement: -6, sources: [], timeline: [{ month: '2027-01', movement: -6, balance: 4 }, { month: '2027-02', movement: -6, balance: -2 }] }]]);
+  mockLedger.mockReturnValue({ data: { pages: [[{ movement_id: 'm', title: 'Groceries', amount: 6, movement_kind: 'expense', transaction_date: '2026-12-20', running_balance: 10 }]] } });
+  await show();
+  expect(screen.getByText(/^Below zero in /)).toBeTruthy();
+  expect(screen.queryByText('Groceries')).toBeNull();
+  await press(screen.getAllByText('Checking')[0]);
+  expect(screen.getByText(/^Goes below zero in /)).toBeTruthy();
+  expect(screen.getByText('Groceries')).toBeTruthy();
+
+  await press(screen.getByText(en.accounts.seeHistory));
+  expect(screen.getByText(en.accounts.accountTransfersSubtitle)).toBeTruthy();
+  await press(screen.getAllByText('Close').at(-1));
+  await press(screen.getByLabelText('Close'));
+  expect(screen.queryByText('Groceries')).toBeNull();
 });
 
 it('has every accounts text in both languages', () => {
