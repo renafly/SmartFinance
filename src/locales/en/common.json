@@ -1,4 +1,6 @@
 {
+  "expand": "Expand",
+  "collapse": "Collapse",
   "notificationInbox": {
     "title": "Automatic tracking",
     "subtitle": "Card payments from your bank's notifications, waiting for you to confirm.",
@@ -982,6 +984,22 @@
     }
   },
   "accounts": {
+    "deleteTitle": "Delete {{name}}?",
+    "deleteMessage": "This can't be undone. To keep the account and its history, archive it instead.",
+    "inUseError": "This account has transactions or other records linked to it, so it can't be deleted. Archive it instead.",
+    "loading": "Loading accounts...",
+    "loadError": "Couldn't load your accounts.",
+    "retry": "Try again",
+    "emptyTitle": "No accounts yet",
+    "emptySubtitle": "Create an account to start tracking its balance.",
+    "noMatchTitle": "No accounts match these filters",
+    "currentBalanceLabel": "Current balance",
+    "balanceAfterLabel": "Balance after",
+    "accountTransfersSubtitle": "Transactions for this account, newest first.",
+    "accountTransfersLoading": "Loading transactions...",
+    "accountTransfersError": "Couldn't load this account's transactions.",
+    "accountTransfersEmptyTitle": "No transactions yet",
+    "accountTransfersEmptySubtitle": "This account doesn't have any transactions yet.",
     "title": "Accounts",
     "createSuccess": "Account created",
     "updateSuccess": "Account updated",
@@ -1123,6 +1141,8 @@
     }
   },
   "transactions": {
+    "typeLabel": "Type",
+    "loadMore": "Load more",
     "transferEditErrors": {
       "missing_title": "title",
       "invalid_amount": "amount (above 0)",

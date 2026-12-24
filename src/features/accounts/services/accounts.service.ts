@@ -21,14 +21,6 @@ export class AccountsService {
     return result.data
   }
 
-  async getAccountById(id: string) {
-    const { data, error } = await accountsRepository.findById(id)
-
-    if (error) throw error;
-
-    return data;
-  }
-
   async getAccountsWithBalances(householdId: string) {
     const [balancesResult, accountsResult] = await Promise.all([
       accountsRepository.listWithBalances(householdId),
@@ -38,28 +30,24 @@ export class AccountsService {
     if (balancesResult.error) throw balancesResult.error
     if (accountsResult.error) throw accountsResult.error
 
-    const ownerMap = new Map(
-      (accountsResult.data ?? []).map((account) => [account.id, account.owner_profile_id ?? null]),
-    )
-    const categoryMap = new Map(
-      (accountsResult.data ?? []).map((account) => [account.id, (account as any).category_id ?? null]),
-    )
-    const createdAtMap = new Map(
-      (accountsResult.data ?? []).map((account) => [account.id, account.created_at ?? null]),
-    )
+    // The account_balances view lacks these columns, so they come from the table.
+    const rowById = new Map((accountsResult.data ?? []).map((account) => [account.id, account]))
 
-    return (balancesResult.data ?? []).map((account) => ({
-      ...account,
+    return (balancesResult.data ?? []).map((account) => {
       // account_balances is a view, so Postgrest types every column
       // (including id) as nullable even though the underlying join can
       // never actually produce a null id here.
-      owner_profile_id: (account.id ? ownerMap.get(account.id) : undefined) ?? null,
-      // Category for money moved into this account (Monthly Budget movements).
-      category_id: (account.id ? categoryMap.get(account.id) : undefined) ?? null,
-      // Stable per-account ordering key (account_balances doesn't expose
-      // it), used to give each account a consistent colour shade.
-      created_at: (account.id ? createdAtMap.get(account.id) : undefined) ?? null,
-    }))
+      const row = account.id ? rowById.get(account.id) : undefined
+      return {
+        ...account,
+        owner_profile_id: row?.owner_profile_id ?? null,
+        // Category for money moved into this account (Monthly Budget movements).
+        category_id: row?.category_id ?? null,
+        // Stable per-account ordering key, used to give each account a consistent colour shade.
+        created_at: row?.created_at ?? null,
+        is_archived: row?.is_archived ?? false,
+      }
+    })
   }
 
   async createAccount(data: CreateAccountInput) {

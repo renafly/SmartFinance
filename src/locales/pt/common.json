@@ -1,4 +1,6 @@
 {
+  "expand": "Expandir",
+  "collapse": "Recolher",
   "notificationInbox": {
     "title": "Registo automático",
     "subtitle": "Pagamentos com cartão vindos das notificações do seu banco, à espera da sua confirmação.",
@@ -982,6 +984,22 @@
     }
   },
   "accounts": {
+    "deleteTitle": "Eliminar {{name}}?",
+    "deleteMessage": "Esta ação não pode ser anulada. Para manter a conta e o seu histórico, arquive-a.",
+    "inUseError": "Esta conta tem transações ou outros registos associados, por isso não pode ser eliminada. Arquive-a em alternativa.",
+    "loading": "A carregar contas...",
+    "loadError": "Não foi possível carregar as suas contas.",
+    "retry": "Tentar novamente",
+    "emptyTitle": "Ainda não há contas",
+    "emptySubtitle": "Crie uma conta para começar a acompanhar o saldo.",
+    "noMatchTitle": "Nenhuma conta corresponde a estes filtros",
+    "currentBalanceLabel": "Saldo atual",
+    "balanceAfterLabel": "Saldo após",
+    "accountTransfersSubtitle": "Transações desta conta, das mais recentes para as mais antigas.",
+    "accountTransfersLoading": "A carregar transações...",
+    "accountTransfersError": "Não foi possível carregar as transações desta conta.",
+    "accountTransfersEmptyTitle": "Ainda não há transações",
+    "accountTransfersEmptySubtitle": "Esta conta ainda não tem transações.",
     "title": "Contas",
     "createSuccess": "Conta criada",
     "updateSuccess": "Conta atualizada",
@@ -1123,6 +1141,8 @@
     }
   },
   "transactions": {
+    "typeLabel": "Tipo",
+    "loadMore": "Carregar mais",
     "transferEditErrors": {
       "missing_title": "título",
       "invalid_amount": "valor (maior que 0)",

@@ -13,5 +13,11 @@ export type CreateAccountDTO = Pick<
 
 export type UpdateAccountDTO = Pick<
   UpdateAccount,
-  'name' | 'type' | 'currency' | 'icon' | 'color'
+  'name' | 'type' | 'currency' | 'icon' | 'color' | 'initial_balance' | 'owner_profile_id' | 'category_id'
 >
+
+/** A row of useAccountsWithBalances: the account plus its computed balance. */
+export type AccountWithBalance = Pick<
+  Account,
+  'id' | 'name' | 'type' | 'currency' | 'initial_balance' | 'owner_profile_id' | 'category_id' | 'is_archived'
+> & { current_balance: number | null }
