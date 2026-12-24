@@ -30,8 +30,7 @@ import { typography } from "@/theme/typography";
  * bottom-right FAB or full-width bottom bar -- see the comment on
  * `PrivacyToggle` in migrated-page.tsx). A full-width bar's height isn't
  * knowable from source alone, so the FAB doesn't render on such routes; the
- * avatar menu still reaches Feedback. None has one today (the replenishment
- * wizard that did was retired).
+ * avatar menu still reaches Feedback. The add sheet has one (its save bar).
  * If a future screen adds its own `overlay`, add it to
  * FULL_WIDTH_BOTTOM_BAR_ROUTES below rather than guessing a taller offset.
  *
@@ -49,7 +48,7 @@ import { typography } from "@/theme/typography";
  */
 const HIDDEN_ROUTES = ["/feedback"];
 const TAB_ROUTES = ["/transactions", "/accounts", "/budget"];
-const FULL_WIDTH_BOTTOM_BAR_ROUTES: string[] = [];
+const FULL_WIDTH_BOTTOM_BAR_ROUTES = ["/add"];
 
 /** Whether the FAB shows on this route. "/" (the dashboard tab) needs an exact match. */
 export function shouldShowBugReportFab(pathname: string | null | undefined) {

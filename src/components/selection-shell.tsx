@@ -56,6 +56,8 @@ export function SelectionTrigger({
         {label}
       </Text>
       <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={[label, valueLabel, hint].filter(Boolean).join(", ")}
         disabled={disabled}
         onPress={onPress}
         style={({ pressed }) => [

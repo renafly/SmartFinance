@@ -13,13 +13,14 @@ import { PaymentBreakdownSection } from './payment-breakdown-section';
 jest.mock('@/components/bug-report-fab', () => ({ BugReportFab: () => null }));
 jest.setTimeout(60000);
 
-function renderSection(reimbursements: { amount: number }[]) {
+function renderSection(reimbursements: { amount: number }[], maskAmounts?: boolean) {
   return render(
     <SafeAreaProvider
       initialMetrics={{ frame: { x: 0, y: 0, width: 390, height: 844 }, insets: { top: 0, left: 0, right: 0, bottom: 0 } }}
     >
       <ThemeProvider>
         <PaymentBreakdownSection
+          maskAmounts={maskAmounts}
           originalAmount={64.15}
           reimbursements={reimbursements}
           reimbursedBy={<Text>REIMBURSEMENTS EDITOR</Text>}
@@ -121,6 +122,12 @@ describe('PaymentBreakdownSection privacy', () => {
     expect(tree).not.toMatch(/64[.,]15/);
     expect(tree).not.toMatch(/21[.,]39/);
     expect(tree).toContain('•');
+  });
+
+  it('never masks the amounts being typed in the add form', async () => {
+    usePrivacyStore.setState({ hideValues: true });
+    const view = await renderSection([{ amount: 21.39 }], false);
+    expect(JSON.stringify(view.toJSON())).toMatch(/64[.,]15/);
   });
 
   it('shows the tile amounts when values are visible', async () => {

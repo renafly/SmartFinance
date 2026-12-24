@@ -1,4 +1,3 @@
-import { Ionicons } from "@expo/vector-icons";
 import { router } from "expo-router";
 import { useCallback, useEffect, useMemo, useRef } from "react";
 import { useTranslation } from "react-i18next";
@@ -11,7 +10,7 @@ import { GroupedAccountSelect } from "@/components/grouped-account-select";
 import { GroupedDestinationSelect } from "@/components/grouped-destination-select";
 import { Button, Field } from "@/components/migrated-page";
 import { SegmentedControl } from "@/components/segmented-control";
-import { useAccountsWithBalances } from "@/features/accounts/hooks";
+import { useActiveAccountsWithBalances } from "@/features/accounts/hooks";
 import { translateCategoryName } from "@/features/categories/category-names";
 import { useCategories } from "@/features/categories/hooks";
 import { useHouseholdMemberDetails } from "@/features/households/hooks";
@@ -45,8 +44,7 @@ export function TransactionCreateSheet() {
   const insets = useSafeAreaInsets();
   const styles = useMemo(() => createStyles(colors, insets), [colors, insets]);
   const { profile } = useAuth();
-  const accountsQuery = useAccountsWithBalances();
-  const accounts = useMemo(() => accountsQuery.data ?? [], [accountsQuery.data]);
+  const accounts = useActiveAccountsWithBalances();
   const membersQuery = useHouseholdMemberDetails();
   const savingPotsQuery = useSavingPots();
   const splitPots = useMemo(
@@ -137,8 +135,9 @@ export function TransactionCreateSheet() {
     reimbursementInputMode,
     setReimbursementInputMode,
     createFormKey,
-    createTransaction,
-    createTransfer,
+    saving,
+    saveError,
+    incompleteReason,
     parsedAmountForDisplay,
     effectiveAccountId,
     createSplitAccountIds,
@@ -194,13 +193,7 @@ export function TransactionCreateSheet() {
               keyboardShouldPersistTaps="handled"
               showsVerticalScrollIndicator={false}
             >
-              <View style={styles.wizardStepBody}>
-              <View style={styles.typeSelector}>
-                <Ionicons
-                  name="swap-horizontal-outline"
-                  size={16}
-                  color={colors.textSecondary}
-                />
+              <View style={[styles.wizardStepBody, sheetStyles.column]}>
                 <SegmentedControl
                   accessibilityLabel={t("transfers.transactionType")}
                   value={createMovementKind === "transaction" ? type : "transfer"}
@@ -233,16 +226,10 @@ export function TransactionCreateSheet() {
                     label: t(item === "transfer" ? "transactions.movementKinds.transfer" : `transactions.types.${item}`),
                   }))}
                 />
-              </View>
               {createMovementKind === "transfer" ||
               createMovementKind === "recurring-transfer" ? (
-                <View style={styles.typeSelector}>
-                  <Ionicons
-                    name="calendar-outline"
-                    size={16}
-                    color={colors.textSecondary}
-                  />
                   <SegmentedControl
+                    accessibilityLabel={t("transfers.frequency")}
                     value={createMovementKind === "recurring-transfer" ? "recurring-transfer" : "transfer"}
                     onChange={(kind) => {
                       setCreateMovementKind(kind);
@@ -253,7 +240,6 @@ export function TransactionCreateSheet() {
                       { value: "recurring-transfer", label: t("transfers.types.recurringTransfer") },
                     ]}
                   />
-                </View>
               ) : null}
               {createMovementKind !== "recurring-transfer" ? (
                 <View style={sheetStyles.amountHero}>
@@ -269,7 +255,7 @@ export function TransactionCreateSheet() {
                     keyboardType="decimal-pad"
                     autoFocus
                     accessibilityLabel={t("transactions.amountLabel")}
-                    style={[sheetStyles.amountText, sheetStyles.amountInput, { color: amountColor }]}
+                    style={[sheetStyles.amountText, sheetStyles.amountInput, amountWidth(amount), { color: amountColor }]}
                   />
                 </View>
               ) : null}
@@ -394,9 +380,8 @@ export function TransactionCreateSheet() {
                       createMovementKind === "transaction" ? (
                         <View style={{ gap: spacing(1) } as any}>
                   <CategoryPicker
-                    label={t("transactions.categories")}
-                    placeholder={t("transactions.categories")}
-                    hint={t("transactions.categories")}
+                    label={t("transactions.categoryFilter")}
+                    placeholder={t("transactions.uncategorized")}
                     categories={categories as any}
                     selectedId={effectiveCategoryId ?? null}
                     clearLabel={t("none")}
@@ -460,6 +445,7 @@ export function TransactionCreateSheet() {
                   />
                   <PaymentBreakdownSection
                     bare={createMovementKind !== "transaction"}
+                    maskAmounts={false}
                     originalAmount={parsedAmountForDisplay}
                     reimbursements={
                       type === "expense" && reimbursementEnabled ? reimbursementDrafts : []
@@ -553,6 +539,7 @@ export function TransactionCreateSheet() {
                       totalAmount={createSplitTotal}
                       zeroAllowedTargetKeys={receivingAccountKeys(createReimbursementTargets)}
                       layout="table"
+                      maskAmounts={false}
                       receivedByAccountId={receivedByAccount(createReimbursementTargets)}
                       accounts={accounts as any}
                       members={
@@ -583,22 +570,15 @@ export function TransactionCreateSheet() {
                   {createMovementKind === "transfer" ? (
                     <GroupedDestinationSelect
                       label={t("transactions.destinationAccount")}
-                      accounts={accounts as any}
+                      accounts={accounts.filter((account: any) => account.id !== effectiveAccountId) as any}
                       members={
                         (membersQuery.data ?? []).filter(
                           (member) => member.status === "accepted",
                         ) as any
                       }
                       value={transferDestination}
-                      placeholder={t("transactions.destinationAccount")}
-                      hint={t("transactions.destinationAccount")}
+                      placeholder={t("transactions.selectAccount")}
                       onChange={setTransferDestination}
-                      allowedAccountIds={accounts
-                        .filter(
-                          (account: any) =>
-                            account.id !== effectiveAccountId,
-                        )
-                        .map((account: any) => account.id)}
                       closeLabel={t("close", { defaultValue: "Close" })}
                       sharedLabel={t("dashboard.shared")}
                       unassignedLabel={t("settings.unnamedUser")}
@@ -658,31 +638,8 @@ export function TransactionCreateSheet() {
                   />
                   {createMovementKind === "transaction" ? (
                     <View style={{ gap: spacing(2) } as any}>
-                      <View
-                        style={{
-                          flexDirection: "row",
-                          alignItems: "center",
-                          gap: spacing(2),
-                        }}
-                      >
-                        <Ionicons
-                          name="attach-outline"
-                          size={16}
-                          color={colors.textSecondary}
-                        />
-                        <Text
-                          style={
-                            {
-                              color: colors.textSecondary,
-                              fontWeight: typography.fontWeight
-                                .semibold as any,
-                            } as any
-                          }
-                        >
-                          {t("transactions.attachInvoice")}
-                        </Text>
-                      </View>
                       <Button
+                        icon="attach-outline"
                         label={
                           attachment
                             ? t("transactions.changeAttachment")
@@ -737,25 +694,29 @@ export function TransactionCreateSheet() {
               <View
                 style={[
                   styles.createModalFooter,
-                  { borderColor: colors.border, paddingBottom: spacing(3) + insets.bottom },
+                  { borderColor: colors.border, flexDirection: "column", flexWrap: "nowrap", paddingBottom: spacing(3) + insets.bottom },
                 ]}
               >
+                <View style={[sheetStyles.column, sheetStyles.footer]}>
+                  {saveError ? (
+                    <Text accessibilityRole="alert" style={[sheetStyles.footerText, { color: colors.destructive }]}>
+                      {saveError}
+                    </Text>
+                  ) : incompleteReason ? (
+                    <Text accessibilityLiveRegion="polite" style={[sheetStyles.footerText, { color: colors.textSecondary }]}>
+                      {incompleteReason}
+                    </Text>
+                  ) : null}
                   <View style={styles.createModalPrimaryActions}>
                     <Button
-                      label={
-                        createTransaction.isPending ||
-                        createTransfer.isPending
-                          ? t("saving")
-                          : t("transactions.createAndNew")
-                      }
+                      label={t("transactions.createAndNew")}
                       variant="secondary"
                       onPress={() => void handleCreate(true)}
                       disabled={!canCreateMovement}
                     />
                     <Button
                       label={
-                        createTransaction.isPending ||
-                        createTransfer.isPending
+                        saving
                           ? t("saving")
                           : createMovementKind === "transfer"
                             ? t("transactions.createTransfer")
@@ -765,14 +726,24 @@ export function TransactionCreateSheet() {
                       disabled={!canCreateMovement}
                     />
                   </View>
+                </View>
               </View>
             ) : null}
     </KeyboardAvoidingView>
   );
 }
 
+// A web <input> doesn't size to its text, which left the sign far from the number.
+const AMOUNT_CHAR_WIDTH = 29;
+const amountWidth = (value: string) =>
+  Platform.OS === "web" ? { width: (Math.max(value.length, 4) + 0.5) * AMOUNT_CHAR_WIDTH } : null;
+
 const sheetStyles = StyleSheet.create({
   root: { flex: 1 },
+  // Same width as the edit dialog (createModalCard).
+  column: { width: "100%", maxWidth: spacing(190), alignSelf: "center" },
+  footer: { gap: spacing(2) },
+  footerText: { fontSize: typography.fontSize[13], textAlign: "right" },
   header: {
     minHeight: 56,
     flexDirection: "row",
@@ -786,5 +757,5 @@ const sheetStyles = StyleSheet.create({
   headerTitle: { flex: 1, textAlign: "center", fontSize: 16, fontWeight: "600" },
   amountHero: { flexDirection: "row", alignItems: "center", justifyContent: "center", paddingVertical: spacing(3) },
   amountText: { fontFamily: typography.fontFamily.monoMedium, fontSize: 48, lineHeight: 56, fontVariant: ["tabular-nums"] },
-  amountInput: { minWidth: 120, textAlign: "center", padding: 0 },
+  amountInput: { minWidth: 120, flexShrink: 1, textAlign: "center", padding: 0 },
 });

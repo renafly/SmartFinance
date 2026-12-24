@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { View } from "react-native";
+import { useTranslation } from "react-i18next";
 import { Ionicons } from "@expo/vector-icons";
 
 import {
@@ -33,6 +34,7 @@ export function DropdownField({
   options,
   onChange,
 }: DropdownFieldProps) {
+  const { t } = useTranslation("common");
   const [open, setOpen] = useState(false);
 
   return (
@@ -49,7 +51,7 @@ export function DropdownField({
         visible={open}
         title={label}
         subtitle={hint ?? placeholder}
-        closeLabel={placeholder}
+        closeLabel={t("close")}
         onClose={() => setOpen(false)}
       >
         <View style={{ gap: spacing(2) }}>

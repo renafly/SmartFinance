@@ -8,6 +8,7 @@ const mockSetTags = jest.fn();
 const mockShow = jest.fn();
 const mockDelete = jest.fn();
 const mockRemember = jest.fn();
+const mockPick = jest.fn();
 
 jest.mock('react-i18next', () => ({ useTranslation: () => ({ t: (key: string) => key }) }));
 jest.mock('@/providers/AuthProvider', () => ({ useAuth: () => ({ householdId: 'h1', profile: { id: 'u1' } }) }));
@@ -37,6 +38,8 @@ jest.mock('@/features/transactions/category-suggestions', () => ({
 jest.mock('@/features/transactions/title-suggestions', () => ({
   useTransactionTitleSuggestions: () => ({ data: [] }),
 }));
+
+jest.mock('expo-document-picker', () => ({ getDocumentAsync: (...args: unknown[]) => mockPick(...args) }));
 
 jest.setTimeout(60000);
 
@@ -174,6 +177,77 @@ describe('useTransactionCreateForm', () => {
       await result.current.handleCreate().catch(() => {});
     });
     expect(mockRemember).not.toHaveBeenCalled();
+  });
+
+  it('says a save failed, keeps what was entered and lets the user retry', async () => {
+    const { result } = await openFilledForm();
+    mockCreateTransaction.mockRejectedValueOnce({ message: 'offline' });
+
+    await act(async () => result.current.handleCreate());
+
+    expect(result.current.saveError).toBe('transactions.createError');
+    expect(result.current.createModalOpen).toBe(true);
+    expect(result.current.title).toBe('  Groceries ');
+    expect(result.current.canCreateMovement).toBe(true);
+
+    await act(async () => result.current.handleCreate());
+    expect(result.current.saveError).toBeNull();
+    expect(result.current.createModalOpen).toBe(false);
+  });
+
+  it('creates one transaction when Save is pressed again while its tags are saving', async () => {
+    const { result } = await openFilledForm();
+    await act(async () => result.current.setTagIds(['trip']));
+    let finishTags = () => {};
+    mockSetTags.mockReturnValue(new Promise<void>((resolve) => { finishTags = resolve; }));
+
+    await act(async () => void result.current.handleCreate());
+    expect(result.current.canCreateMovement).toBe(false);
+    await act(async () => void result.current.handleCreate());
+    await act(async () => finishTags());
+
+    expect(mockCreateTransaction).toHaveBeenCalledTimes(1);
+    expect(result.current.createModalOpen).toBe(false);
+  });
+
+  it('creates one transfer when Save is pressed twice', async () => {
+    const { result } = await openFilledForm();
+    await act(async () => {
+      result.current.setCreateMovementKind('transfer');
+      result.current.setTransferDestination({ kind: 'account', id: 'acc2' });
+    });
+    await act(async () => {
+      void result.current.handleCreate();
+      void result.current.handleCreate();
+    });
+    expect(mockCreateTransfer).toHaveBeenCalledTimes(1);
+  });
+
+  it('lets a transfer be saved after an unfinished split was started', async () => {
+    const { result } = await openFilledForm();
+    await act(async () => result.current.setSplitEnabled(true));
+    expect(result.current.canCreateMovement).toBe(false);
+    expect(result.current.incompleteReason).toBe('transactions.split.errors.too_few_allocations');
+
+    await act(async () => {
+      result.current.setCreateMovementKind('transfer');
+      result.current.setTransferDestination({ kind: 'account', id: 'acc2' });
+    });
+    expect(result.current.canCreateMovement).toBe(true);
+    expect(result.current.incompleteReason).toBeNull();
+  });
+
+  it('says so when the picked file cannot be attached', async () => {
+    const { result } = await openFilledForm();
+    mockPick.mockResolvedValue({
+      canceled: false,
+      assets: [{ uri: 'blob:x', name: 'photo.heic', size: 10, mimeType: 'image/heic', file: new Blob(['x']) }],
+    });
+
+    await act(async () => result.current.handlePickAttachment());
+
+    expect(mockShow).toHaveBeenCalledWith('transactions.attachmentRejected');
+    expect(result.current.attachment).toBeNull();
   });
 
   it('blocks saving when the reimbursement total cannot be read', async () => {

@@ -1132,6 +1132,8 @@
       "same_account": "contas diferentes na origem e no destino"
     },
     "createSuccess": "Transação criada",
+    "createError": "Não foi possível guardar o movimento: {{detail}}. Tudo o que introduziu continua aqui.",
+    "attachmentRejected": "Não é possível anexar este ficheiro. Use um JPG, PNG, WebP ou PDF até 10 MB.",
     "updateSuccess": "Transação atualizada",
     "originalBankText": "Texto bancário original",
     "monthMoneyFlow": "Ver o fluxo deste rendimento",
