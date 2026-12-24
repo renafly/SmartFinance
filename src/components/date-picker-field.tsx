@@ -103,16 +103,16 @@ export function DatePickerField({ label, value, onChange, placeholder, granulari
 
   return (
     <View style={{ gap: spacing(2) }}>
-      <Text style={[{ color: colors.textSecondary, fontWeight: typography.fontWeight.semibold }, labelStyle] as any}>{label}</Text>
+      <Text style={[{ color: colors.textSecondary, fontFamily: typography.fontFamily.semibold }, labelStyle] as any}>{label}</Text>
       <Pressable
         onPress={() => setOpen((current) => !current)}
         disabled={disabled}
-        style={[{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingHorizontal: spacing(3.5), paddingVertical: spacing(3), borderRadius: radius.mdPlus, backgroundColor: colors.surfaceMuted, borderWidth: 1, borderColor: colors.border, opacity: disabled ? 0.6 : 1 }, triggerStyle]}
+        style={[{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingHorizontal: spacing(3.5), paddingVertical: spacing(3), borderRadius: granularity === "month" ? radius.full : radius.md, backgroundColor: colors.surfaceMuted, borderWidth: 1, borderColor: colors.border, opacity: disabled ? 0.6 : 1 }, triggerStyle]}
       >
-        <Text style={{ color: value.trim() ? colors.text : colors.textSecondary, fontWeight: typography.fontWeight.bold } as any}>
+        <Text style={{ color: value.trim() ? colors.text : colors.textSecondary, fontFamily: typography.fontFamily.semibold } as any}>
           {value.trim() ? formatDisplayValue(value, granularity) : placeholder}
         </Text>
-        <Text style={{ color: colors.textSecondary, fontWeight: typography.fontWeight.bold } as any}>{open ? "▴" : "▾"}</Text>
+        <Text style={{ color: colors.textSecondary, fontFamily: typography.fontFamily.semibold } as any}>{open ? "▴" : "▾"}</Text>
       </Pressable>
       {open ? (
         <View style={{ gap: spacing(2), padding: spacing(3), borderRadius: radius.lg, backgroundColor: colors.surfaceMuted, borderWidth: 1, borderColor: colors.border }}>
@@ -120,13 +120,13 @@ export function DatePickerField({ label, value, onChange, placeholder, granulari
             <>
               <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between" }}>
                 <Pressable onPress={() => setCalendarMonth((current) => addMonths(current, granularity === "month" ? -12 : -1))} style={{ padding: spacing(1.5) }}>
-                  <Text style={{ color: colors.text, fontWeight: typography.fontWeight.bold } as any}>‹</Text>
+                  <Text style={{ color: colors.text, fontFamily: typography.fontFamily.semibold } as any}>‹</Text>
                 </Pressable>
-                <Text style={{ color: colors.text, fontWeight: typography.fontWeight.bold } as any}>
+                <Text style={{ color: colors.text, fontFamily: typography.fontFamily.semibold } as any}>
                   {granularity === "month" ? calendarMonth.getFullYear() : monthName}
                 </Text>
                 <Pressable onPress={() => setCalendarMonth((current) => addMonths(current, granularity === "month" ? 12 : 1))} style={{ padding: spacing(1.5) }}>
-                  <Text style={{ color: colors.text, fontWeight: typography.fontWeight.bold } as any}>›</Text>
+                  <Text style={{ color: colors.text, fontFamily: typography.fontFamily.semibold } as any}>›</Text>
                 </Pressable>
               </View>
               {granularity === "month" ? (
@@ -138,9 +138,9 @@ export function DatePickerField({ label, value, onChange, placeholder, granulari
                       <Pressable
                         key={month}
                         onPress={() => selectWebDate(monthDate)}
-                        style={{ width: "31%", paddingVertical: spacing(2), borderRadius: radius.md, backgroundColor: selected ? colors.primary : colors.surface, alignItems: "center" }}
+                        style={{ width: "31%", paddingVertical: spacing(2), borderRadius: radius.full, backgroundColor: selected ? colors.primary : colors.surface, alignItems: "center" }}
                       >
-                        <Text style={{ color: selected ? colors.primaryForeground : colors.text, fontWeight: typography.fontWeight.bold } as any}>
+                        <Text style={{ color: selected ? colors.primaryForeground : colors.text, fontFamily: typography.fontFamily.semibold } as any}>
                           {monthDate.toLocaleDateString(undefined, { month: "short" })}
                         </Text>
                       </Pressable>
@@ -150,7 +150,7 @@ export function DatePickerField({ label, value, onChange, placeholder, granulari
               ) : (
                 <>
                   <View style={{ flexDirection: "row" }}>
-                    {weekdays.map((day) => <Text key={day} style={{ flex: 1, textAlign: "center", color: colors.textSecondary, fontWeight: typography.fontWeight.bold } as any}>{day}</Text>)}
+                    {weekdays.map((day) => <Text key={day} style={{ flex: 1, textAlign: "center", color: colors.textSecondary, fontFamily: typography.fontFamily.semibold } as any}>{day}</Text>)}
                   </View>
                   <View style={{ flexDirection: "row", flexWrap: "wrap" }}>
                     {calendarDays.map((day, index) => {
@@ -161,9 +161,9 @@ export function DatePickerField({ label, value, onChange, placeholder, granulari
                         <Pressable
                           key={day}
                           onPress={() => selectWebDate(date)}
-                          style={{ width: "14.285%", aspectRatio: 1, alignItems: "center", justifyContent: "center", borderRadius: radius.md, backgroundColor: selected ? colors.primary : "transparent" }}
+                          style={{ width: "14.285%", aspectRatio: 1, alignItems: "center", justifyContent: "center", borderRadius: radius.full, backgroundColor: selected ? colors.primary : "transparent" }}
                         >
-                          <Text style={{ color: selected ? colors.primaryForeground : colors.text, fontWeight: selected ? typography.fontWeight.bold : typography.fontWeight.semibold } as any}>{day}</Text>
+                          <Text style={{ color: selected ? colors.primaryForeground : colors.text, fontFamily: typography.fontFamily.semibold } as any}>{day}</Text>
                         </Pressable>
                       );
                     })}

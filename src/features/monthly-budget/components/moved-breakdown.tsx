@@ -1,17 +1,12 @@
-import { Text, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
-import { Ionicons } from '@expo/vector-icons';
 
-import { formatCurrency } from '@/components/migrated-page';
-import { useTheme } from '@/theme/ThemeProvider';
-import { typography } from '@/theme/typography';
-import { radius } from '@/theme/radius';
-import { spacing } from '@/theme/spacing';
-import { displayCurrency } from '@/shared/lib/mask-currency';
-import { usePrivacyStore } from '@/stores/privacyStore';
+import { useHomeMoney } from '@/features/dashboard/components/home-block';
+import { TILE } from '@/features/dashboard/components/transfers-card';
 import { roundMoney } from '@/features/planned-items/utils';
 import type { BudgetAccountLike } from '../types';
 import type { PlanMovementLine } from '../monthly-plan';
+import { planStyles } from './plan-fields';
 
 const TYPE_ORDER = ['savings', 'investment', 'ppr', 'bank', 'cash', 'credit_card'];
 
@@ -65,54 +60,46 @@ export function groupMovedByOwnerAndType(
 }
 
 /**
- * "Total moved" for 2 · Expected movements, organised by the owner of the
+ * What makes up the total moved, organised by the owner of the
  * account the money goes to, then by account type (Savings, Investment,
  * PPR, ...), with each receiving account underneath.
  */
 export function MovedBreakdown({
   movements,
-  total,
   accountsById,
   ownerLabel,
 }: {
   movements: PlanMovementLine[];
-  total: number;
   accountsById: Map<string, BudgetAccountLike>;
   ownerLabel: (ownerProfileId: string | null) => string;
 }) {
   const { t } = useTranslation('common');
-  const { colors } = useTheme();
-  const hideValues = usePrivacyStore((state) => state.hideValues);
-  const money = (amount: number) => displayCurrency(formatCurrency(amount), hideValues);
+  const { money } = useHomeMoney();
   const owners = groupMovedByOwnerAndType(movements, accountsById, ownerLabel);
 
   return (
-    <View style={{ gap: spacing(2) } as any}>
-      <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingHorizontal: spacing(1) } as any}>
-        <Text style={{ color: colors.text, fontWeight: String(typography.fontWeight.bold) } as any}>{t('budget.plan.totalMoved')}</Text>
-        <Text style={{ color: colors.text, fontWeight: String(typography.fontWeight.bold), fontSize: typography.fontSize[16] } as any}>{money(total)}</Text>
-      </View>
-
+    <View style={planStyles.tiles}>
       {owners.map((owner) => (
-        <View key={owner.key} style={{ gap: spacing(1.5), padding: spacing(2.5), borderRadius: radius.lg, borderWidth: 1, borderColor: colors.border } as any}>
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing(1.5) } as any}>
-            <Ionicons name={owner.isShared ? 'people-outline' : 'person-circle-outline'} size={16} color={colors.textSecondary} />
-            <Text style={{ flex: 1, color: colors.text, fontWeight: String(typography.fontWeight.bold) } as any} numberOfLines={1}>{owner.label}</Text>
-            <Text style={{ color: colors.text, fontWeight: String(typography.fontWeight.bold) } as any}>{money(owner.amount)}</Text>
+        <View key={owner.key} style={[planStyles.tile, styles.owner]}>
+          <View style={planStyles.line}>
+            <View style={planStyles.copy}>
+              <Text style={planStyles.strong} numberOfLines={1}>{owner.label}</Text>
+            </View>
+            <Text style={[planStyles.strong, planStyles.amount]}>{money(owner.amount)}</Text>
           </View>
 
           {owner.types.map((group) => (
-            <View key={group.type} style={{ gap: spacing(0.75), paddingLeft: spacing(5.5) } as any}>
-              <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' } as any}>
-                <Text style={{ color: colors.textSecondary, fontSize: typography.fontSize[12], fontWeight: String(typography.fontWeight.bold) } as any}>
-                  {t(`budget.destinationGroups.${group.type}`, { defaultValue: group.type })}
-                </Text>
-                <Text style={{ color: colors.textSecondary, fontSize: typography.fontSize[12], fontWeight: String(typography.fontWeight.bold) } as any}>{money(group.amount)}</Text>
+            <View key={group.type} style={styles.group}>
+              <View style={planStyles.line}>
+                <Text style={planStyles.small}>{t(`budget.destinationGroups.${group.type}`, { defaultValue: group.type })}</Text>
+                <Text style={[planStyles.small, planStyles.amount]}>{money(group.amount)}</Text>
               </View>
               {group.accounts.map((account) => (
-                <View key={account.accountId} style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: spacing(2) } as any}>
-                  <Text style={{ flex: 1, color: colors.text, fontSize: typography.fontSize[14] } as any} numberOfLines={1}>{account.name}</Text>
-                  <Text style={{ color: colors.text, fontSize: typography.fontSize[14], fontWeight: String(typography.fontWeight.semibold) } as any}>{money(account.amount)}</Text>
+                <View key={account.accountId} style={planStyles.line}>
+                  <View style={planStyles.copy}>
+                    <Text style={planStyles.muted} numberOfLines={1}>{account.name}</Text>
+                  </View>
+                  <Text style={[planStyles.muted, planStyles.amount]}>{money(account.amount)}</Text>
                 </View>
               ))}
             </View>
@@ -122,3 +109,9 @@ export function MovedBreakdown({
     </View>
   );
 }
+
+const styles = StyleSheet.create({
+  // outlined, so these totals don't read as more movements
+  owner: { flexGrow: 1, flexBasis: 260, minWidth: 0, borderWidth: 1, borderColor: TILE },
+  group: { gap: 2 },
+});

@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Pressable, Text, View } from 'react-native';
+import { Text, View } from 'react-native';
 import { useDialog } from '@/providers/ModalProvider';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTranslation } from 'react-i18next';
@@ -7,18 +7,20 @@ import { Ionicons } from '@expo/vector-icons';
 
 import { router } from 'expo-router';
 import { getLocalCalendarDate } from '@/features/transactions/utils/transaction-create-form';
-import { Page, Card, Section, Button, formatCurrency } from '@/components/migrated-page';
+import { Page, Button } from '@/components/migrated-page';
 import { MonthSlide } from '@/components/month-slide';
 import { MonthSwitcher } from '@/components/month-switcher';
 import { EmptyState } from '@/components/data-surface';
 import { SkeletonRows } from '@/components/skeleton';
-import { useTheme } from '@/theme/ThemeProvider';
+import { BlockButton, HomeBlock, useHomeMoney } from '@/features/dashboard/components/home-block';
+import { BigNumber } from '@/features/dashboard/components/spending-card';
+import { BLOCK, MUTED, TILE } from '@/features/dashboard/components/transfers-card';
+import { darkColors } from '@/theme/colors';
+import { DarkTheme, useTheme } from '@/theme/ThemeProvider';
 import { useResponsiveMetrics } from '@/theme/responsive';
 import { typography } from '@/theme/typography';
 import { radius } from '@/theme/radius';
 import { spacing } from '@/theme/spacing';
-import { displayCurrency } from '@/shared/lib/mask-currency';
-import { usePrivacyStore } from '@/stores/privacyStore';
 import { useToast } from '@/providers/ToastProvider';
 import { useAuth } from '../../../providers/AuthProvider';
 import { useAccounts, useAccountsWithBalances } from '../../../features/accounts/hooks';
@@ -54,6 +56,7 @@ import {
   validateRow,
   type PlanRow,
 } from '../../../features/monthly-budget/monthly-plan';
+import { planStyles } from '../../../features/monthly-budget/components/plan-fields';
 import { IncomeLineRow } from '../../../features/monthly-budget/components/plan-line-row';
 import { MovementCard, MovementEditor } from '../../../features/monthly-budget/components/movement-card';
 import { BalanceAfter } from '../../../features/monthly-budget/components/balance-after';
@@ -117,7 +120,7 @@ export default function BudgetScreen() {
   const { colors } = useTheme();
   const responsive = useResponsiveMetrics();
   const insets = useSafeAreaInsets();
-  const hideValues = usePrivacyStore((state) => state.hideValues);
+  const { hideValues, money } = useHomeMoney();
   const { householdId, profile } = useAuth();
   const { show: showToast } = useToast();
 
@@ -271,7 +274,6 @@ export default function BudgetScreen() {
     [isMonthSaved, postedRows, rows, normalizedMonth, planAccounts],
   );
 
-  const money = (amount: number) => displayCurrency(formatCurrency(amount), hideValues);
 
   // ---- Mutations ----
   const createItem = useCreatePlannedItem();
@@ -445,28 +447,10 @@ export default function BudgetScreen() {
   }
 
   // ---- Render helpers ----
-  const totalLine = (label: string, value: string, emphasis = false, tone?: string) => (
-    <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: spacing(3), paddingHorizontal: spacing(1) } as any}>
-      <Text style={{ flex: 1, color: emphasis ? colors.text : colors.textSecondary, fontWeight: String(emphasis ? typography.fontWeight.bold : typography.fontWeight.semibold) } as any}>{label}</Text>
-      <Text style={{ color: tone ?? colors.text, fontWeight: String(typography.fontWeight.bold), fontSize: emphasis ? typography.fontSize[18] : typography.fontSize[15] } as any}>{value}</Text>
-    </View>
-  );
-
-  const addButton = (label: string, onPress: () => void) => (
-    <Pressable
-      onPress={onPress}
-      accessibilityRole="button"
-      style={({ pressed }) => [{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: spacing(1.5), padding: spacing(3), borderRadius: radius.lg, borderWidth: 1, borderStyle: 'dashed', borderColor: colors.border, opacity: pressed ? 0.7 : 1 }]}
-    >
-      <Ionicons name="add" size={18} color={colors.primary} />
-      <Text style={{ color: colors.primary, fontWeight: String(typography.fontWeight.bold) } as any}>{label}</Text>
-    </Pressable>
-  );
-
-  const readOnlyLine = (key: string, left: string, right: string) => (
-    <View key={key} style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: spacing(3), height: 44, paddingHorizontal: spacing(3), borderRadius: radius.lg, backgroundColor: colors.surfaceMuted } as any}>
-      <Text style={{ flex: 1, color: colors.text } as any} numberOfLines={1}>{left}</Text>
-      <Text style={{ color: colors.text, fontWeight: String(typography.fontWeight.bold) } as any}>{right}</Text>
+  const total = (label: string, value: number) => (
+    <View>
+      <BigNumber value={value} format={money} counts={!hideValues} color={darkColors.foreground} />
+      <Text style={planStyles.muted}>{label}</Text>
     </View>
   );
 
@@ -543,136 +527,160 @@ export default function BudgetScreen() {
           onAction={() => failedQueries.forEach((query) => void query.refetch())}
         />
       ) : isFirstLoad ? (
-        <Card>
-          <SkeletonRows count={5} />
-        </Card>
+        <SkeletonRows count={2} rowHeight={240} />
       ) : (
-      <View style={twoColumns ? { flexDirection: 'row', gap: spacing(3), alignItems: 'flex-start' } : { gap: spacing(3) }}>
-        {/* ---- 1. Income ---- */}
-        <View style={twoColumns ? { flex: 1, minWidth: 0 } : undefined}>
-          <MonthSlide month={normalizedMonth}>
-            <Card>
-              <Section title={t('budget.plan.incomeTitle')} subtitle={isMonthSaved ? t('budget.plan.savedSubtitle') : t('budget.plan.incomeSubtitle')}>
-                <View style={{ gap: spacing(2) } as any}>
-                  {isMonthSaved ? previewQuery.isLoading ? (
-                    <SkeletonRows />
-                  ) : previewQuery.isLoadingError ? (
-                    <>
-                      <Text style={{ color: colors.textSecondary } as any}>{t('budget.plan.createdLoadFailed')}</Text>
-                      <Button variant="secondary" label={t('dashboard.home.retry')} onPress={() => void previewQuery.refetch()} />
-                    </>
-                  ) : (
-                    <>
-                      {postedRows
-                        .filter((row) => row.kind === 'income')
-                        .map((row) => readOnlyLine(row.key, `${row.draft.name || t('budget.plan.incomeTitle')} · ${accountWithOwner(rowToAccountId(row))}`, `+${money(rowAmount(row))}`))}
-                      {postedRows.length === 0 ? <Text style={{ color: colors.textSecondary } as any}>{t('budget.plan.savedNothing')}</Text> : null}
-                    </>
-                  ) : (
-                    <>
-                      {incomeRows.map((row) => (
-                        <IncomeLineRow
-                          key={row.key}
-                          row={row}
-                          month={normalizedMonth}
-                          accounts={accounts}
-                          members={members}
-                          categories={incomeCategories}
-                          issues={incomeIssues.get(row.key) ?? []}
-                          showIssues={showIssues}
-                          onChange={(patch) => updateIncome(row.key, patch)}
-                          onRemove={() => removeIncome(row.key)}
-                        />
-                      ))}
-                      {addButton(incomeRows.length === 0 ? t('budget.plan.addIncome') : t('budget.plan.addAnotherIncome'), addIncome)}
-                    </>
-                  )}
-                  {isMonthSaved && !previewQuery.data ? null : totalLine(t('budget.plan.totalIncome'), money(summary.totalIncome), true)}
-                </View>
-              </Section>
-            </Card>
-          </MonthSlide>
-        </View>
-
-        {/* ---- 2. Expected movements ---- */}
-        <View style={twoColumns ? { flex: 1.2, minWidth: 0 } : undefined}>
-          <MonthSlide month={normalizedMonth}>
-            <Card>
-              <Section title={t('budget.plan.movementsTitle')} subtitle={t('budget.plan.movementsSubtitle')}>
-                <View style={{ gap: spacing(2) } as any}>
-                  {isMonthSaved && !activeBatch && !previewQuery.data ? null : isMonthSaved ? (
-                    <BatchStatus
-                      monthLabel={monthLabel}
-                      batchId={activeBatch?.id ?? null}
-                      transferCount={activeBatch ? activeBatch.transfer_count : summary.movements.length}
-                      transferTotal={activeBatch ? Number(activeBatch.transfer_total) : summary.totalMoved}
-                      incomeCount={activeBatch ? activeBatch.income_count : summary.incomes.length}
-                      incomeTotal={activeBatch ? Number(activeBatch.income_total) : summary.totalIncome}
-                      accountLabel={accountWithOwner}
-                      isUndoing={isUndoing}
-                      onUndo={handleUndo}
-                    />
-                  ) : (
-                    <>
-                      {movementRows.map((row) =>
-                        editingKey === row.key ? (
-                          <MovementEditor
+        <MonthSlide month={normalizedMonth}>
+          <DarkTheme>
+            <View style={{ gap: spacing(4) }}>
+              <View style={twoColumns ? { flexDirection: 'row', gap: spacing(4) } : { gap: spacing(4) }}>
+                {/* ---- 1. Income ---- */}
+                <View style={twoColumns ? { flex: 1, minWidth: 0 } : undefined}>
+                  <HomeBlock title={t('budget.plan.incomeTitle')}>
+                    {isMonthSaved && !previewQuery.data ? null : total(t('budget.plan.totalIncome'), summary.totalIncome)}
+                    {isMonthSaved ? (
+                      <>
+                        <Text style={planStyles.muted}>{t('budget.plan.savedSubtitle')}</Text>
+                        {previewQuery.isLoading ? (
+                          <SkeletonRows />
+                        ) : previewQuery.isLoadingError ? (
+                          <>
+                            <Text style={planStyles.muted}>{t('budget.plan.createdLoadFailed')}</Text>
+                            <View style={planStyles.actions}>
+                              <BlockButton label={t('dashboard.home.retry')} onPress={() => void previewQuery.refetch()} />
+                            </View>
+                          </>
+                        ) : postedRows.length === 0 ? (
+                          <Text style={planStyles.muted}>{t('budget.plan.savedNothing')}</Text>
+                        ) : (
+                          postedRows
+                            .filter((row) => row.kind === 'income')
+                            .map((row) => (
+                              <View key={row.key} style={[planStyles.tile, planStyles.line, { backgroundColor: darkColors.surfaceSelected }]}>
+                                <View style={planStyles.copy}>
+                                  <Text style={planStyles.strong} numberOfLines={1}>{row.draft.name || t('budget.plan.incomeTitle')}</Text>
+                                  <Text style={planStyles.small} numberOfLines={1}>{accountWithOwner(rowToAccountId(row))}</Text>
+                                </View>
+                                <Text style={[planStyles.strong, planStyles.amount]}>{`+${money(rowAmount(row))}`}</Text>
+                              </View>
+                            ))
+                        )}
+                      </>
+                    ) : (
+                      <>
+                        {incomeRows.length === 0 ? <Text style={planStyles.muted}>{t('budget.plan.incomeSubtitle')}</Text> : null}
+                        {incomeRows.map((row) => (
+                          <IncomeLineRow
                             key={row.key}
-                            {...shared}
                             row={row}
-                            isNew={false}
-                            categories={movementCategories}
-                            isSaving={movementSaving}
-                            onSave={(edited) => void saveMovement(edited)}
-                            onCancel={closeEditor}
-                            onDelete={() => deleteMovement(row)}
+                            month={normalizedMonth}
+                            accounts={accounts}
+                            members={members}
+                            categories={incomeCategories}
+                            issues={incomeIssues.get(row.key) ?? []}
+                            showIssues={showIssues}
+                            onChange={(patch) => updateIncome(row.key, patch)}
+                            onRemove={() => removeIncome(row.key)}
+                          />
+                        ))}
+                        <View style={planStyles.actions}>
+                          <BlockButton
+                            label={incomeRows.length === 0 ? t('budget.plan.addIncome') : t('budget.plan.addAnotherIncome')}
+                            background={darkColors.surfaceSelected}
+                            onPress={addIncome}
+                          />
+                        </View>
+                      </>
+                    )}
+                  </HomeBlock>
+                </View>
+
+                {/* ---- 2. Expected movements ---- */}
+                <View style={twoColumns ? { flex: 1, minWidth: 0 } : undefined}>
+                  <HomeBlock title={t('budget.plan.movementsTitle')} background={BLOCK} muted={MUTED}>
+                    {isMonthSaved && !activeBatch && !previewQuery.data ? null : (
+                      <>
+                        {total(t('budget.plan.totalMoved'), activeBatch ? Number(activeBatch.transfer_total) : summary.totalMoved)}
+                        {isMonthSaved ? (
+                          <BatchStatus
+                            monthLabel={monthLabel}
+                            batchId={activeBatch?.id ?? null}
+                            transferCount={activeBatch ? activeBatch.transfer_count : summary.movements.length}
+                            incomeCount={activeBatch ? activeBatch.income_count : summary.incomes.length}
+                            incomeTotal={activeBatch ? Number(activeBatch.income_total) : summary.totalIncome}
+                            accountLabel={accountWithOwner}
+                            isUndoing={isUndoing}
+                            onUndo={handleUndo}
                           />
                         ) : (
-                          <MovementCard
-                            key={row.key}
-                            {...shared}
-                            row={row}
-                            onEdit={isEditingMovement ? undefined : () => setEditingKey(row.key)}
-                          />
-                        ),
-                      )}
-
-                      {editingKey === NEW_MOVEMENT && newMovement ? (
-                        <MovementEditor
-                          {...shared}
-                          row={newMovement}
-                          isNew
-                          categories={movementCategories}
-                          isSaving={movementSaving}
-                          onSave={(edited) => void saveMovement(edited)}
-                          onCancel={closeEditor}
-                        />
-                      ) : null}
-
-                      {!isEditingMovement ? addButton(t('budget.plan.addMovement'), startNewMovement) : null}
-
-                      <View style={{ gap: spacing(2), paddingTop: spacing(2), marginTop: spacing(1), borderTopWidth: 1, borderTopColor: colors.border } as any}>
-                        <MovedBreakdown movements={summary.movements} total={summary.totalMoved} accountsById={accountsById} ownerLabel={ownerLabel} />
-                        <BalanceAfter summary={summary} accountsById={accountsById} ownerLabel={ownerLabel} />
-                        {isEditingMovement ? (
-                          <Text style={{ color: colors.textSecondary, fontSize: typography.fontSize[12] } as any}>{t('budget.plan.finishMovementFirst')}</Text>
-                        ) : hasUnsavedChanges ? (
-                          <Text style={{ color: colors.textSecondary, fontSize: typography.fontSize[12] } as any}>{t('budget.plan.createSavesIncome')}</Text>
-                        ) : null}
-                        <Button
-                          label={isSaving ? t('budget.plan.creating') : t('budget.plan.createAllTransfers')}
-                          onPress={handleCreateAll}
-                          disabled={!canCreate}
-                        />
-                      </View>
-                    </>
-                  )}
+                          <>
+                            {movementRows.length === 0 ? <Text style={planStyles.muted}>{t('budget.plan.movementsSubtitle')}</Text> : null}
+                            {movementRows.map((row) =>
+                              editingKey === row.key ? (
+                                <MovementEditor
+                                  key={row.key}
+                                  {...shared}
+                                  row={row}
+                                  isNew={false}
+                                  categories={movementCategories}
+                                  isSaving={movementSaving}
+                                  onSave={(edited) => void saveMovement(edited)}
+                                  onCancel={closeEditor}
+                                  onDelete={() => deleteMovement(row)}
+                                />
+                              ) : (
+                                <MovementCard
+                                  key={row.key}
+                                  {...shared}
+                                  row={row}
+                                  onEdit={isEditingMovement ? undefined : () => setEditingKey(row.key)}
+                                />
+                              ),
+                            )}
+                            {editingKey === NEW_MOVEMENT && newMovement ? (
+                              <MovementEditor
+                                {...shared}
+                                row={newMovement}
+                                isNew
+                                categories={movementCategories}
+                                isSaving={movementSaving}
+                                onSave={(edited) => void saveMovement(edited)}
+                                onCancel={closeEditor}
+                              />
+                            ) : null}
+                            {!isEditingMovement ? (
+                              <View style={planStyles.actions}>
+                                <BlockButton label={t('budget.plan.addMovement')} background={TILE} onPress={startNewMovement} />
+                              </View>
+                            ) : null}
+                            <MovedBreakdown movements={summary.movements} accountsById={accountsById} ownerLabel={ownerLabel} />
+                          </>
+                        )}
+                      </>
+                    )}
+                  </HomeBlock>
                 </View>
-              </Section>
-            </Card>
-          </MonthSlide>
-        </View>
-      </View>
+              </View>
+
+              {/* ---- 3. Balance after, and creating it all ---- */}
+              {isMonthSaved ? null : (
+                <BalanceAfter summary={summary} accountsById={accountsById} ownerLabel={ownerLabel}>
+                  {isEditingMovement || hasUnsavedChanges ? (
+                    <Text style={[planStyles.muted, planStyles.darkInk]}>
+                      {t(isEditingMovement ? 'budget.plan.finishMovementFirst' : 'budget.plan.createSavesIncome')}
+                    </Text>
+                  ) : null}
+                  <View style={responsive.isPhone ? undefined : planStyles.actions}>
+                    <BlockButton
+                      label={isSaving ? t('budget.plan.creating') : t('budget.plan.createAllTransfers')}
+                      onPress={handleCreateAll}
+                      disabled={!canCreate}
+                    />
+                  </View>
+                </BalanceAfter>
+              )}
+            </View>
+          </DarkTheme>
+        </MonthSlide>
       )}
 
       {/* Leaves room under the last card for the save bar when it shows. */}

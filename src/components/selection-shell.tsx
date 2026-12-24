@@ -17,7 +17,7 @@ import { Button, PrivacyToggle } from "@/components/migrated-page";
 import { radius } from "@/theme/radius";
 import { useResponsiveMetrics } from "@/theme/responsive";
 import { spacing } from "@/theme/spacing";
-import { typography } from "@/theme/typography";
+import { textStyles, typography } from "@/theme/typography";
 import { useTheme } from "@/theme/ThemeProvider";
 import { BugReportFab } from "@/components/bug-report-fab";
 
@@ -169,9 +169,8 @@ export function SelectionShell({
             styles.modalCard,
             {
               backgroundColor: colors.surface,
-              borderColor: colors.border,
-              padding: responsive.isPhone ? spacing(3.5) : spacing(4.5),
-              borderRadius: responsive.isPhone ? radius.lg : radius.xl,
+              padding: spacing(5),
+              borderRadius: radius.xl,
               maxHeight: responsive.isPhone ? "86%" : "90%",
               width: "100%",
               maxWidth: responsive.isPhone ? undefined : spacing(160),
@@ -211,22 +210,7 @@ export function SelectionShell({
               gap: spacing(2),
             }}
           >
-            <Pressable
-              onPress={onClose}
-              style={({ pressed }) => [
-                styles.closeButton,
-                {
-                  backgroundColor: colors.surfaceMuted,
-                  borderColor: colors.border,
-                },
-                pressed && styles.pressed,
-              ]}
-            >
-              <Ionicons name="close-outline" size={16} color={colors.text} />
-              <Text style={[styles.closeButtonText, { color: colors.text }]}>
-                {closeLabel}
-              </Text>
-            </Pressable>
+            <Button label={closeLabel} icon="close-outline" variant="secondary" onPress={onClose} />
             {primaryAction ? (
               <Button
                 label={primaryAction.label}
@@ -274,7 +258,7 @@ export function SelectionOptionRow({
             ? colors.destructiveBorder
             : active
               ? colors.primary
-              : colors.border,
+              : colors.surfaceMuted,
           padding: responsive.isPhone ? spacing(3) : spacing(3.5),
           gap: responsive.isPhone ? spacing(2) : spacing(3),
         },
@@ -385,7 +369,7 @@ export function DropdownMenu({
                   : colors.surfaceMuted,
                 borderColor: item.danger
                   ? colors.destructiveBorder
-                  : colors.border,
+                  : colors.surfaceMuted,
                 padding: responsive.isPhone ? spacing(3) : spacing(3.5),
                 gap: responsive.isPhone ? spacing(2) : spacing(3),
               },
@@ -474,13 +458,13 @@ const styles = StyleSheet.create({
     gap: spacing(2),
   },
   label: {
-    fontWeight: typography.fontWeight.semibold,
+    fontFamily: typography.fontFamily.semibold,
     fontSize: typography.fontSize[13],
   },
   trigger: {
     flexDirection: "row",
     alignItems: "center",
-    borderRadius: radius.lg,
+    borderRadius: radius.md,
     borderWidth: 1,
   },
   triggerIcon: {
@@ -492,9 +476,10 @@ const styles = StyleSheet.create({
   },
   triggerValue: {
     fontSize: typography.fontSize[14],
-    fontWeight: typography.fontWeight.bold,
+    fontFamily: typography.fontFamily.semibold,
   },
   triggerHint: {
+    fontFamily: typography.fontFamily.medium,
     fontSize: typography.fontSize[12],
     lineHeight: typography.lineHeight[17],
   },
@@ -503,7 +488,6 @@ const styles = StyleSheet.create({
   },
   modalCard: {
     gap: spacing(3.5),
-    borderWidth: 1,
   },
   modalBody: {
     flexGrow: 1,
@@ -515,10 +499,10 @@ const styles = StyleSheet.create({
     gap: spacing(1),
   },
   modalTitle: {
-    fontSize: typography.fontSize[20],
-    fontWeight: typography.fontWeight.bold,
+    ...textStyles.heading,
   },
   modalSubtitle: {
+    fontFamily: typography.fontFamily.medium,
     fontSize: typography.fontSize[13],
     lineHeight: typography.lineHeight[18],
   },
@@ -530,15 +514,16 @@ const styles = StyleSheet.create({
   },
   optionTitle: {
     fontSize: typography.fontSize[14],
-    fontWeight: typography.fontWeight.bold,
+    fontFamily: typography.fontFamily.semibold,
   },
   optionSubtitle: {
+    fontFamily: typography.fontFamily.medium,
     fontSize: typography.fontSize[12],
     lineHeight: typography.lineHeight[16],
   },
   optionCheck: {
     fontSize: typography.fontSize[18],
-    fontWeight: typography.fontWeight.bold,
+    fontFamily: typography.fontFamily.semibold,
   },
   optionTrailing: {
     alignItems: "flex-end",
@@ -547,7 +532,7 @@ const styles = StyleSheet.create({
   },
   optionRightLabel: {
     fontSize: typography.fontSize[14],
-    fontWeight: typography.fontWeight.bold,
+    fontFamily: typography.fontFamily.semibold,
     fontVariant: ["tabular-nums"],
   },
   dropdownItem: {
@@ -558,25 +543,12 @@ const styles = StyleSheet.create({
   },
   dropdownLabel: {
     fontSize: typography.fontSize[14],
-    fontWeight: typography.fontWeight.bold,
+    fontFamily: typography.fontFamily.semibold,
   },
   dropdownSubtitle: {
+    fontFamily: typography.fontFamily.medium,
     fontSize: typography.fontSize[12],
     lineHeight: typography.lineHeight[16],
-  },
-  closeButton: {
-    alignSelf: "flex-end",
-    paddingVertical: spacing(2.5),
-    paddingHorizontal: spacing(3.5),
-    borderRadius: radius.md,
-    borderWidth: 1,
-    flexDirection: "row",
-    alignItems: "center",
-    gap: spacing(2),
-  },
-  closeButtonText: {
-    fontSize: typography.fontSize[13],
-    fontWeight: typography.fontWeight.bold,
   },
   pressed: {
     opacity: 0.85,

@@ -99,7 +99,7 @@ export function PrivacyToggle({ topInset = true, inline = false }: PrivacyToggle
         inline ? null : [styles.privacyToggleFloating, { top }],
         hideValues
           ? { borderColor: colors.primary, backgroundColor: colors.primarySoft }
-          : { borderColor: colors.border, backgroundColor: colors.surface },
+          : { borderColor: colors.surfaceSelected, backgroundColor: colors.surfaceSelected },
         pressed && styles.pressed,
       ]}
     >
@@ -221,8 +221,6 @@ export function Card({ children }: CardProps) {
         styles.card,
         {
           backgroundColor: colors.surface,
-          borderColor: colors.border,
-          padding: responsive.cardPadding,
           gap: responsive.cardGap,
         },
       ]}
@@ -262,7 +260,6 @@ export function Section({ title, subtitle, children, action, collapsible = false
               styles.sectionTitle,
               {
                 color: colors.text,
-                fontSize: responsive.sectionTitleFontSize,
               },
             ]}
           >
@@ -355,7 +352,7 @@ export function Button({ label, onPress, variant = 'primary', icon, disabled }: 
   const responsive = useResponsiveMetrics();
   const tone = {
     primary: { backgroundColor: colors.primary, borderColor: colors.primary, color: colors.primaryForeground },
-    secondary: { backgroundColor: colors.surface, borderColor: colors.border, color: colors.text },
+    secondary: { backgroundColor: colors.surfaceSelected, borderColor: colors.surfaceSelected, color: colors.text },
     ghost: { backgroundColor: 'transparent', borderColor: 'transparent', color: colors.text },
     danger: { backgroundColor: colors.destructive, borderColor: colors.destructive, color: colors.destructiveForeground },
   }[variant];
@@ -502,7 +499,8 @@ const styles = StyleSheet.create({
     width: '100%',
     alignSelf: 'stretch',
     borderRadius: radius.xxl,
-    borderWidth: 1,
+    // Same as a Home block (BLOCK_PADDING); that file imports this one.
+    padding: 20,
   },
   section: {
     width: '100%',
@@ -528,12 +526,11 @@ const styles = StyleSheet.create({
     borderRadius: radius.full,
   },
   sectionTitle: {
-    fontWeight: textStyles.heading.fontWeight,
+    ...textStyles.heading,
   },
   sectionSubtitle: {
     marginTop: spacing(1),
     ...textStyles.label,
-    fontWeight: textStyles.body.fontWeight,
   },
   pill: {
     borderRadius: radius.full,
@@ -541,7 +538,7 @@ const styles = StyleSheet.create({
   },
   pillText: {
     fontSize: typography.fontSize[12],
-    fontWeight: typography.fontWeight.semibold,
+    fontFamily: typography.fontFamily.semibold,
   },
   pressed: {
     opacity: 0.85,
@@ -552,7 +549,7 @@ const styles = StyleSheet.create({
   privacyToggle: {
     width: spacing(10),
     height: spacing(10),
-    borderRadius: radius.md,
+    borderRadius: radius.full,
     borderWidth: 1,
     alignItems: 'center',
     justifyContent: 'center',
@@ -567,14 +564,14 @@ const styles = StyleSheet.create({
   button: {
     flexDirection: 'row',
     gap: spacing(2),
-    borderRadius: radius.md,
+    borderRadius: radius.full,
     alignItems: 'center',
     justifyContent: 'center',
     borderWidth: 1,
   },
   buttonText: {
     fontSize: typography.fontSize[14],
-    fontWeight: typography.fontWeight.semibold,
+    fontFamily: typography.fontFamily.semibold,
   },
   field: {
     gap: spacing(1.5),
@@ -583,6 +580,7 @@ const styles = StyleSheet.create({
     ...textStyles.label,
   },
   input: {
+    fontFamily: typography.fontFamily.medium,
     borderWidth: 1,
     borderRadius: radius.md,
   },

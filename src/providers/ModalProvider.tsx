@@ -16,7 +16,7 @@ import { Button, PrivacyToggle } from '@/components/migrated-page';
 import { useTheme } from '@/theme/ThemeProvider';
 import { radius } from '@/theme/radius';
 import { spacing } from '@/theme/spacing';
-import { typography } from '@/theme/typography';
+import { textStyles, typography } from '@/theme/typography';
 
 export type DialogOptions = {
   title: string;
@@ -147,14 +147,12 @@ function DialogCard({ title, message, confirmLabel, destructive, kind, onConfirm
         gap: spacing(3),
         padding: spacing(5),
         borderRadius: radius.xl,
-        borderWidth: 1,
-        borderColor: colors.border,
         backgroundColor: colors.surface,
       }}
     >
       <Text
         accessibilityRole="header"
-        style={{ color: colors.text, fontSize: typography.fontSize[18], fontWeight: typography.fontWeight.bold }}
+        style={[textStyles.heading, { color: colors.text }]}
       >
         {title}
       </Text>
@@ -162,6 +160,7 @@ function DialogCard({ title, message, confirmLabel, destructive, kind, onConfirm
         <Text
           style={{
             color: colors.textSecondary,
+            fontFamily: typography.fontFamily.medium,
             fontSize: typography.fontSize[14],
             lineHeight: typography.lineHeight[20],
           }}

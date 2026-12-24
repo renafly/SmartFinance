@@ -331,7 +331,7 @@ const styles = StyleSheet.create({
   },
   badgeLabel: {
     ...textStyles.caption,
-    fontWeight: typography.fontWeight.semibold,
+    fontFamily: typography.fontFamily.semibold,
   },
   metricCard: {
     flex: 1,
@@ -349,12 +349,12 @@ const styles = StyleSheet.create({
     ...textStyles.label,
   },
   metricValue: {
-    fontWeight: typography.fontWeight.bold,
+    fontFamily: typography.fontFamily.semibold,
     ...textStyles.tabular,
   },
   metricHint: {
     ...textStyles.caption,
-    fontWeight: typography.fontWeight.regular,
+    fontFamily: typography.fontFamily.medium,
   },
   emptyState: {
     width: '100%',
@@ -378,6 +378,7 @@ const styles = StyleSheet.create({
     textAlign: 'center',
   },
   emptyDescription: {
+    fontFamily: typography.fontFamily.medium,
     fontSize: typography.fontSize[13],
     lineHeight: typography.lineHeight[18],
     textAlign: 'center',
@@ -399,7 +400,7 @@ const styles = StyleSheet.create({
   },
   tableHeaderLabel: {
     ...textStyles.caption,
-    fontWeight: typography.fontWeight.semibold,
+    fontFamily: typography.fontFamily.semibold,
   },
   tableRow: {
     width: '100%',

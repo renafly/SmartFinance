@@ -35,8 +35,8 @@ export function MonthSwitcher({ label, value, onChange }: MonthSwitcherProps) {
       hitSlop={4}
       style={({ pressed }) => [
         styles.arrow,
-        { borderColor: colors.border, backgroundColor: colors.surface },
-        pressed && { backgroundColor: colors.surfaceMuted },
+        { backgroundColor: colors.surfaceSelected },
+        pressed && { opacity: 0.85 },
       ]}
     >
       <Ionicons name={delta < 0 ? 'chevron-back' : 'chevron-forward'} size={18} color={colors.text} />
@@ -67,8 +67,7 @@ const styles = StyleSheet.create({
   arrow: {
     width: 44,
     height: 44,
-    borderRadius: radius.md,
-    borderWidth: 1,
+    borderRadius: radius.full,
     alignItems: 'center',
     justifyContent: 'center',
   },

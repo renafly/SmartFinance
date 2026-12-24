@@ -100,7 +100,7 @@ export function IconPicker({
         }}
         style={({ pressed }) => [
           styles.iconTile,
-          { backgroundColor: active ? colors.primary : colors.surfaceMuted, borderColor: active ? colors.primary : colors.border },
+          { backgroundColor: active ? colors.primary : colors.surfaceMuted, borderColor: active ? colors.primary : colors.surfaceMuted },
           pressed && styles.pressed,
         ]}
       >
@@ -151,7 +151,7 @@ export function IconPicker({
             }}
             style={({ pressed }) => [
               styles.noneButton,
-              { backgroundColor: !selectedValue ? colors.primary : colors.surfaceMuted, borderColor: !selectedValue ? colors.primary : colors.border },
+              { backgroundColor: !selectedValue ? colors.primary : colors.surfaceMuted, borderColor: !selectedValue ? colors.primary : colors.surfaceMuted },
               pressed && styles.pressed,
             ]}
           >
@@ -185,8 +185,9 @@ const styles: any = StyleSheet.create({
     gap: spacing(2),
   },
   searchInput: {
+    fontFamily: typography.fontFamily.medium,
     borderWidth: 1,
-    borderRadius: radius.lg,
+    borderRadius: radius.md,
     paddingHorizontal: spacing(3),
     paddingVertical: spacing(2.5),
     fontSize: typography.fontSize[14],
@@ -201,7 +202,7 @@ const styles: any = StyleSheet.create({
   },
   noneLabel: {
     fontSize: typography.fontSize[14],
-    fontWeight: typography.fontWeight.semibold as any,
+    fontFamily: typography.fontFamily.semibold,
   },
   grid: {
     maxHeight: 340,
@@ -236,7 +237,7 @@ const styles: any = StyleSheet.create({
   },
   closeButtonText: {
     fontSize: typography.fontSize[13],
-    fontWeight: typography.fontWeight.bold as any,
+    fontFamily: typography.fontFamily.semibold,
   },
   pressed: {
     opacity: 0.85,
