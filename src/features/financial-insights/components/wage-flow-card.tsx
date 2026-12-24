@@ -263,6 +263,8 @@ export function WageFlowCard() {
   return (
     <Card>
       <Section
+        collapsible
+        defaultCollapsed
         title={t('insights.wageFlow.title')}
         subtitle={t('insights.wageFlow.subtitle')}
       >

@@ -21,7 +21,7 @@ import { typography } from "@/theme/typography";
 import type { AccountWithBalance } from "../types";
 import { createDialogStyles } from "./account-dialog-styles";
 
-const PAGE_SIZE = 20;
+export const LEDGER_PAGE_SIZE = 20;
 
 type AccountHistoryDialogProps = {
   account: AccountWithBalance | null;
@@ -68,7 +68,7 @@ function AccountHistory({ account, onClose, children }: AccountHistoryProps) {
   const [tab, setTab] = useState<"history" | "forecast">("history");
 
   // Rows arrive newest first, each with a running balance computed by the database.
-  const ledgerQuery = useAccountLedgerInfinite(account.id, PAGE_SIZE);
+  const ledgerQuery = useAccountLedgerInfinite(account.id, LEDGER_PAGE_SIZE);
   const rows = useMemo(() => ledgerQuery.data?.pages.flat() ?? [], [ledgerQuery.data]);
   const transactionIds = useMemo(() => rows.map((row) => row.transaction_id).filter(Boolean), [rows]);
   const tagIdsByTransaction = useTransactionTagMap(transactionIds).data;

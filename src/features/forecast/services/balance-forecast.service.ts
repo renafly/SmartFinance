@@ -507,17 +507,8 @@ export function buildAccountBalanceForecasts(input: {
   );
 }
 
-/**
- * Sums several timelines index-by-index (same-length, month-aligned
- * timelines are assumed, which holds for every timeline this module
- * produces since they all share one horizon) — the piece of
- * combineBalanceForecasts that's also reused, on its own, to aggregate the
- * User → Account Type → Individual Account breakdown tree (see
- * buildForecastBreakdown in ui-utils.ts): an "Account Type" node's timeline
- * is just its member accounts' timelines combined, and a "User" node's
- * timeline is its type nodes' timelines combined, one level up.
- */
-export function combineTimelines(timelines: BalanceForecastTimelineItem[][]): BalanceForecastTimelineItem[] {
+/** Sums month-aligned timelines, which all share this module's one horizon. */
+function combineTimelines(timelines: BalanceForecastTimelineItem[][]): BalanceForecastTimelineItem[] {
   const length = Math.max(0, ...timelines.map((timeline) => timeline.length));
 
   return Array.from({ length }, (_, index) => ({

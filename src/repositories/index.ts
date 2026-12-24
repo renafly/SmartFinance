@@ -7,7 +7,6 @@ import { AttachmentsRepository } from "./attachments.repository";
 import { CategoryBudgetsRepository } from "./category-budgets.repository";
 import { CategoriesRepository } from "./categories.repository";
 import { DashboardHomeConfigRepository } from "./dashboard-home-config.repository";
-import { DashboardNetworkConfigRepository } from "./dashboard-network-config.repository";
 import { HouseholdsRepository } from "./households.repository";
 import { PlannedItemsRepository } from "./planned-items.repository";
 import { ProfilesRepository } from "./profiles.repository";
@@ -29,7 +28,6 @@ export * from "./category-budgets.repository";
 export * from "./base.repository";
 export * from "./categories.repository";
 export * from "./dashboard-home-config.repository";
-export * from "./dashboard-network-config.repository";
 export * from "./households.repository";
 export * from "./notes.repository";
 export * from "./planned-items.repository";
@@ -53,7 +51,6 @@ export function createRepositories(
     categoryBudgets: new CategoryBudgetsRepository(client),
     categories: new CategoriesRepository(client),
     dashboardHomeConfig: new DashboardHomeConfigRepository(client),
-    dashboardNetworkConfig: new DashboardNetworkConfigRepository(client),
     households: new HouseholdsRepository(client),
     plannedItems: new PlannedItemsRepository(client),
     profiles: new ProfilesRepository(client),
