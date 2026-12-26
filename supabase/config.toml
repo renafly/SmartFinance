@@ -391,6 +391,10 @@ verify_jwt = false
 [functions.extract-pdf-text]
 verify_jwt = false
 
+# Visitors have no session yet: this function gives them one.
+[functions.demo-session]
+verify_jwt = false
+
 # [edge_runtime.secrets]
 # secret_key = "env(SECRET_VALUE)"
 
