@@ -1,6 +1,6 @@
 import { act, renderHook } from '@testing-library/react-native';
 
-import '@/config/i18n';
+import i18n from '@/config/i18n';
 import { AUTH_ACCESS_ALLOWLIST, DEMO_EMAIL } from '@/features/auth/access';
 import { supabase } from '@/shared/lib/supabase/client';
 import { useSession } from '@/shared/session';
@@ -45,7 +45,7 @@ async function signedIn(email: string) {
 }
 
 beforeEach(() => {
-  usePreferencesStore.setState({ language: 'pt' });
+  usePreferencesStore.getState().setLanguage('pt');
   useThemeStore.setState({ mode: 'dark' });
   usePrivacyStore.setState({ hideValues: true });
 });
@@ -57,6 +57,14 @@ test('the demo keeps the visitor\'s language and theme, and shows its amounts', 
   expect(usePreferencesStore.getState().language).toBe('pt');
   expect(useThemeStore.getState().mode).toBe('dark');
   expect(usePrivacyStore.getState().hideValues).toBe(false);
+});
+
+test('the demo\'s settings show the language a first-time visitor reads the app in', async () => {
+  await i18n.changeLanguage('pt');
+  usePreferencesStore.setState({ language: 'en' }); // nothing stored yet
+  await signedIn(DEMO_EMAIL);
+
+  expect(usePreferencesStore.getState().language).toBe('pt');
 });
 
 test('a normal account applies its own language and theme, and starts hidden', async () => {

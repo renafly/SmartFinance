@@ -5,6 +5,7 @@ import { useSession, type Claims, type UserProfile } from '../shared/session';
 import { usePreferencesStore, type AppCurrency } from '@/stores/preferencesStore';
 import { useThemeStore, normalizeTheme } from '@/stores/themeStore';
 import { usePrivacyStore } from '@/stores/privacyStore';
+import i18n from '@/config/i18n';
 import { normalizeLanguage } from '@/shared/i18n/languages';
 import { AUTH_CALLBACK_ROUTE } from '@/features/auth/constants';
 import { shouldRefreshClaimsForAuthEvent } from '@/features/auth/auth-state';
@@ -233,12 +234,11 @@ export function AuthProvider({ children }: PropsWithChildren) {
     }
 
     // Shared by every visitor: each keeps the language and theme they came with.
-    if (isDemo) return;
-
-    const preferredLanguage = normalizeLanguage(profile.locale);
+    const preferredLanguage = normalizeLanguage(isDemo ? i18n.language : profile.locale);
     if (preferredLanguage) {
       setLanguage(preferredLanguage);
     }
+    if (isDemo) return;
 
     const preferredTheme = normalizeTheme(profile.theme);
     if (preferredTheme) {

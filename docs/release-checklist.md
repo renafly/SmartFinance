@@ -45,6 +45,14 @@ Use this checklist before promoting a Vercel deployment to production.
 - Insert one `app_notifications` row and confirm one browser/Android system notification appears and the menu badge updates immediately when the app is open.
 - Never expose the VAPID private key, service-role key, or webhook secret through an `EXPO_PUBLIC_` variable.
 
+## Demo Account
+
+- Apply `20261226100000_demo_account.sql` first, then deploy `demo-session` with `supabase functions deploy demo-session --no-verify-jwt`, then release the app. In another order, "Try the demo" fails.
+- Confirm `ALLOWED_APP_ORIGINS` includes the web address, and that "Secure email change" is on in Supabase Auth, so a visitor cannot move the shared login to another address.
+- Open the homepage signed out and press **Try the demo**: it opens the sample household without a login.
+- Create an account and a movement, press **Reset demo** and confirm: both are gone and the sample data is back.
+- In the demo, confirm there are no invitations, feedback, AI, automatic tracking or file attachments.
+
 ## Auth And Routing
 
 - Open `/login` directly from the production domain.

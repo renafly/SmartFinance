@@ -103,6 +103,30 @@ begin
     if v_count <> 0 then
         raise exception 'The sample has % movement(s) without a category', v_count;
     end if;
+    -- A plan that was already paid this month must not count as still due.
+    select count(*) into v_count
+    from public.planned_items p
+    where exists (
+        select 1 from public.transactions t
+        where t.title = p.name and t.transaction_date >= date_trunc('month', now() at time zone 'Europe/Lisbon')
+    ) and not exists (
+        select 1 from public.planned_item_occurrences o
+        join public.planned_item_matches m on m.occurrence_id = o.id
+        where o.planned_item_id = p.id and o.status = 'matched'
+    );
+    if v_count <> 0 then
+        raise exception '% paid plan(s) still count as due', v_count;
+    end if;
+    -- Salary and savings are left for the visitor to create from Monthly Budget.
+    select count(*) into v_count
+    from public.planned_item_occurrences o join public.planned_items p on p.id = o.planned_item_id
+    where o.month = date_trunc('month', now() at time zone 'Europe/Lisbon')::date
+      and (o.status = 'planned' or p.name = 'Rent')
+      and (p.direction = 'outflow' and p.name = 'Rent' or exists (
+          select 1 from public.planned_item_occurrence_destinations d where d.occurrence_id = o.id and d.amount = p.amount));
+    if v_count <> 3 then
+        raise exception 'Expected this month''s 3 plans to be ready, got %', v_count;
+    end if;
     if (select default_household_id from public.profiles where id = v_demo) is distinct from c_household then
         raise exception 'The demo household is not the default household';
     end if;

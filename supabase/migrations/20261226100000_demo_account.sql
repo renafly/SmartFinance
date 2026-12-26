@@ -124,6 +124,7 @@ declare
     v_index uuid;
     v_pot uuid;
     v_item uuid;
+    v_occurrence uuid;
 begin
     if v_demo is null or auth.uid() is distinct from v_demo then
         raise exception 'demo_only' using errcode = '42501';
@@ -219,7 +220,10 @@ begin
             (22, 'Dinner out',      'restaurants',       46.00, false),
             (25, 'Supermarket',     'supermarket',       80.25, false)
         ) as s(day, title, category, amount, from_cash)
-        where v_month + s.day - 1 <= v_today;
+        where v_month + s.day - 1 <= v_today
+            -- This month's salary and holiday savings are still planned, for the
+            -- visitor to create from Monthly Budget.
+            and (s.title <> 'Salary' or v_month < v_this_month);
 
         if v_month + 1 <= v_today then
             -- All 12 arguments by name: shorter calls match several versions.
@@ -233,7 +237,8 @@ begin
             from (values
                 (v_holiday, 300.00, 'Holiday savings'),
                 (v_index, 150.00, 'Index fund')
-            ) as t(account_id, amount, title);
+            ) as t(account_id, amount, title)
+            where t.account_id <> v_holiday or v_month < v_this_month;
         end if;
     end loop;
 
@@ -252,6 +257,23 @@ begin
     values (c_household, 'Holiday savings', 'outflow', 300, public.default_category_id(c_household, 'savings'), v_main, v_this_month, v_demo)
     returning id into v_item;
     insert into public.planned_item_destinations (planned_item_id, destination_account_id) values (v_item, v_holiday);
+
+    -- This month's plans, as the app saves them. Rent is settled by its movement.
+    for v_item in select id from public.planned_items where household_id = c_household loop
+        insert into public.planned_item_occurrences
+            (planned_item_id, household_id, month, expected_amount, source_account_id, category_id, is_estimate, source_definition_version)
+        select id, household_id, v_this_month, amount, source_account_id, category_id, is_estimate, definition_version
+        from public.planned_items where id = v_item
+        returning id into v_occurrence;
+        insert into public.planned_item_occurrence_destinations
+            (occurrence_id, planned_item_destination_id, destination_account_id, amount)
+        select v_occurrence, d.id, d.destination_account_id, p.amount
+        from public.planned_item_destinations d join public.planned_items p on p.id = d.planned_item_id
+        where d.planned_item_id = v_item;
+        perform public.match_planned_item_occurrence(v_occurrence, t.id, v_demo)
+        from public.transactions t join public.planned_items p on p.household_id = t.household_id and p.name = t.title
+        where p.id = v_item and p.name = 'Rent' and t.transaction_date::date >= v_this_month;
+    end loop;
 
     insert into public.recurring_transactions
         (household_id, account_id, category_id, title, amount, type, frequency, next_run, expense_kind, created_by)
