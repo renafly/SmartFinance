@@ -49,6 +49,7 @@ Use this checklist before promoting a Vercel deployment to production.
 
 - Apply `20261226100000_demo_account.sql` first, then deploy `demo-session` with `supabase functions deploy demo-session --no-verify-jwt`, then release the app. In another order, "Try the demo" fails.
 - Confirm `ALLOWED_APP_ORIGINS` includes the web address, and that "Secure email change" is on in Supabase Auth, so a visitor cannot move the shared login to another address.
+- Check the Auth limit for token verifications: each opening uses at least one, and the function's openings may count as one address. When it is reached, new visitors see "The demo didn't open".
 - Open the homepage signed out and press **Try the demo**: it opens the sample household without a login.
 - Create an account and a movement, press **Reset demo** and confirm: both are gone and the sample data is back.
 - In the demo, confirm there are no invitations, feedback, AI, automatic tracking or file attachments.

@@ -23,8 +23,9 @@ grant execute on function public.demo_user_id() to authenticated, service_role;
 
 -- The demo is public, so it must not reach real people, spend AI credit, store
 -- files, push to visitors' devices or take in the bank alerts their phones
--- captured (rejected captures stay on the phone). Households are checked by owner too, because edge functions
--- write with the service role, where auth.uid() is empty.
+-- captured (rejected captures stay on the phone), nor join a real household.
+-- Households are checked by owner too, because edge functions write with the
+-- service role, where auth.uid() is empty.
 create or replace function public.block_demo_account_write()
 returns trigger
 language plpgsql
@@ -45,7 +46,12 @@ begin
             where h.id = new.household_id and h.owner_id = v_demo
         );
         if tg_table_name = 'household_members' then
-            v_blocked := v_blocked and new.user_id <> v_demo;
+            if new.user_id = v_demo then
+                v_blocked := not exists (
+                    select 1 from public.households h
+                    where h.id = new.household_id and h.owner_id = v_demo
+                );
+            end if;
         end if;
     elsif tg_table_name = 'transaction_candidates' then
         v_blocked := new.created_by = v_demo;
@@ -94,6 +100,93 @@ create trigger block_demo_account_write
 before insert or update on public.transaction_candidates
 for each row execute function public.block_demo_account_write();
 
+-- Invitations are matched by profiles.email, which people can edit themselves:
+-- in the demo that would open a real person's invitations to anyone.
+create or replace function public.keep_demo_profile_email()
+returns trigger
+language plpgsql
+security definer
+set search_path = ''
+as $$
+begin
+    if new.id = public.demo_user_id() then
+        new.email := 'demo@kintally.invalid';
+    end if;
+    return new;
+end;
+$$;
+
+revoke all on function public.keep_demo_profile_email() from public, anon, authenticated;
+
+create trigger keep_demo_profile_email
+before insert or update on public.profiles
+for each row execute function public.keep_demo_profile_email();
+
+-- Every visitor holds a real session, so any of them could change the shared
+-- login through the Auth API and lock the others out (metadata is copied into
+-- each token, so a large value breaks every request).
+create or replace function public.keep_demo_login()
+returns trigger
+language plpgsql
+set search_path = ''
+as $$
+begin
+    -- Until the first sign-in, only Auth itself is filling in the new user.
+    if tg_op = 'UPDATE' and old.last_sign_in_at is not null and (
+        new.email is distinct from old.email
+        or new.phone is distinct from old.phone
+        or new.encrypted_password is distinct from old.encrypted_password
+        or new.raw_user_meta_data is distinct from old.raw_user_meta_data
+        or coalesce(new.email_change, '') <> ''
+        or coalesce(new.phone_change, '') <> ''
+    ) then
+        raise exception 'demo_not_available' using errcode = '42501';
+    end if;
+    -- Auth emails the new address before it saves the change, unless it sent one
+    -- a moment ago. This keeps visitors from sending mail to strangers.
+    new.email_change_sent_at := '2999-01-01';
+    return new;
+end;
+$$;
+
+revoke all on function public.keep_demo_login() from public, anon, authenticated;
+
+create trigger keep_demo_login_on_insert
+before insert on auth.users
+for each row when (new.email = 'demo@kintally.invalid')
+execute function public.keep_demo_login();
+
+create trigger keep_demo_login_on_update
+before update on auth.users
+for each row when (old.email = 'demo@kintally.invalid')
+execute function public.keep_demo_login();
+
+-- A flood of movements would make the reset too slow to ever finish.
+create or replace function public.limit_demo_transactions()
+returns trigger
+language plpgsql
+security definer
+set search_path = ''
+as $$
+begin
+    if auth.uid() = public.demo_user_id() and exists (
+        select 1
+        from (select distinct household_id from added) a
+        where (select count(*) from public.transactions t where t.household_id = a.household_id) > 2000
+    ) then
+        raise exception 'demo_full' using errcode = '42501';
+    end if;
+    return null;
+end;
+$$;
+
+revoke all on function public.limit_demo_transactions() from public, anon, authenticated;
+
+create trigger limit_demo_transactions
+after insert on public.transactions
+referencing new table as added
+for each statement execute function public.limit_demo_transactions();
+
 create policy "The demo account cannot upload files"
 on storage.objects
 as restrictive
@@ -103,11 +196,12 @@ with check ((select auth.uid()) is distinct from (select public.demo_user_id()))
 
 -- Deletes everything the demo user owns and rebuilds the sample household, in
 -- one transaction. The household keeps its id, so other open sessions go on
--- working after a reset.
+-- working after a reset. It may take longer than the API's usual 8 seconds.
 create or replace function public.reset_demo_account()
 returns uuid
 language plpgsql
 security definer
+set statement_timeout = '60s'
 set search_path = ''
 as $$
 declare
@@ -162,8 +256,7 @@ begin
     delete from public.audit_logs where profile_id = v_demo or household_id = any(v_households);
 
     update public.profiles
-    set email = 'demo@kintally.invalid',
-        full_name = 'Demo',
+    set full_name = 'Demo',
         avatar_url = null,
         locale = 'en',
         theme = 'system',

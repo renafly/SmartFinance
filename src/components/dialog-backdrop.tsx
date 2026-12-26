@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Modal, Pressable, StyleSheet, View } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useModalInsets } from '@/hooks/use-modal-insets';
 
 import { BugReportFab } from '@/components/bug-report-fab';
 import { PrivacyToggle } from '@/components/migrated-page';
@@ -23,7 +23,7 @@ type DialogBackdropProps = {
 export function DialogBackdrop({ visible, onClose, children }: DialogBackdropProps) {
   const { colors } = useTheme();
   const { t } = useTranslation('common');
-  const insets = useSafeAreaInsets();
+  const insets = useModalInsets();
   const responsive = useResponsiveMetrics();
 
   return (

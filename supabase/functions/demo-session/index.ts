@@ -33,8 +33,9 @@ Deno.serve(async (req) => {
   const auth = { persistSession: false, autoRefreshToken: false };
   const admin = createClient(url, serviceKey, { auth });
 
-  const { error: createError } = await admin.auth.admin.createUser({ email: DEMO_EMAIL, email_confirm: true });
-  if (createError && createError.code !== "email_exists") return unavailable("create_user", createError.code);
+  // Fails when the user already exists or two first visitors create it at once;
+  // if it is really missing, creating the link below reports it.
+  await admin.auth.admin.createUser({ email: DEMO_EMAIL, email_confirm: true });
 
   // Each new link cancels the previous one, so visitors arriving together have to retry.
   let session: Session | null = null;
@@ -46,7 +47,7 @@ Deno.serve(async (req) => {
     if (linkError) return unavailable("create_link", linkError.code);
     visitor = createClient(url, anonKey, { auth });
     const { data, error } = await visitor.auth.verifyOtp({ token_hash: link.properties.hashed_token, type: "email" });
-    if (error && error.code !== "otp_expired") return unavailable("sign_in", error.code);
+    if (error?.status === 429) return unavailable("sign_in", error.code);
     lastCode = error?.code;
     session = data.session;
   }

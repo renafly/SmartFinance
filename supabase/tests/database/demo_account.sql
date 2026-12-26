@@ -29,8 +29,10 @@ declare
     v_error text;
 begin
     -- Step aside for a demo user that already exists here; rolled back at the end.
+    set local session_replication_role = replica; -- its login is locked by a trigger
     update auth.users set email = 'replaced-' || id || '@example.com' where email = 'demo@kintally.invalid';
     update public.profiles set email = 'replaced-' || id || '@example.com' where email = 'demo@kintally.invalid';
+    set local session_replication_role = origin;
 
     foreach v_user in array array[v_demo, v_other] loop
         insert into auth.users (
@@ -235,7 +237,59 @@ begin
         end if;
     end loop;
 
-    -- 6. The ordinary user's data is exactly as they left it.
+    -- 6. A visitor cannot pass for a real person to reach their invitations.
+    update public.profiles set email = 'Someone@example.com' where id = v_demo;
+    if (select email from public.profiles where id = v_demo) <> 'demo@kintally.invalid' then
+        raise exception 'A visitor changed the demo profile email';
+    end if;
+    if exists (select 1 from public.list_my_household_invitations()) then
+        raise exception 'The demo can see a real person''s invitation';
+    end if;
+    -- Even an invitation sent to the demo itself does not let it join a real household.
+    reset role;
+    begin
+        insert into public.household_members (household_id, user_id, role, status)
+        values (v_other_household, v_demo, 'member', 'accepted');
+        raise exception 'The demo joined a real household';
+    exception when insufficient_privilege then
+        if sqlerrm <> 'demo_not_available' then raise; end if;
+    end;
+
+    -- 7. Auth finishes creating the login itself; from the first sign-in on, a
+    -- visitor cannot change it, which would lock everyone out.
+    update auth.users set raw_user_meta_data = '{"email_verified":true}' where id = v_demo;
+    update auth.users set last_sign_in_at = now() where id = v_demo;
+    foreach v_statement in array array[
+        $q$email = 'visitor@example.com'$q$, $q$email_change = 'visitor@example.com'$q$, $q$phone_change = '351900000000'$q$,
+        $q$encrypted_password = 'x'$q$, $q$raw_user_meta_data = '{"big":"x"}'$q$
+    ] loop
+        begin
+            execute format('update auth.users set %s where id = %L', v_statement, v_demo);
+            v_error := null;
+        exception when insufficient_privilege then
+            v_error := sqlerrm;
+        end;
+        if v_error is distinct from 'demo_not_available' then
+            raise exception 'The demo login could be changed: %', v_statement;
+        end if;
+        execute format('update auth.users set %s where id = %L', v_statement, v_other);
+    end loop;
+    if (select email_change_sent_at from auth.users where id = v_demo) < now() + interval '1 year' then
+        raise exception 'A visitor could send email-change messages to strangers';
+    end if;
+
+    -- 8. Nor add so many movements that a reset no longer finishes in time.
+    set local role authenticated;
+    select id into v_main from public.accounts where name = 'Main account';
+    begin
+        insert into public.transactions (household_id, account_id, title, amount, type, transaction_date, created_by)
+        select c_household, v_main, 'Flood', 1, 'expense', now(), v_demo from generate_series(1, 2000);
+        raise exception 'The demo took 2000 more movements';
+    exception when insufficient_privilege then
+        if sqlerrm <> 'demo_full' then raise; end if;
+    end;
+
+    -- 9. The ordinary user's data is exactly as they left it.
     perform set_config('request.jwt.claim.sub', v_other::text, true);
     perform set_config('request.jwt.claims', json_build_object('sub', v_other, 'role', 'authenticated')::text, true);
     select count(*) into v_count from public.households;
