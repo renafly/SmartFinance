@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Modal, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { useModalInsets } from "@/hooks/use-modal-insets";
 import { useQueryClient } from "@tanstack/react-query";
 import { Ionicons } from "@expo/vector-icons";
 import { useTranslation } from "react-i18next";
@@ -18,7 +18,7 @@ export function NotificationCenter() {
   const markRead = useMarkNotificationRead();
   const queryClient = useQueryClient();
   const [open, setOpen] = useState(false);
-  const insets = useSafeAreaInsets();
+  const insets = useModalInsets();
   const unread = (notifications.data ?? []).filter((item) => !item.read_at).length;
 
   return (

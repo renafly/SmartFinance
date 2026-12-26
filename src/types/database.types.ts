@@ -5261,6 +5261,7 @@ export type Database = {
           success: boolean
         }[]
       }
+      demo_user_id: { Args: never; Returns: string }
       delete_monthly_budget_run_transactions: {
         Args: { p_run_id: string }
         Returns: number
@@ -5702,6 +5703,7 @@ export type Database = {
         }
         Returns: boolean
       }
+      reset_demo_account: { Args: never; Returns: string }
       reset_planned_item_occurrence_to_template: {
         Args: { p_occurrence_id: string }
         Returns: {

@@ -11,7 +11,7 @@ import { supabase } from "@/shared/lib/supabase/client";
 import { useToast } from "./ToastProvider";
 
 export function NotificationsProvider({ children }: PropsWithChildren) {
-  const { profile } = useAuth();
+  const { profile, isDemo } = useAuth();
   const { data = [] } = useNotifications();
   const { show } = useToast();
   const queryClient = useQueryClient();
@@ -60,17 +60,18 @@ export function NotificationsProvider({ children }: PropsWithChildren) {
     return () => subscription.remove();
   }, [profile?.id, queryClient]);
 
+  // The demo is shared, so a visitor's browser or phone must not get its pushes.
   useEffect(() => {
-    if (Platform.OS !== "web" || !profile?.id || typeof Notification === "undefined") return;
+    if (isDemo || Platform.OS !== "web" || !profile?.id || typeof Notification === "undefined") return;
     if (Notification.permission === "granted") {
       void registerWebPushDevice(profile.id).catch(() => {
         // Diagnostics exposes setup or browser-specific registration errors.
       });
     }
-  }, [profile?.id]);
+  }, [isDemo, profile?.id]);
 
   useEffect(() => {
-    if (!profile?.id || Platform.OS === "web" || !Device.isDevice) return;
+    if (isDemo || !profile?.id || Platform.OS === "web" || !Device.isDevice) return;
     let active = true;
     let receivedSubscription: { remove: () => void } | undefined;
     let responseSubscription: { remove: () => void } | undefined;
@@ -124,7 +125,7 @@ export function NotificationsProvider({ children }: PropsWithChildren) {
       receivedSubscription?.remove();
       responseSubscription?.remove();
     };
-  }, [profile?.id, queryClient]);
+  }, [isDemo, profile?.id, queryClient]);
 
   return <>{children}</>;
 }

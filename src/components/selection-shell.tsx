@@ -11,7 +11,7 @@ import {
   type TextStyle,
   type ViewStyle,
 } from "react-native";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { useModalInsets } from "@/hooks/use-modal-insets";
 
 import { Button, PrivacyToggle } from "@/components/migrated-page";
 import { radius } from "@/theme/radius";
@@ -135,7 +135,7 @@ export function SelectionShell({
   // indicator or the Android system nav bar. Centered (tablet/desktop)
   // layouts get the same treatment for consistency - harmless there since
   // insets are ~0 on those form factors anyway.
-  const insets = useSafeAreaInsets();
+  const insets = useModalInsets();
 
   return (
     <Modal

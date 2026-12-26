@@ -30,8 +30,9 @@ async function installMarker() {
 export function CaptureAccessPrompt() {
   const { t } = useTranslation('common');
   const { colors } = useTheme();
-  const { profile, householdId } = useAuth();
-  const enabled = useFeatureFlag('notificationCapture') && Platform.OS === 'android' && !!NotificationCapture;
+  const { profile, householdId, isDemo } = useAuth();
+  // Never in the shared demo: a visitor's bank alerts are private.
+  const enabled = useFeatureFlag('notificationCapture') && !isDemo && Platform.OS === 'android' && !!NotificationCapture;
   const [marker, setMarker] = useState<string | null>(null);
 
   useEffect(() => {

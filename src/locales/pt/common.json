@@ -2798,5 +2798,20 @@
     "addAccount": "Adicione a conta que mais usa",
     "addAccountHint": "Com o saldo de hoje. Depois pode importar os extratos ou registar o que entra e sai.",
     "addAccountAction": "Adicionar conta"
+  },
+  "demo": {
+    "try": "Experimentar a demonstração",
+    "opening": "A abrir a demonstração…",
+    "errorTitle": "A demonstração não abriu",
+    "errorMessage": "Verifique a ligação e tente novamente.",
+    "switchTitle": "Sair da sua conta?",
+    "switchMessage": "Abrir a demonstração termina a sua sessão neste dispositivo. Os seus dados ficam guardados.",
+    "bar": "Conta de demonstração, partilhada com outros visitantes",
+    "reset": "Repor demonstração",
+    "resetting": "A repor…",
+    "resetTitle": "Repor a demonstração?",
+    "resetMessage": "Tudo o que foi criado na demonstração é eliminado, para todos os visitantes, e os dados de exemplo voltam.",
+    "resetDone": "Dados de exemplo repostos",
+    "resetError": "A demonstração não foi reposta. Tente novamente."
   }
 }

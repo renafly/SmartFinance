@@ -5,6 +5,7 @@ import MembersScreen from '@/app/(protected)/members';
 const mockConfirm = jest.fn();
 const mockTransfer = jest.fn();
 const mockLeave = jest.fn();
+let mockIsDemo = false;
 let mockMembers: { userId: string; fullName: string | null; email: string | null; role: string; status: string }[];
 
 jest.mock('react-i18next', () => ({
@@ -28,7 +29,7 @@ jest.mock('@/providers/ModalProvider', () => ({
 }));
 
 jest.mock('@/providers/AuthProvider', () => ({
-  useAuth: () => ({ householdId: 'h1', profile: { id: 'owner-1' } }),
+  useAuth: () => ({ householdId: 'h1', profile: { id: 'owner-1' }, isDemo: mockIsDemo }),
 }));
 
 jest.mock('@/components/migrated-page', () => {
@@ -107,6 +108,16 @@ describe('MembersScreen', () => {
 
     await fireEvent.press(screen.getByText('members.leaveHousehold'));
     await waitFor(() => expect(mockLeave).toHaveBeenCalledWith('h1'));
+  });
+
+  it('offers no invitations in the shared demo', async () => {
+    mockIsDemo = true;
+    const screen = await render(<MembersScreen />);
+    mockIsDemo = false;
+
+    expect(screen.queryByText('members.inviteTitle')).toBeNull();
+    expect(screen.queryByText('members.pendingTitle')).toBeNull();
+    expect(screen.getByText('members.currentTitle')).toBeTruthy();
   });
 
   it('hides "Make owner" from members who are not the owner', async () => {

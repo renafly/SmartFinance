@@ -43,7 +43,7 @@ export function TransactionCreateSheet() {
   const { colors } = useTheme();
   const insets = useSafeAreaInsets();
   const styles = useMemo(() => createStyles(colors, insets), [colors, insets]);
-  const { profile } = useAuth();
+  const { profile, isDemo } = useAuth();
   const accounts = useActiveAccountsWithBalances();
   const membersQuery = useHouseholdMemberDetails();
   const savingPotsQuery = useSavingPots();
@@ -636,7 +636,8 @@ export function TransactionCreateSheet() {
                     onChangeText={setNotes}
                     placeholder={t("transactions.notesPlaceholder")}
                   />
-                  {createMovementKind === "transaction" ? (
+                  {/* The shared demo cannot store files. */}
+                  {createMovementKind === "transaction" && !isDemo ? (
                     <View style={{ gap: spacing(2) } as any}>
                       <Button
                         icon="attach-outline"
