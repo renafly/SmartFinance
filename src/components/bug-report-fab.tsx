@@ -6,6 +6,7 @@ import { router, usePathname } from "expo-router";
 import { useTranslation } from "react-i18next";
 import { Ionicons } from "@expo/vector-icons";
 
+import { useAuth } from "@/providers/AuthProvider";
 import { useTheme } from "@/theme/ThemeProvider";
 import { motion } from "@/theme/motion";
 import { radius } from "@/theme/radius";
@@ -61,6 +62,7 @@ export function BugReportFab() {
   const { colors } = useTheme();
   const insets = useSafeAreaInsets();
   const pathname = usePathname();
+  const { isDemo } = useAuth();
   // Shows its name on mouse hover and keyboard focus; touch keeps the round icon.
   const [hovered, setHovered] = useState(false);
   const [focused, setFocused] = useState(false);
@@ -71,7 +73,8 @@ export function BugReportFab() {
     opacity: withTiming(open ? 1 : 0, motion.state),
   }));
 
-  if (!shouldShowBugReportFab(pathname)) return null;
+  // The shared demo cannot send reports.
+  if (isDemo || !shouldShowBugReportFab(pathname)) return null;
 
   return (
     <Pressable

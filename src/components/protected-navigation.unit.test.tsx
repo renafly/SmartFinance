@@ -6,6 +6,7 @@ import { MainSidebar, ProtectedMenu } from './protected-navigation';
 const mockPush = jest.fn();
 const mockLogout = jest.fn();
 let mockIsAdmin = false;
+let mockIsDemo = false;
 let mockPathname = '/menu';
 
 jest.mock('expo-router', () => ({
@@ -25,6 +26,7 @@ jest.mock('@/providers/AuthProvider', () => ({
     logout: mockLogout,
     profile: { full_name: 'Rita Silva', email: 'rita@example.com' },
     session: { user: { email: 'rita@example.com' } },
+    isDemo: mockIsDemo,
   }),
 }));
 jest.mock('@/constants/admin-access', () => ({ isSystemAdminEmail: () => mockIsAdmin }));
@@ -44,6 +46,7 @@ describe('ProtectedMenu', () => {
     mockPush.mockClear();
     mockLogout.mockClear();
     mockIsAdmin = false;
+    mockIsDemo = false;
   });
 
   it('lists the destinations that are not tabs', async () => {
@@ -62,6 +65,13 @@ describe('ProtectedMenu', () => {
     mockIsAdmin = true;
     await render(<ProtectedMenu />);
     expect(screen.getByText('drawer.diagnostics')).toBeTruthy();
+  });
+
+  it('has no bug report in the shared demo', async () => {
+    mockIsDemo = true;
+    await render(<ProtectedMenu />);
+    expect(screen.queryByText('feedback.reportBugButton')).toBeNull();
+    expect(screen.getByText('drawer.settings')).toBeTruthy();
   });
 
   it('opens a destination and signs out', async () => {

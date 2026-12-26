@@ -30,7 +30,7 @@ export default function MembersScreen() {
   const { colors } = useTheme();
   const { t } = useTranslation('common');
   const dialog = useDialog();
-  const { householdId, profile } = useAuth();
+  const { householdId, profile, isDemo } = useAuth();
   const [email, setEmail] = useState('');
   const [role, setRole] = useState<(typeof roles)[number]>('member');
   const membersQuery = useHouseholdMemberDetails();
@@ -114,7 +114,8 @@ export default function MembersScreen() {
 
   return (
     <Page title={t('members.title')} subtitle={t('members.subtitle')}>
-      <Card>
+      {/* The shared demo cannot invite anyone. */}
+      {isDemo ? null : (<Card>
         <Section title={t('members.inviteTitle')}>
           <Field label={t('members.email')} value={email} onChangeText={setEmail} placeholder="name@example.com" keyboardType="email-address" />
           <View style={{ flexDirection: 'row', gap: spacing(2), flexWrap: 'wrap' }}>
@@ -124,7 +125,7 @@ export default function MembersScreen() {
           </View>
           <Button label={createInvitation.isPending ? t('sending') : t('members.sendInvite')} onPress={() => void handleCreateInvitation()} disabled={!canInviteMember} />
         </Section>
-      </Card>
+      </Card>)}
 
       <Section title={t('members.currentTitle')} subtitle={t('members.currentSubtitle', { count: compactMembersQuery.data?.length ?? 0 })}>
         <Card>
@@ -181,7 +182,7 @@ export default function MembersScreen() {
           </View>
         </Card>
       </Section>
-      <Section title={t('members.pendingTitle')} subtitle={t('members.pendingSubtitle')}>
+      {isDemo ? null : (<Section title={t('members.pendingTitle')} subtitle={t('members.pendingSubtitle')}>
         <View style={{ gap: spacing(2.5) }}>
           {(invitationsQuery.data ?? []).map((invite: any) => (
             <Card key={invite.id}>
@@ -191,7 +192,7 @@ export default function MembersScreen() {
             </Card>
           ))}
         </View>
-      </Section>
+      </Section>)}
 
       <Section title={t('members.myTitle')} subtitle={t('members.mySubtitle')}>
         <View style={{ gap: spacing(2.5) }}>

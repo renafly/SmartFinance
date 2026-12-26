@@ -2805,6 +2805,13 @@
     "errorTitle": "The demo didn't open",
     "errorMessage": "Check your connection and try again.",
     "switchTitle": "Leave your account?",
-    "switchMessage": "Opening the demo signs you out on this device. Your data stays safe."
+    "switchMessage": "Opening the demo signs you out on this device. Your data stays safe.",
+    "bar": "Demo account, shared with other visitors",
+    "reset": "Reset demo",
+    "resetting": "Resetting…",
+    "resetTitle": "Reset the demo?",
+    "resetMessage": "Everything created in the demo is deleted, for all visitors, and the sample data comes back.",
+    "resetDone": "Sample data restored",
+    "resetError": "The demo wasn't reset. Try again."
   }
 }

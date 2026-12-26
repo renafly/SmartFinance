@@ -76,9 +76,10 @@ const themeOptions: { value: ThemeMode; labelKey: string }[] = [
 export default function SettingsScreen() {
   const { colors } = useTheme();
   const { t } = useTranslation("common");
-  const showAutomaticTracking = useFeatureFlag("notificationCapture");
   const dialog = useDialog();
-  const { profile, householdId } = useAuth();
+  const { profile, householdId, isDemo } = useAuth();
+  // The shared demo takes no bank alerts, AI requests or feedback.
+  const showAutomaticTracking = useFeatureFlag("notificationCapture") && !isDemo;
   const { openGuide } = useOnboarding();
   const language = usePreferencesStore((state) => state.language);
   const setLanguage = usePreferencesStore((state) => state.setLanguage);
@@ -461,7 +462,7 @@ export default function SettingsScreen() {
           />
         ) : null}
       </SettingsGroup>
-      <SettingsGroup title={t("settings.groups.ai")}>
+      {isDemo ? null : (<SettingsGroup title={t("settings.groups.ai")}>
         <SettingsRow
           icon="sparkles-outline"
           label={t("settings.smartSuggestions")}
@@ -543,13 +544,15 @@ export default function SettingsScreen() {
             onPress={() => router.push("/cookie-policy" as Href)}
           />
         </View>
-      </SettingsGroup>
+      </SettingsGroup>)}
       <SettingsGroup title={t("settings.groups.support")}>
-        <SettingsRow
-          icon="chatbubbles-outline"
-          label={t("settings.openFeedback")}
-          onPress={() => router.push("/(protected)/feedback" as any)}
-        />
+        {isDemo ? null : (
+          <SettingsRow
+            icon="chatbubbles-outline"
+            label={t("settings.openFeedback")}
+            onPress={() => router.push("/(protected)/feedback" as any)}
+          />
+        )}
         {platformAdminQuery.data === true ? (
           <SettingsRow
             icon="file-tray-full-outline"

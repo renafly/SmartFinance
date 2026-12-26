@@ -3,10 +3,12 @@ import { Link, router, Stack, usePathname } from "expo-router";
 import { Tabs } from "expo-router/tabs";
 import { useTranslation } from "react-i18next";
 import { Platform, Pressable, ScrollView, StyleSheet, Text, View, type ColorValue } from "react-native";
+import { SafeAreaInsetsContext, useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { BugReportFab } from "@/components/bug-report-fab";
 import { NotificationCenter } from "@/components/notification-center";
 import { isSystemAdminEmail } from "@/constants/admin-access";
+import { DemoBar } from "@/features/demo/components/demo-bar";
 import type { OnboardingGuideKey } from "@/features/onboarding";
 import { useOnboarding } from "@/features/onboarding";
 import { useAuth } from "@/providers/AuthProvider";
@@ -173,48 +175,54 @@ export function ProtectedStackLayout() {
   const { colors } = useTheme();
   const headerOptions = useHeaderOptions();
   const sidebar = useHasSidebar();
+  const { isDemo } = useAuth();
+  const insets = useSafeAreaInsets();
 
   return (
     <View style={styles.shell}>
       {sidebar ? <MainSidebar /> : null}
       <View style={styles.root}>
-        <Stack
-          screenOptions={({ route }) => ({
-            ...headerOptions,
-            headerRight: () => (
-              <View style={styles.headerActions}>
-                <SectionGuideButton />
-                {route.name === "menu" ? null : <MenuAvatarButton />}
-              </View>
-            ),
-            contentStyle: { backgroundColor: colors.background },
-          })}
-        >
-          <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
-          <Stack.Screen name="menu" options={{ title: t("drawer.menu") }} />
-          <Stack.Screen name="add" options={{ presentation: "modal", headerShown: false }} />
-          <Stack.Screen name="transfers" options={{ title: t("drawer.transfers") }} />
-          <Stack.Screen name="replenishments" options={{ title: t("drawer.replenishments") }} />
-          <Stack.Screen name="replenishment-flow" options={{ title: t("replenishments.flow.title") }} />
-          <Stack.Screen name="category-budgets" options={{ title: t("drawer.categoryBudgets") }} />
-          <Stack.Screen name="tags" options={{ title: t("drawer.tags") }} />
-          <Stack.Screen name="notes" options={{ title: t("drawer.notes") }} />
-          <Stack.Screen name="savings" options={{ title: t("drawer.savings") }} />
-          <Stack.Screen name="categories" options={{ title: t("drawer.categories") }} />
-          <Stack.Screen name="members" options={{ title: t("drawer.members") }} />
-          <Stack.Screen name="feedback" options={{ title: t("drawer.feedback") }} />
-          <Stack.Screen name="admin-feedback" options={{ title: t("drawer.adminFeedback") }} />
-          <Stack.Screen name="notification-inbox" options={{ title: t("notificationInbox.title") }} />
-          <Stack.Screen
-            name="import-statement"
-            options={{
-              title: t("statementImport.title"),
-              headerLeft: () => <BackButton fallback="/(protected)/(tabs)/transactions" />,
-            }}
-          />
-          <Stack.Screen name="diagnostics" options={{ title: t("drawer.diagnostics") }} />
-          <Stack.Screen name="settings" options={{ title: t("drawer.settings") }} />
-        </Stack>
+        {/* The demo bar sits on the bottom edge, so the screens above it have no bottom inset. */}
+        <SafeAreaInsetsContext.Provider value={isDemo ? { ...insets, bottom: 0 } : insets}>
+          <Stack
+            screenOptions={({ route }) => ({
+              ...headerOptions,
+              headerRight: () => (
+                <View style={styles.headerActions}>
+                  <SectionGuideButton />
+                  {route.name === "menu" ? null : <MenuAvatarButton />}
+                </View>
+              ),
+              contentStyle: { backgroundColor: colors.background },
+            })}
+          >
+            <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
+            <Stack.Screen name="menu" options={{ title: t("drawer.menu") }} />
+            <Stack.Screen name="add" options={{ presentation: "modal", headerShown: false }} />
+            <Stack.Screen name="transfers" options={{ title: t("drawer.transfers") }} />
+            <Stack.Screen name="replenishments" options={{ title: t("drawer.replenishments") }} />
+            <Stack.Screen name="replenishment-flow" options={{ title: t("replenishments.flow.title") }} />
+            <Stack.Screen name="category-budgets" options={{ title: t("drawer.categoryBudgets") }} />
+            <Stack.Screen name="tags" options={{ title: t("drawer.tags") }} />
+            <Stack.Screen name="notes" options={{ title: t("drawer.notes") }} />
+            <Stack.Screen name="savings" options={{ title: t("drawer.savings") }} />
+            <Stack.Screen name="categories" options={{ title: t("drawer.categories") }} />
+            <Stack.Screen name="members" options={{ title: t("drawer.members") }} />
+            <Stack.Screen name="feedback" options={{ title: t("drawer.feedback") }} />
+            <Stack.Screen name="admin-feedback" options={{ title: t("drawer.adminFeedback") }} />
+            <Stack.Screen name="notification-inbox" options={{ title: t("notificationInbox.title") }} />
+            <Stack.Screen
+              name="import-statement"
+              options={{
+                title: t("statementImport.title"),
+                headerLeft: () => <BackButton fallback="/(protected)/(tabs)/transactions" />,
+              }}
+            />
+            <Stack.Screen name="diagnostics" options={{ title: t("drawer.diagnostics") }} />
+            <Stack.Screen name="settings" options={{ title: t("drawer.settings") }} />
+          </Stack>
+        </SafeAreaInsetsContext.Provider>
+        <DemoBar />
         <BugReportFab />
       </View>
     </View>
@@ -277,7 +285,7 @@ type MenuItem = { key: string; label: string; href: string; icon: IconName };
 export function ProtectedMenu() {
   const { t } = useTranslation("common");
   const { colors } = useTheme();
-  const { logout, profile, session } = useAuth();
+  const { logout, profile, session, isDemo } = useAuth();
   const { displayName, email, initials } = useProfileInitials();
   const canViewDiagnostics = isSystemAdminEmail(profile?.email, session?.user.email);
 
@@ -298,7 +306,9 @@ export function ProtectedMenu() {
         { key: "members", label: t("drawer.members"), href: "/(protected)/members", icon: "people-outline" },
         { key: "categories", label: t("drawer.categories"), href: "/(protected)/categories", icon: "pricetag-outline" },
         { key: "settings", label: t("drawer.settings"), href: "/(protected)/settings", icon: "settings-outline" },
-        { key: "reportBug", label: t("feedback.reportBugButton"), href: "/(protected)/feedback?kind=bug", icon: "bug-outline" },
+        ...(isDemo
+          ? []
+          : [{ key: "reportBug", label: t("feedback.reportBugButton"), href: "/(protected)/feedback?kind=bug", icon: "bug-outline" as const }]),
         ...(canViewDiagnostics
           ? [{ key: "diagnostics", label: t("drawer.diagnostics"), href: "/(protected)/diagnostics", icon: "pulse-outline" as const }]
           : []),
