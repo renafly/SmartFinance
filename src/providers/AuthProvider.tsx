@@ -8,7 +8,7 @@ import { usePrivacyStore } from '@/stores/privacyStore';
 import { normalizeLanguage } from '@/shared/i18n/languages';
 import { AUTH_CALLBACK_ROUTE } from '@/features/auth/constants';
 import { shouldRefreshClaimsForAuthEvent } from '@/features/auth/auth-state';
-import { isAuthEmailAllowed } from '@/features/auth/access';
+import { isAuthEmailAllowed, isDemoEmail } from '@/features/auth/access';
 
 function logAuthError(message: string) {
   console.error(message);
@@ -59,6 +59,8 @@ type AuthContextValue = {
   isLoading: boolean;
   isLoggedIn: boolean;
   isAccessAllowed: boolean;
+  /** Signed in to the demo account that every visitor shares. */
+  isDemo: boolean;
   signInWithIdToken: (idToken: string) => Promise<void>;
   logout: () => Promise<void>;
   refreshSession: () => Promise<void>;
@@ -166,7 +168,8 @@ export function AuthProvider({ children }: PropsWithChildren) {
         // Always start a session with values hidden, regardless of what the
         // user had toggled before — covers both a fresh sign-in and a
         // restored session on app open. See src/stores/privacyStore.ts.
-        usePrivacyStore.getState().setHideValues(true);
+        // The demo holds sample data only, so it opens with values showing.
+        usePrivacyStore.getState().setHideValues(!isDemoEmail(nextSession?.user.email));
         if (!isAuthEmailAllowed(nextSession?.user.email)) {
           void supabase.auth.signOut();
           if (isMounted) {
@@ -213,6 +216,7 @@ export function AuthProvider({ children }: PropsWithChildren) {
   const currency = usePreferencesStore((state) => state.currency);
   const setLanguage = usePreferencesStore((state) => state.setLanguage);
   const setThemeMode = useThemeStore((state) => state.setMode);
+  const isDemo = isDemoEmail(session?.user.email);
 
   // The database profile is the source of truth for an authenticated user's
   // language, theme, and currency. Apply every valid value as soon as the
@@ -228,6 +232,9 @@ export function AuthProvider({ children }: PropsWithChildren) {
       setCurrency(preferredCurrency);
     }
 
+    // Shared by every visitor: each keeps the language and theme they came with.
+    if (isDemo) return;
+
     const preferredLanguage = normalizeLanguage(profile.locale);
     if (preferredLanguage) {
       setLanguage(preferredLanguage);
@@ -237,7 +244,7 @@ export function AuthProvider({ children }: PropsWithChildren) {
     if (preferredTheme) {
       setThemeMode(preferredTheme);
     }
-  }, [profile, setCurrency, setLanguage, setThemeMode]);
+  }, [profile, isDemo, setCurrency, setLanguage, setThemeMode]);
 
   async function refreshSession() {
     await syncAuthState();
@@ -280,7 +287,8 @@ export function AuthProvider({ children }: PropsWithChildren) {
   async function logout() {
     setRestoring(true);
 
-    const { error } = await supabase.auth.signOut();
+    // The default ends every session of the user, which in the demo is every visitor.
+    const { error } = await (isDemo ? supabase.auth.signOut({ scope: 'local' }) : supabase.auth.signOut());
 
     if (error) {
       setRestoring(false);
@@ -309,6 +317,7 @@ export function AuthProvider({ children }: PropsWithChildren) {
         isLoading: restoring || loading,
         isLoggedIn: claims !== undefined,
         isAccessAllowed,
+        isDemo,
         signInWithIdToken,
         logout,
         refreshSession,

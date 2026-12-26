@@ -21,7 +21,8 @@ jest.mock('../../../../modules/kintally-notification-capture/src', () => ({
 }));
 let mockFlag = true;
 jest.mock('@/providers/FeatureFlagProvider', () => ({ useFeatureFlag: () => mockFlag }));
-jest.mock('@/providers/AuthProvider', () => ({ useAuth: () => ({ profile: { id: 'u1' }, householdId: 'h1' }) }));
+let mockIsDemo = false;
+jest.mock('@/providers/AuthProvider', () => ({ useAuth: () => ({ profile: { id: 'u1' }, householdId: 'h1', isDemo: mockIsDemo }) }));
 const mockApp = { installedAt: 1000, version: '1.4.0', build: '42' };
 jest.mock('expo-application', () => ({
   getInstallationTimeAsync: async () => new Date(mockApp.installedAt),
@@ -63,11 +64,18 @@ beforeEach(() => {
   mockStorage.clear();
   jest.clearAllMocks();
   mockFlag = true;
+  mockIsDemo = false;
   mockCapture.isAccessGranted.mockReturnValue(false);
   Object.assign(mockApp, { installedAt: 1000, version: '1.4.0', build: '42' });
 });
 
 describe('CaptureAccessPrompt (first run on a phone)', () => {
+  it('never asks in the shared demo account', async () => {
+    mockIsDemo = true;
+    await shows();
+    expect(screen.queryByText(title)).toBeNull();
+  });
+
   it('asks once per install and version: Not now remembers it', async () => {
     const first = await shows();
     expect(screen.getByText(title)).toBeTruthy();
