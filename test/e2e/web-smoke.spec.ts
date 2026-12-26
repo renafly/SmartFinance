@@ -79,6 +79,20 @@ test('web root renders the public homepage with navigation and authentication ac
   await expect(page.getByRole('link', { name: /get started|come[cç]ar/i }).first()).toBeVisible();
 });
 
+test('homepage opens the demo without asking for a login', async ({ page }) => {
+  const demoRequests: string[] = [];
+  page.on('request', (request) => {
+    if (request.method() === 'POST' && request.url().endsWith('/functions/v1/demo-session')) demoRequests.push(request.url());
+  });
+  await page.goto('/');
+
+  const demoButton = page.getByRole('button', { name: /try the demo|experimentar a demonstra/i });
+  await expect(demoButton).toBeVisible();
+  await demoButton.click();
+
+  await expect.poll(() => demoRequests.length).toBe(1);
+});
+
 for (const publicPage of publicOverviewPages) {
   test(`${publicPage.path} renders a populated public overview after direct navigation`, async ({ page }) => {
     const response = await page.goto(publicPage.path);

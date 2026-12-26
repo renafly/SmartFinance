@@ -1,3 +1,4 @@
+import { DemoButton } from "@/features/demo/components/demo-button";
 import { radius } from "@/theme/radius";
 import { spacing } from "@/theme/spacing";
 import { useTheme } from "@/theme/ThemeProvider";
@@ -77,6 +78,7 @@ export function GoogleLoginScreen() {
           <View style={{ alignSelf: "center", alignItems: "center", gap: 12 }}>
             <GoogleSignInButton redirectTo={redirectTo} />
             <AppleSignInButton redirectTo={redirectTo} />
+            <DemoButton />
           </View>
           <Text style={[styles.caption, { color: colors.textSecondary }]}>
             {t("auth.loginDescription")}

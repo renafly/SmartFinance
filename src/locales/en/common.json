@@ -2798,5 +2798,13 @@
     "addAccount": "Add the account you use most",
     "addAccountHint": "With its balance today. Once it exists you can import its statements or record what comes in and goes out.",
     "addAccountAction": "Add account"
+  },
+  "demo": {
+    "try": "Try the demo",
+    "opening": "Opening the demo…",
+    "errorTitle": "The demo didn't open",
+    "errorMessage": "Check your connection and try again.",
+    "switchTitle": "Leave your account?",
+    "switchMessage": "Opening the demo signs you out on this device. Your data stays safe."
   }
 }

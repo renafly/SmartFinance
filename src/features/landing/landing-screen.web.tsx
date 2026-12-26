@@ -3,6 +3,7 @@ import { Link } from "expo-router";
 import { useTranslation } from "react-i18next";
 import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 
+import { DemoButton } from "@/features/demo/components/demo-button";
 import { useTheme } from "@/theme/ThemeProvider";
 import { Magnetic, SpotlightCard } from "./components/pointer-effects.web";
 import { PublicFooter } from "./components/public-footer.web";
@@ -101,6 +102,7 @@ export default function LandingScreen() {
             </Text>
             <View style={styles.heroActions}>
               <Cta href="/login" label={t("landing.hero.primary")} />
+              <DemoButton />
               <Link
                 href="/features"
                 style={StyleSheet.flatten([
