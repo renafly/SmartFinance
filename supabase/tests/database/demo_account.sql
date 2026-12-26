@@ -28,6 +28,10 @@ declare
     v_statement text;
     v_error text;
 begin
+    -- Step aside for a demo user that already exists here; rolled back at the end.
+    update auth.users set email = 'replaced-' || id || '@example.com' where email = 'demo@kintally.invalid';
+    update public.profiles set email = 'replaced-' || id || '@example.com' where email = 'demo@kintally.invalid';
+
     foreach v_user in array array[v_demo, v_other] loop
         insert into auth.users (
             instance_id, id, aud, role, email, encrypted_password,
@@ -178,12 +182,17 @@ begin
         raise exception 'The demo household did not come back after being deleted';
     end if;
 
-    -- 5. Nothing in the demo reaches other people, AI or file storage.
+    -- 5. Nothing in the demo reaches other people, AI or file storage, and a
+    -- visitor's phone cannot register for pushes or upload its bank alerts.
     select id into v_expense from public.transactions where type = 'expense' limit 1;
     foreach v_statement in array array[
         format($q$insert into public.household_invitations (household_id, email, token) values (%L, 'someone@example.com', 'demo-token')$q$, c_household),
         format($q$insert into public.household_members (household_id, user_id, role, status) values (%L, %L, 'member', 'accepted')$q$, c_household, v_other),
         format($q$insert into public.user_ai_settings (user_id, ai_enabled) values (%L, true)$q$, v_demo),
+        format($q$insert into public.push_devices (user_id, expo_push_token, platform) values (%L, 'ExponentPushToken[demo]', 'android')$q$, v_demo),
+        format($q$insert into public.web_push_subscriptions (user_id, endpoint, p256dh, auth) values (%L, 'https://push.example.com/demo', 'key', 'auth')$q$, v_demo),
+        format($q$insert into public.transaction_candidates (household_id, capture_id, parser_id, parser_version, package_name, account_ref, type, amount, currency, title, occurred_on, posted_at)
+            values (%L, 'demo-capture', 'mbway', 1, 'pt.example.bank', '', 'expense', 5, 'EUR', 'Private payment', current_date, now())$q$, c_household),
         $q$select public.submit_app_feedback('demo-feedback-key', 'bug', 'Title', 'Description')$q$,
         format($q$insert into storage.objects (bucket_id, name) values ('attachments', %L)$q$,
             format('households/%s/transactions/%s/receipt.png', c_household, v_expense))

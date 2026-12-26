@@ -21,8 +21,9 @@ $$;
 revoke all on function public.demo_user_id() from public, anon;
 grant execute on function public.demo_user_id() to authenticated, service_role;
 
--- The demo is public, so it must not reach real people, spend AI credit or
--- store files. Households are checked by owner too, because edge functions
+-- The demo is public, so it must not reach real people, spend AI credit, store
+-- files, push to visitors' devices or take in the bank alerts their phones
+-- captured (rejected captures stay on the phone). Households are checked by owner too, because edge functions
 -- write with the service role, where auth.uid() is empty.
 create or replace function public.block_demo_account_write()
 returns trigger
@@ -46,6 +47,8 @@ begin
         if tg_table_name = 'household_members' then
             v_blocked := v_blocked and new.user_id <> v_demo;
         end if;
+    elsif tg_table_name = 'transaction_candidates' then
+        v_blocked := new.created_by = v_demo;
     else
         v_blocked := new.user_id = v_demo;
     end if;
@@ -77,6 +80,18 @@ for each row execute function public.block_demo_account_write();
 
 create trigger block_demo_account_write
 before insert or update on public.user_ai_credentials
+for each row execute function public.block_demo_account_write();
+
+create trigger block_demo_account_write
+before insert or update on public.push_devices
+for each row execute function public.block_demo_account_write();
+
+create trigger block_demo_account_write
+before insert or update on public.web_push_subscriptions
+for each row execute function public.block_demo_account_write();
+
+create trigger block_demo_account_write
+before insert or update on public.transaction_candidates
 for each row execute function public.block_demo_account_write();
 
 create policy "The demo account cannot upload files"
@@ -142,8 +157,6 @@ begin
     delete from public.dashboard_home_configs where profile_id = v_demo;
     delete from public.dashboard_network_configs where profile_id = v_demo;
     delete from public.app_notifications where recipient_id = v_demo;
-    delete from public.push_devices where user_id = v_demo;
-    delete from public.web_push_subscriptions where user_id = v_demo;
     delete from public.user_keypairs where user_id = v_demo;
     delete from public.audit_logs where profile_id = v_demo or household_id = any(v_households);
 
